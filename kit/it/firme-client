@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# © 2026 Delminio — tutti i diritti riservati. Software proprietario, concesso in licenza d'uso (LICENZA.md, o i Termini del servizio del cloud): copia, modifica e redistribuzione fuori dall'uso con Delminio non sono consentite.
+# © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
 """Le firme delle modifiche da un terminale, dai ganci git e da una CI (B923)."""
 from __future__ import annotations
 import base64

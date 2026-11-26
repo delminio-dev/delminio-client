@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.3 — 26 November 2026
+
+- **New**: the privacy notice for individuals has an English courtesy translation, at delminio.com/en/legal/privacy-notice; the Italian text is the one that prevails. English invitations link to it.
+- **Changed**: the [change sign-off](https://delminio.com/en/guide/change-sign-off) and [vault](https://delminio.com/en/guide/vault) guides state their limits where they matter, instead of in a section at the end, with two new tips: open the commit on your git service too before you sign, and ask the agent for commands that use a secret without showing it.
+- **Changed**: the Enterprise licence agreement (1.6) says the signature comes with every version in the registry.
+- **Changed**: the notice at the top of the client's files says that use with Delminio is governed by the contract under which the service is used, and reading and verifying by the LICENCE of the public repository.
+
 ### 2.0.2 — 26 November 2026
 
 - **Changed**: on this page every week now opens with two lines on what is new, before its versions.

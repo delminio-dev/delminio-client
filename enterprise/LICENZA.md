@@ -1,6 +1,6 @@
 # Delminio — Contratto di licenza d'uso
 
-_Versione 1.5 del 15 novembre 2026._
+_Versione 1.6 del 26 novembre 2026._
 
 **Fra** Luigi Casini, con sede in Località Tregozzano 45, 52100 Arezzo (AR),
 P. IVA 02356410510, PEC casini.luigi@pec.it (il «**Licenziante**»)
@@ -272,11 +272,11 @@ di questo contratto, che registra chi lo dà e per quale soggetto.
 
 ## Allegato — La chiave dei rilasci
 
-Ogni rilascio del Software è consegnato con la sua firma
-(`delminio-<versione>.tar.sig`), fatta con la chiave del Licenziante qui
-sotto. Il Licenziatario verifica ogni pacco con questa chiave prima di
-installarlo (INSTALLA.md § Prendere Delminio): un pacco la cui firma non si
-verifica non viene dal Licenziante, e non va installato. Fa fede la chiave
+Ogni rilascio del Software è reso disponibile nel registro del Licenziante
+insieme alla sua firma, fatta con la chiave del Licenziante qui sotto. Il
+Licenziatario verifica la firma di ogni rilascio con questa chiave prima di
+installarlo (INSTALLA.md § Prendere Delminio). Un rilascio la cui firma non
+si verifica non viene dal Licenziante e non va installato. Fa fede la chiave
 scritta nella copia del contratto sottoscritta dalle parti.
 
     ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpJpAP6o9ATpruI8Stf85bQMwgmrVlsmY3JSvkDDwl0

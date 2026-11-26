@@ -15,7 +15,7 @@ Please do not test against other customers' spaces, and do not run load tests ag
 ## How the client is protected
 
 - Every file the client installs is listed, with its sha256, in a manifest signed with the release key. The key is not on the server.
-- The machine token is readable only by its owner (600, in a 700 folder).
+- The machine token is readable only by its owner (600, in a 700 folder), and it is never passed on the command line.
 - Scripts a project adds to run at the start or end of a session run only if you wrote them, or after you accept them with `delminio accept`. A change by someone else asks again.
 - The agent cannot sign a change or open a secret: both need a person's passkey.
 

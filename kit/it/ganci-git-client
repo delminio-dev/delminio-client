@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# © 2026 Delminio — tutti i diritti riservati. Software proprietario, concesso in licenza d'uso (LICENZA.md, o i Termini del servizio del cloud): copia, modifica e redistribuzione fuori dall'uso con Delminio non sono consentite.
+# © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
 e_un_close() { grep -qE "^($P_CLOSE) S[0-9]+" <<<"$1"; }
 case "${1:-}" in
   commit-msg)
