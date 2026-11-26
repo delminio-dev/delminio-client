@@ -1,0 +1,78 @@
+# Delminio — il compose del kit. Tutto ciò che è un nome o un posto sta nel .env
+# accanto (copia .env.esempio): chi i container li monta a mano legge qui e fa
+# da sé, chi preferisce lancia installa.sh, che non fa niente di più.
+#
+# ⚠️ Le due cartelle vanno create PRIMA del primo `up`: se non ci sono, Docker
+# le crea come root e tu non ci scrivi più (installa.sh lo fa per te).
+services:
+  delminio:
+    # L'immagine dal nostro registro, con l'accesso dato a docker (docker login
+    # registry.delminio.com), o da un registro vostro che la rispecchia
+    # (DELMINIO_IMMAGINE). La versione la scrive installa.sh dal kit: si scarica
+    # solo se manca, e una versione già scaricata non cambia mai.
+    image: ${DELMINIO_IMMAGINE:-registry.delminio.com/delminio}:${DELMINIO_VERSIONE:?manca DELMINIO_VERSIONE nel .env}
+    pull_policy: missing
+    container_name: ${DELMINIO_CONTAINER:-delminio}
+    restart: unless-stopped
+    # Il tuo utente: ciò che Delminio scrive nella cartella delle memorie nasce tuo,
+    # e lo committi o lo togli senza sudo. installa.sh lo scrive nel .env.
+    # ⚠️ Senza, gira come root: un volume nato così resta di root, e passarlo a un
+    # altro utente dopo ferma Delminio (il database non è più suo).
+    user: "${DELMINIO_UID:-0}:${DELMINIO_GID:-0}"
+    # Nessun potere oltre il suo utente (F553): Delminio non ha bisogno di
+    # nessuna capability (porta alta, /etc/passwd scrivibile nell'immagine), e
+    # niente dentro può guadagnarne con un setuid.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${DELMINIO_ASCOLTA:-0.0.0.0}:${DELMINIO_PORTA:-8002}:8002"
+      # L'HTTPS col certificato locale, per l'app sul telefono (F573): risponde
+      # quando l'amministratore la accende dalle Impostazioni. Una porta poco
+      # comune, accanto alla sua: installa.sh ne sceglie una libera se è occupata.
+      - "${DELMINIO_ASCOLTA:-0.0.0.0}:${DELMINIO_HTTPS_PORTA:-8402}:8443"
+    volumes:
+      - delminio-dati:/data
+      # I .md delle memorie e MEMORY.md: il backup leggibile, da tenere sotto git.
+      - ${DELMINIO_MEMORIA:-./memoria}:/data/memory:rw
+      # Il clone del tuo progetto, in sola lettura: l'audit ci cerca i file che
+      # le memorie citano. Può restare vuoto.
+      - ${DELMINIO_PROGETTO:-./progetto}:/repo:ro
+    environment:
+      DATA_DIR: /data
+      DB_PATH: /data/delminio.db
+      MEMORY_DIR: /data/memory
+      # Gli spazi in più (F660): ognuno con le sue memorie, il suo Backlog e i suoi
+      # account, nello stesso volume; il primo è questo, il «principale».
+      DELMINIO_SPAZI_DIR: /data/spazi
+      # La stessa cartella vista dall'host: la guardia del client ci ferma i
+      # gesti che aggirano Delminio.
+      MEMORIA_SUL_DISCO: ${DELMINIO_MEMORIA_SUL_DISCO:-}
+      # Le memorie le committa e le pusha Delminio alla chiusura di ogni sessione,
+      # con una chiave di deploy sua (Impostazioni → «Le memorie su git»): gli
+      # agenti non toccano la cartella, e lavorano da qualunque macchina.
+      DELMINIO_MEMORIE_GIT: "si"
+      # Il comando che i messaggi del Cantiere nominano: il client del kit.
+      CANTIERE_CMD: delminio backlog
+      REPO_DIR: /repo
+      HOST: 0.0.0.0
+      PORT: "8002"
+      HTTPS_PORT: "8443"
+      DELMINIO_HTTPS_NOMI: ${DELMINIO_HTTPS_NOMI:-}
+      DELMINIO_HTTPS_PORTA: ${DELMINIO_HTTPS_PORTA:-8402}
+      JWT_SECRET: ${DELMINIO_JWT_SECRET:?manca DELMINIO_JWT_SECRET nel .env}
+      DELMINIO_PROXY_FIDATI: ${DELMINIO_PROXY_FIDATI:-}
+      DELMINIO_ORIGINI: ${DELMINIO_ORIGINI:-}
+      # Solo il primo valore: dopo vince ciò che scrivi nel pannello Impostazioni.
+      EMBEDDER_URL: ${DELMINIO_EMBEDDER_URL:-}
+      EMBEDDER_MODELLO: ${DELMINIO_EMBEDDER_MODELLO:-}
+      EMBEDDER_CHIAVE: ${DELMINIO_EMBEDDER_CHIAVE:-}
+    networks:
+      - delminio
+
+volumes:
+  delminio-dati:
+    name: ${DELMINIO_VOLUME:-delminio-dati}
+
+networks:
+  delminio:
+    name: ${DELMINIO_RETE:-delminio}

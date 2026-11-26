@@ -1,0 +1,624 @@
+# Changelog
+
+What changes in each version of Delminio. The number has three parts: the
+first changes when an update asks for an extra step from the person who installs it,
+the second when a new feature arrives, the third for fixes. Delminio Cloud and
+your own installations share the same numbers. You find yours in
+[Settings](https://delminio.com/en/guide/settings), in the licence card.
+The versions of the same week sit under one heading.
+
+
+## Week of 23 November 2026
+
+### 2.0.1 — 26 November 2026
+
+- **Fixed**: a Claude Code chat sent to the background, or copied into a new one, keeps the name it had, instead of taking a new one and leaving the first without a handoff; and a background chat nobody uses no longer takes a name or greets the other sessions. The chat left behind stops receiving the messages of the one that carries on.
+- **Changed**: in the first steps the button says “Continue with these”; on this page the index lists only the weeks.
+
+### 2.0.0 — 26 November 2026
+
+- **New**: Delminio Enterprise is downloaded from our registry, `registry.delminio.com`, with the username and password we give you: `docker login` once, then the installation and every update take the version from there, like any other container software. Next to every version there is its signature, which the person installing checks with the key in the contract before running it (INSTALLA.en.md). The package delivered by hand is gone.
+- **Changed**: the image is called `registry.delminio.com/delminio`, instead of the label used before. The update asks for the extra step of `docker login`, which is why the first number becomes 2.
+
+### 1.40.3 — 26 November 2026
+
+- **Fixed**: a memory that cites a file the project keeps out of git (a log, data, a cache) is no longer flagged as citing a file that has disappeared.
+
+### 1.40.2 — 26 November 2026
+
+- **Fixed**: a member proposing a [team plugin](https://delminio.com/en/guide/plugins#the-teams-plugins) from the **Plugins** view got “admin only” instead of sending the proposal.
+
+### 1.40.1 — 26 November 2026
+
+- **Fixed**: on the phone the repository and exception cards no longer run off the right edge when an address is long.
+- **Fixed**: in the Decisions view, when a repository has changed address, the menu for saying which repository it has become starts empty: Link turns on only after you choose.
+
+### 1.40.0 — 26 November 2026
+
+- **New**: a member can propose a [team plugin](https://delminio.com/en/guide/plugins#the-teams-plugins), or removing one, from the **Plugins** view. The proposal reaches the admin with the marketplace, where it comes from and the CLIs, and only the admin decides, from the app.
+- **Fixed**: [sign-offs in the CI](https://delminio.com/en/guide/change-sign-off) on Forgejo and Gitea. The required check to ask for in the branch rule is named “delminio-firme / controlla (pull_request)”: with “controlla”, as `delminio signoffs ci` said, merging stayed blocked even with the sign-offs. The command and the guide also say to turn off direct push and to apply the rule to administrators.
+
+### 1.39.2 — 26 November 2026
+
+- **Fixed**: a repository that changes address no longer leaves its [protected decisions](https://delminio.com/en/guide/protected-decisions#a-decision-in-one-repository-only) behind: those that apply only there, and the sign-off zones, name the old address, and Delminio remembers it as an address of the same repository. Before, they stopped applying without saying so. If the move happened before this version, the Decisions view flags it at the top, and the admin picks which repository it has become.
+
+### 1.39.1 — 26 November 2026
+
+- **Improved**: of the project you mount read-only, Delminio looks only at file names, to tell you when a memory cites a file that is no longer there. If it finds the `.git` folder, it takes those names from git: mounting that is enough, and files that are not in git, such as those holding secrets, Delminio does not see. Without `.git` it looks at the folder as before.
+
+### 1.39.0 — 25 November 2026
+
+- **Changed**: requests for an exception to a [protected decision](https://delminio.com/en/guide/protected-decisions#exceptions) are at the top of the Decisions item, next to the decision that stopped them, and no longer in the Backlog, which now holds only the work. The phone notification opens there, and the Exceptions item of the menu has moved under Decisions. In the Dashboard they stay, with the same buttons.
+- **Fixed**: someone who signs in and belongs to more than one space chooses where to go by the space's name, no longer by its code.
+
+### 1.38.0 — 25 November 2026
+
+- **New**: the [change sign-off](https://delminio.com/en/guide/change-sign-off#the-trail-for-the-people-who-verify) report also comes out as a page to read and print to PDF, if the file ends in `.html`, or as a table for programs, if it ends in `.csv`: the page for your auditor, the table to upload to the compliance platform you use.
+- **Improved**: an OpenCode agent on your own model no longer calls outside your network: OpenCode uses the model list built into it instead of downloading it from models.opencode.ai at every start, and conversation sharing is off. With OpenCode's free models the list is still downloaded, because it changes every few days.
+
+### 1.37.0 — 25 November 2026
+
+- **New**: in [change sign-offs](https://delminio.com/en/guide/change-sign-off#urgent-changes), urgent changes: when a fix cannot wait for the sign-offs, the administrator lets it in from the app with the reason, the CI lets it through and calls it urgent, and the sign-offs are given afterwards. It stays visible under Sign-offs and in the report for the people who verify.
+
+### 1.36.0 — 25 November 2026
+
+- **New**: in [change sign-offs](https://delminio.com/en/guide/change-sign-off#in-a-ci), on GitHub `delminio signoffs ci` sets by itself the main-branch rule that stops a merge without the check, for administrators too, if it finds the GitHub CLI signed in to an admin of the repository. You paste the secret in the terminal yourselves: an agent never sees the key.
+- **New**: under Sign-offs every repository with sign-offs shows the last day a CI checked it, and warns if it never happened or more than two weeks have passed.
+- **Fixed**: with more than one space, under your name at the bottom of the menu you see the name you gave the space, not its code.
+- **Fixed**: in English, the default role is called “main” where the app shows it (Agents, Agent roles).
+
+### 1.35.5 — 25 November 2026
+
+- **Changed**: on this page the versions of the same week sit under one heading, and each keeps its own address.
+- **Fixed**: in the [first steps](https://delminio.com/en/guide/first-steps), “First install OpenCode” with the free models stopped right after installing the CLI: it now starts with the chosen model and the connection guide. And the CLI it installs stays on the version chosen in Delminio, without updating itself on first start.
+
+### 1.35.4 — 25 November 2026
+
+- **Changed**: the Terms for personal use (1.3) say that the repository receives the memories everyone in the space can see, not all content: personal memories and those reserved to the admin do not go there. If you had accepted them, you accept them again the next time you sign in.
+- **Changed**: the Privacy notice for people (0.8) states backups in one line, with their 60-day maximum.
+- **Changed**: for teams, the Terms (1.8) and the Processor agreement (1.6) say that the repository holds the copy of the shared memories, and that for the others the service is the record; the log keeps operations for 90 days and the client's automatic repeated reads for 30.
+- **Changed**: the conditions of [change sign-offs](https://delminio.com/en/guide/change-sign-off) state everything Delminio keeps and for how long: as long as the space exists. If you accepted them, you accept them again.
+- **Changed**: the [vault](https://delminio.com/en/guide/vault) and [sign-off](https://delminio.com/en/guide/change-sign-off) guides state, in their limits, that like any web app they depend on the server that serves them, and the remedy.
+
+### 1.35.3 — 25 November 2026
+
+- **Changed**: two English commands have clearer names: `domains` is now `focus`, and `vault windows` is now `vault access`. The old names still work.
+
+### 1.35.2 — 25 November 2026
+
+- **Fixed**: in [change sign-offs](https://delminio.com/en/guide/change-sign-off#in-a-ci), the check in the CI speaks your space's language: the file `delminio signoffs ci` writes downloads the client with the read-only key. Before it always spoke Italian. If you already have the file, rewrite it with `delminio signoffs ci`.
+- **Fixed**: in the check's count, a commit that touches a sign-off zone without sign-offs now appears under “no sign-offs recorded”.
+- **Fixed**: before adding a passkey, confirming who you are with the button in the email now works like entering the code. Before, it took you back to the Dashboard and the confirmation was lost.
+- **Fixed**: a review asked from a terminal outside a session says why it isn't recorded, instead of just the usage line.
+- **Fixed**: a decision with a check before the command runs it in the repository where the command really runs (`cd other-repo && …`), not in the one the agent is open in.
+
+### 1.35.1 — 25 November 2026
+
+- **Fixed**: when your agent reads a [decision](https://delminio.com/en/guide/protected-decisions#a-decision-in-one-repository-only) that applies only in some repositories, it now also sees which ones. The decision already fired only there: the list was missing from what the agent reads.
+- **Fixed**: the summary of a change to a decision, and the decision as the agent reads it, use the app's words: “Verified by” and “What the agent uses instead”.
+
+### 1.35.0 — 24 November 2026
+
+- **New**: a [decision](https://delminio.com/en/guide/protected-decisions#a-decision-in-one-repository-only) can apply only in some of the space's repositories, up to 20, and doesn't fire in the others. You choose them in the Decisions view, under “Applies only in these repositories”.
+
+### 1.34.1 — 24 November 2026
+
+- **Fixed**: at the end of a connection the terminal says the space's name and your name with your role; before it said the space's code, your login and the role as written in the code.
+- **Fixed**: in Agents, each computer shows the name the person has in the space, not their login.
+- **Fixed**: on a [decision](https://delminio.com/en/guide/protected-decisions) that stops you too, shortening the time allowed for the check before a command comes as a proposal to approve, even when your agent asks for it with your token. Before it applied at once, and a check slower than the new time was skipped.
+- **Fixed**: in the Decisions view, the time for the check left empty stays the default; before, saving any other change fixed it at 5 seconds.
+- **Fixed**: in [change sign-offs](https://delminio.com/en/guide/change-sign-off#in-a-ci), when git in the CI can't find the commits to check (after a force push to the main branch, or without the whole history) the check goes red and says which range it can't read. Before it said “no commits” and passed.
+- **Fixed**: the same passkey confirmation, sent a second time, no longer counts. With synced passkeys (iCloud, Google), which don't count signatures, it counted again for the request's five minutes.
+- **Fixed**: at closing, the lines `/closing` generates for “Where we are” count as generated even when the agent rewrites them or joins them into one: before, they became the agent's own lines, went over the limit and the handoff came back.
+
+### 1.34.0 — 24 November 2026
+
+- **Changed**: a blocking decision now stops the commit or the command when its check does not start; before, it let it through with a warning. Before a command, a slow check lets it through as before, but each decision can choose to block, and the time can be set up to 30 seconds.
+
+### 1.33.1 — 24 November 2026
+
+- **Fixed**: the notification for a new passkey opened [change sign-off](https://delminio.com/en/guide/change-sign-off) even in a space that only has the [vault](https://delminio.com/en/guide/vault#the-passkey), where the page said “Not Found”. Now it opens the Vault.
+
+### 1.33.0 — 24 November 2026
+
+- **New**: in the [Vocabulary](https://delminio.com/en/guide/vocabulary), a field for **the mark on messages between sessions**, the word in angle brackets with which agents receive messages from other sessions. By default it is `messages-from-other-sessions`, in Italian `messaggi-dalle-altre-sessioni`; if you want your own, write it there.
+- **Changed**: at the top of a linked memory the mark is `_Part of [[…]]_`, in Italian `_Parte di [[…]]_`. Delminio also recognises the earlier one, and memories already written stay as they are.
+- **Changed**: in [change sign-off](https://delminio.com/en/guide/change-sign-off#the-trail-for-the-people-who-verify) commits carry the lines in English, `Delminio-Request` and `Delminio-Chain`, because the people who verify read the commits; the earlier ones, `Delminio-Richiesta` and `Delminio-Catena`, still count. The CI downloads the client from `signoff-client` (the earlier name works too) and `delminio signoffs export` writes `delminio-signoff-<date>.json`.
+- **Improved**: in English, quotations use English quotation marks, in the app, the guide, the default rules and the messages to agents.
+- **Improved**: when the check for a protected decision has not been accepted yet or doesn't start, the warning says the decision is not enforced on that machine until that step is done.
+- **Fixed**: in [change sign-off](https://delminio.com/en/guide/change-sign-off#in-a-ci), if the git service gave the CI the repository under an address other than the one connected to Delminio (SSH under another name, for example), the check said green on everything and the merge never stopped. Now the file written by `delminio signoffs ci` carries the repository as it is connected, and on a repository Delminio doesn't know the check goes red. If you already have the file, remove it and run `delminio signoffs ci` again.
+- **Fixed**: with Codex, a Delminio command run from inside the sandbox said “I don't know who you are”, and the agent added a session number at random. Now it tells the agent to ask you to approve the command.
+- **Fixed**: an agent looking for a terminal command (such as `delminio focus`) among Delminio's tools got only “unknown operation”. Now it is told to run it from the terminal.
+
+### 1.32.0 — 23 November 2026
+
+- **Changed**: in [change sign-off](https://delminio.com/en/guide/change-sign-off#signing) the reviewer's review and signature are a single act. The reviewer reviews the change with their agent, with whatever model they prefer (the author's too: Delminio just writes it down), records the outcome from their computer with `delminio signoffs review` and then signs from the app. A review recorded by someone else, the author included, stays written but does not count for their signature; until theirs is there, the row shows them the command to give to their agent. Changes already signed stay signed.
+- **New**: `delminio signoffs ci` writes the CI file for GitHub or Forgejo (for GitLab it says what to add) and the steps to take on the git service: the key among the secrets and the rule on the main branch. It warns you when the CI can't reach your Delminio. All the steps in [In a CI](https://delminio.com/en/guide/change-sign-off#in-a-ci).
+- **New**: in the **Repositories with sign-off** card, a repository with sign-off and no zone says so, and **Sign-offs on the whole repo** proposes a zone on every one of its files.
+- **Changed**: the rules for agents say that sign-offs stop neither the commit nor the push: you push and open the pull request whenever you like, and the sign-offs are needed before the main branch.
+- **Fixed**: with Codex the agent's commits did not reach sign-offs, and did not count in the code review: the work the commit leaves for afterwards ended together with the command. Now it starts detached, as with the other CLIs.
+
+### 1.31.1 — 23 November 2026
+
+- **Fixed**: with the same account in two spaces, the passkey added in the second one replaced the first one's on the phone, and in the phone's list they had the same name. Now each space has its own, and the phone shows it with the space's name (for example “anna · Production”).
+
+### 1.31.0 — 23 November 2026
+
+- **Changed**: the app, the guide, the messages to agents and the default rules use clearer words: **follow-up** instead of “scheduled check”, **approval** instead of “yes”, **Kanban** instead of “board”, **messages** between sessions, a protected decision that **applies to** files and commands and the check that **verifies it**, Delminio's **built-in safeguards**. Command names stay as they were.
+- **New**: in the [vault](https://delminio.com/en/guide/vault#the-passkey) granting a secret, showing its value, handing the key to a delegate, making a new code, changing the key and accepting a deposited value ask for a confirmation with your **passkey** — fingerprint, face or PIN —, checked by Delminio: someone who finds the app open on your unlocked phone can no longer grant in your place. It's the same passkey as for sign-offs; if you don't have it yet, the **Your passkey** card at the top of the Vault adds it once. Until then the vault doesn't grant.
+
+### 1.30.3 — 23 November 2026
+
+- **Fixed**: wherever Delminio names a person — in the [Backlog](https://delminio.com/en/guide/backlog) who is doing a task and who gave it to them, the notes and the messages to sessions; in the [vault](https://delminio.com/en/guide/vault) who granted or refused; in exceptions and in phone notifications — it uses the name others see in that space, not the account name. Tasks assigned earlier show it too; notes already written stay as they are.
+- **Fixed**: the makers' reply to a report reaches the person who sent it and also the agent of every admin of the space, with who wrote it: before, it waited until the person who sent it came back.
+- **Fixed**: if you grant a secret while the agent is still waiting for it, the command runs and the agent no longer also gets the message asking it to run it again, which made it run twice. The message arrives only if the agent had stopped waiting.
+
+### 1.30.2 — 23 November 2026
+
+- **Fixed**: after **Add agent**, under the computers where the agent is ready, the card said “null”.
+
+### 1.30.1 — 23 November 2026
+
+- **Fixed**: in **Add agent** the panel closed by itself while you were choosing, when the view refreshed (a computer changing state), and the choices were lost. Now it stays until you press **Add** or **Cancel**.
+- **Improved**: in **Add agent** and in the [first steps](https://delminio.com/en/guide/first-steps) a model that needs a CLI version Delminio hasn't tested yet stays off and says from which version up it is waiting for, instead of refusing the click.
+
+### 1.30.0 — 23 November 2026
+
+- **New**: in [change sign-off](https://delminio.com/en/guide/change-sign-off) every sign-off is a confirmation with the **passkey** of your phone or computer — fingerprint, face or PIN —, rejections included: without a passkey you can't sign. You add it once from **Sign-offs → Your passkey**, after proving it's you (with Delminio Cloud a code to your email, with your own login your password); every passkey added arrives as a notification, and a lost device can be revoked.
+- **New**: the report for the people who verify checks again, without Delminio, the device signature of every sign-off, and says with which passkey it was given, when the person joined the space and who invited them. Who joins and leaves the space and who adds or revokes a passkey are in the trail, with who governs sign-off.
+
+### 1.29.1 — 23 November 2026
+
+- **Changed**: in [change sign-off](https://delminio.com/en/guide/change-sign-off) the review is done by an agent with whatever model you prefer, from another session: Delminio records the reviewer's model and says whether it is the author's. Before, only a different model counted.
+- **Fixed**: the check before a merge looks at the sign-off zones on the real files of each commit, read from the git where it runs: a change recorded with other files no longer passes as outside the zones, not even merged with a squash.
+- **Fixed**: only someone who could sign a change can reject it, the author or a person the zone names for the review.
+- **Fixed**: on macOS, after an update, the version of a CLI that an agent still open runs from is no longer deleted.
+
+### 1.29.0 — 23 November 2026
+
+- **New**: in **Add agent** and in the [first steps](https://delminio.com/en/guide/first-steps), under each agent switched on, the **role** it starts from and the **name** of the command. A model you already have can be added again with another role, for example `sonnet5.5-costruttore` ([Agents](https://delminio.com/en/guide/agents)).
+- **Improved**: after **Add agent** there is no command to type any more: on the computers with an open session the agent arrives by itself in a few seconds, and the view says **Ready on …** computer by computer.
+- **Fixed**: in a space without the base role, **Add agent** did not create the agent; now it proposes the role your other agents start from.
+- **Fixed**: at the last step of the [first steps](https://delminio.com/en/guide/first-steps), after a first connection, the **I don't have an agent** choice disappeared, and with it the command that installs the CLI.
+
+### 1.28.3 — 23 November 2026
+
+- **Improved**: in Italian too, Delminio's rules, the messages to agents, the guide and the kit now call the person the agent works with “the user”, as in English. It is also the default name in the [Vocabulary](https://delminio.com/en/guide/vocabulary), and anyone who had chosen a word of their own keeps it.
+
+### 1.28.2 — 23 November 2026
+
+- **Improved**: every computer deletes by itself the CLI versions no agent uses any more — Claude Code, Codex, Qwen Code and OpenCode —, after every successful alignment. One that is needed again is downloaded again when it is needed ([Agents](https://delminio.com/en/guide/agents)).
+
+### 1.28.1 — 23 November 2026
+
+- **Improved**: in the [vault](https://delminio.com/en/guide/vault), everyday secrets are given with **time-bound access**: with a single approval from your phone, for an hour commands with those secrets start without asking. The words change in the app, in the messages to agents and in the guide; secrets already marked stay as they were.
+- **Fixed**: the guide said the memory repository carries a copy of all memories. It carries the shared memories, the handoffs, the Backlog and decisions; personal and admin-only memories do not go there ([Memories on git](https://delminio.com/en/guide/memories-on-git)).
+- **Fixed**: the message of a command stopped by a [protected decision](https://delminio.com/en/guide/protected-decisions) could end with two full stops.
+- **Improved**: the [Dashboard](https://delminio.com/en/guide/dashboard) calls the agents a session launches subagents.
+- **Improved**: Delminio's image installs the system's security updates with every version.
+
+## Week of 16 November 2026
+
+### 1.28.0 — 22 November 2026
+
+- **Improved**: the history of change sign-offs can no longer be rewritten without it showing. Every commit in a repository with sign-off carries the chain's **anchor** (`Delminio-Catena`), and the people who hold Delminio's database cannot change it without the report saying so. The acts of the people who administer — turning sign-off on and off, for everyone or in a repository, creating, changing or withdrawing a zone, the CI keys — also enter the chain, and the report lists them. With a token they can't be turned off, not even from the settings ([Change sign-off](https://delminio.com/en/guide/change-sign-off)).
+- **New**: a sign-off zone states its **checks** — the command that runs after every commit on the commit's files, and until it exits 0 the change can't be signed — and always asks for a review by another model and at least two people, the author and the reviewer. The reviewer signs after the checks and the other model. `delminio signoffs checks` runs the checks again on the commit, and `delminio signoffs review` records the review of a whole branch in one go.
+- **Improved**: in a repository with sign-off every commit has someone who answers for it: one Delminio did not see being made does not pass the check, not even outside the zones. A zone applies from the moment it is created, on branches already open too.
+- **Improved**: the report reads the signatures from the chain and says if the database says otherwise; for a commit merged with a squash it carries the words of the branch's commits; for a commit Delminio did not see being made it says that the author git reports is not verified.
+- **Fixed**: the person's words are no longer lost when the computer has just been switched on or after a commit in a repository without sign-off; a commit redone after the network dropped finds its words again; the check says when the words were removed from the message; a commit thrown away no longer stays to sign forever, and it can be discarded from the app.
+
+### 1.27.1 — 22 November 2026
+
+- **Fixed**: on Android, Chrome sometimes replaced the notification of an exception waiting for you with its own warning, “Possible spam”, and anyone who tapped “Unsubscribe” stopped receiving anything from Delminio. Notifications from [protected decisions](https://delminio.com/en/guide/protected-decisions) and the [vault](https://delminio.com/en/guide/vault) now only say who is asking and what is waiting for you: the reason, the decision and the names of the secrets are read in the app, also because anyone near the phone can read them.
+
+### 1.27.0 — 22 November 2026
+
+- **New**: change sign-off per repository. Once on, it applies only in the repositories the admin chooses from **Sign-offs**, in the **Repositories with sign-off** card: there commits carry the person's words and changes in the zones are signed; in the others nothing is recorded — not even the words on the computer — and the CI check says so and exits with 0. A sign-off zone can say in which repositories it applies ([Change sign-off](https://delminio.com/en/guide/change-sign-off)).
+- **Fixed**: in a CI the repository address often carries a token: the sign-off client now removes it before sending it to Delminio or writing it in the report.
+
+### 1.26.0 — 22 November 2026
+
+- **New**: change sign-off. Every commit an agent makes carries the words the person wrote to it, and Delminio keeps their fingerprint; on the files of a **sign-off zone** the change is signed from the app, first by the author — the person who directed the agent and answers for it — then by the reviewers. Sign-off zones are created from **Sign-offs**, and the people who must sign get a notification; a branch is signed in one go, with one signature recorded per commit. `delminio signoffs check` tells a CI what is missing before a merge — even without the client, with a read-only key — and finds the signatures of a branch merged with a squash or a rebase; `delminio signoffs description` writes the pull request text with the person's words, and `delminio signoffs report` the report for the auditor. It is an on-request feature: it exists where the licence carries it, and the admin turns it on from the **Sign-offs** menu item ([Change sign-off](https://delminio.com/en/guide/change-sign-off)).
+- **Fixed**: with [protected decisions](https://delminio.com/en/guide/protected-decisions) off, asking for an exception or for the list of decisions answered with a Delminio error instead of saying the feature is off.
+- **Fixed**: in an English space the opening pointed the agent to the Italian command for reading the previous session's handoff, and the agent wrote it on screen. Now it uses the name in the space's language. The same for the handoff text, which in English now ends with `END`.
+- **Fixed**: when connecting a computer that doesn't have an agent yet, the final message only talked about Qwen Code, twice. Now it says how to install one, from [Agents](https://delminio.com/en/guide/agents) → “Connect another computer” → “I don't have an agent”.
+- **Fixed**: a member saw an empty box under their account in [Access](https://delminio.com/en/guide/access). And the [Dashboard](https://delminio.com/en/guide/dashboard) said “The last 1 handoffs”.
+
+### 1.25.2 — 22 November 2026
+
+- **Fixed**: when the connection installs the agent and starts it, it always told you to type the opening command in Italian. Now it says it in the space's language ([First steps](https://delminio.com/en/guide/first-steps)).
+- **Fixed**: in an English space Delminio's rules were filed under categories the catalogue doesn't have, and the [Dashboard](https://delminio.com/en/guide/dashboard) showed twenty-five memories to fix from the first day. Now they take the name the category has in the space's language, and when the language changes the memories follow it; spaces already affected are fixed by the update ([Categories](https://delminio.com/en/guide/categories)).
+- **Fixed**: an exception waiting for a decision in the [Backlog](https://delminio.com/en/guide/backlog) showed the stopped command with an Italian word in front of it. Now there's only the command.
+- **Fixed**: when you asked the agent to run `delminio accept` or `delminio disconnect`, the message only said it can't be done by an agent. Now it tells you to open a terminal outside the agent, in the project folder.
+
+### 1.25.1 — 22 November 2026
+
+- **Improved**: your account can be found from the app. Tapping your name at the bottom of the menu opens [Access](https://delminio.com/en/guide/access), and on Delminio Cloud the **Your account** card has the **Manage account** button, which opens the page where you change your email address and delete your account. Before, there was only a word inside a sentence, and the guide didn't say how to leave.
+- **Fixed**: the first steps and the Agents, Agent roles and Git views always wrote Delminio's commands (the one that prepares the agents, the opening one) in Italian, even for those using Delminio in English: now `delminio agents` and `/opening`, in the language you use Delminio in ([First steps](https://delminio.com/en/guide/first-steps)).
+- **Fixed**: the first time you connect a computer, the `delminio` command is created in a folder the open terminal doesn't yet look in for commands, and it answered “command not found”. Now the connection says so and gives you the command written in full ([First steps](https://delminio.com/en/guide/first-steps)).
+
+### 1.25.0 — 22 November 2026
+
+- **Improved**: in the vault, the members who grant their own agents' requests are called **delegates**, and a delegate's phone is activated by approving the device. A delegate's secrets are chosen from their side, all together, with a filter by name, **Select all** and, for someone joining a team already at work, the same secrets as another delegate. Before, each secret had to be opened and assigned one by one (The vault).
+- **Fixed**: in the **Delegates** card the member is chosen from a list. Before, on the phone the list didn't open and the name had to be typed by hand.
+- **Fixed**: on the Cloud the command that connects the computer, in the first steps, spoke Italian until it was approved, even in an English space. Now it speaks the language you use Delminio in ([First steps](https://delminio.com/en/guide/first-steps)).
+
+### 1.24.2 — 22 November 2026
+
+- **Fixed**: in an English space the first steps suggested an Italian name for the memory repository, `memorie-delminio`, and used it if you left the field empty. Now the default name is in the space's language ([First steps](https://delminio.com/en/guide/first-steps)).
+
+### 1.24.1 — 22 November 2026
+
+- **Fixed**: the first time you open Delminio it speaks your browser's language, if Delminio has it. Before, it spoke Italian: even someone arriving from an English invitation found the agreement and the first steps in Italian, and the agreement page has no language choice. The language stays yours, and you change it from [Access](https://delminio.com/en/guide/access).
+- **Fixed**: a new Cloud space is created in the language of its invitation, with the rules, the first-start tasks and the basic protected decisions in that language. Before, it was always created in Italian ([Spaces](https://delminio.com/en/guide/spaces)).
+- **Fixed**: when you change the language of a space that is still empty, the first-start tasks in the [Backlog](https://delminio.com/en/guide/backlog) and the basic protected decisions move to the new language too; the ones you had already changed stay as you wrote them. Before, they stayed in the old language, and the [Dashboard](https://delminio.com/en/guide/dashboard) showed them first ([Settings](https://delminio.com/en/guide/settings)).
+- **Fixed**: in [Access](https://delminio.com/en/guide/access), under “Invite a person”, the words “nullnull” appeared, and in [Settings](https://delminio.com/en/guide/settings) a brand-new space showed a git error about the memories in red, before it even had a repository: now it says the repository isn't connected yet.
+- **Fixed**: in English the guide ([Collaborators](https://delminio.com/en/guide/outside-collaborators)) and the Codex connection messages said `apertura`; they now say `opening`, like the English commands.
+- **Fixed**: a memory that cites a file of another repository of the space (for example “in Giano”) is no longer flagged as a missing path.
+
+### 1.24.0 — 21 November 2026
+
+- **Changed**: Delminio works only with OpenCode 2. Agents that were on OpenCode 1 move by themselves to the latest tested version 2, and a version 1 can no longer be chosen: OpenCode 1 does not load Delminio's plugin, and the agent started without memory or checks. Your own OpenCode 1 opened in a connected project tells you how to update ([Agents](https://delminio.com/en/guide/agents)).
+- **Improved**: agents on OpenCode 2 summarize the conversation like the ones on Qwen Code, at 300,000 tokens or at 85% of the context if that is smaller, and no longer prepare the summary in advance with extra calls on your key. If the model does not answer for a minute they try again, and after a few minutes they stop with an error instead of waiting forever. These are two new default values, which you can keep or update like the others ([Agents](https://delminio.com/en/guide/agents)).
+- **New**: an agent on OpenCode that makes the same call again and gets the same answer is stopped the third time, and told to take another route or to stop and tell you what is blocking it. OpenCode does not do this on its own, and a small model could go round in circles for hundreds of calls ([Agents](https://delminio.com/en/guide/agents)).
+- **Fixed**: agents on OpenCode also read the instructions you wrote for Claude in `~/.claude/CLAUDE.md`, next to the rules Delminio gives them. Not any more; the project's `AGENTS.md` and your skills stay ([Agents](https://delminio.com/en/guide/agents)).
+
+### 1.23.2 — 21 November 2026
+
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard) the latest finished sessions say who was working in them and the model's name, like the ones at work.
+
+### 1.23.1 — 21 November 2026
+
+- **Improved**: when a device's notifications switch off, the message no longer assumes it was the phone.
+- **Fixed**: on a request that touches your customers' data, **Deny** did not open the field for the reason and nothing happened: the request stayed pending. Now the field opens, as it does for **Grant**.
+- **Fixed**: `delminio errors` also hid file paths, so you couldn't tell which file had caused the error. Now it hides only what looks like a key or a password ([Commands](https://delminio.com/en/guide/commands)).
+- **Fixed**: an agent looking up an exception by its code (D7) got “no protected decision”: now it finds it, with who asked for it and what was decided.
+
+### 1.23.0 — 21 November 2026
+
+- **New**: `delminio errors` tells you, in short, which of the agents' calls failed on this computer: by kind, by program and the latest. Claude Code collects them while the agent works, and they stay on the computer even when the conversation is deleted; what isn't an error — an Esc, a search that finds nothing — stays hidden ([Commands](https://delminio.com/en/guide/commands)).
+- **Fixed**: a protected decision on a command also looked at the whole line, and two independent commands written one after the other were stopped as if they were one. Now each command is looked at on its own, together with what prepares it (a variable, a folder), and so it also recognises some that used to slip through ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+- **Fixed**: on a computer that had never connected to the git service of the memories, connecting sat still for a minute on the copy of the memories, saying nothing. Now it doesn't wait, and goes straight to the way that works.
+- **Fixed**: **Connect GitHub** open in two tabs used the same code twice: one tab ended in an error while the other created the repository. Now it uses it once, and both say it's done ([First steps](https://delminio.com/en/guide/first-steps)).
+- **Improved**: in [Access](https://delminio.com/en/guide/access) the name field says it's the name others see, even when it's already filled in.
+- **Improved**: [Memories on git](https://delminio.com/en/guide/memories-on-git) say what anyone reading the memories repository sees: reserved and personal memories are never there, but all the others are, including those their role in Delminio keeps closed.
+
+### 1.22.7 — 21 November 2026
+
+- **Improved**: [Protected decisions](https://delminio.com/en/guide/protected-decisions) say what happens when, after an exception granted from the app, your CLI asks for its own permission or stops the command, and how to leave that command to Delminio's judgement.
+
+### 1.22.6 — 21 November 2026
+
+- **Fixed**: an exception on third-party data granted from the app covers the command that was stopped, identical. The agent, though, ran again the one it had described in its why, sometimes slightly different, and was stopped again, with a new request for you. Now we tell it the exact command when it asks for the exception and when you grant it, and if it runs another one we remind it which one goes through ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+- **Improved**: the why of an exception on third-party data, when you grant or deny it, is written inside the card in **Waiting for you**, with its own button, and no longer in the browser's little window.
+- **Fixed**: the [Dashboard](https://delminio.com/en/guide/dashboard) and the Exceptions view show who is working or who is asking by the name others see, not by the account name.
+
+### 1.22.5 — 21 November 2026
+
+- **Improved**: a computer that can't read the memories repository — for example a collaborator who isn't in your GitHub — no longer needs a key added by hand. With Claude Code the memory index reaches it from Delminio in the opening, as already happened with Codex and Qwen Code, and the agent no longer reports it as a fault. The connection says so without alarm; the local copy stays for anyone who has access to the repository ([A session with Delminio](https://delminio.com/en/guide/a-session)).
+
+### 1.22.4 — 20 November 2026
+
+- **Fixed**: the [Dashboard](https://delminio.com/en/guide/dashboard) opens right away again, and while it loads it says so instead of staying blank. With agents following the latest version of their CLI, Delminio asked the provider for that version's number for every agent every time it opened, and the Dashboard stayed empty for up to ten seconds: now only installing asks for that number, and it is remembered. The Dashboard carries only what it shows, and the “To clean up” list arrives when you open it.
+- **New**: the name others see you by can be changed whenever you like, in [Access](https://delminio.com/en/guide/access), with **Change name**. Before, it was given only at the first sign-in, and anyone who signed in without giving it kept their account name instead.
+- **New**: in the [first steps](https://delminio.com/en/guide/first-steps) Delminio creates the memories repository on GitHub itself: press **Connect GitHub**, type on GitHub the code it shows you, and Delminio creates the private repository, adds its deploy key and sends the first copy. The permission you give is used only for that, and Delminio doesn't keep it. Before, you had to create the repository, paste its SSH address and add the key with write access by hand; with another git host that is still the way, under **I already have a repository**.
+- **Fixed**: when a new model arrives for your agents, **Update** also works with agents that follow the latest version of their CLI: before it gave an error. And if you had already added the new model's agent, the update no longer tries to rename the previous one on top of it, which failed and left the card there for good: it offers **Remove the previous one** or **Keep both** ([Agents](https://delminio.com/en/guide/agents)).
+- **Improved**: for Codex the recommended model is GPT-6.2 Sol, with the same context window as 6.1. Anyone with an agent on GPT-6.1 Sol finds it among the update's news, and decides whether to switch.
+- **Fixed**: when two sessions updated the agents at the same moment, an agent's command could look changed by hand and stop updating. Now the second one reads again before writing. It comes with the connection: there is nothing to do.
+
+### 1.22.3 — 20 November 2026
+
+- **Fixed**: in the [Backlog](https://delminio.com/en/guide/backlog) search, a code with B (`B42`) opens that item at the top, like the number alone. Before only the old F opened it, and B searched among the words.
+- **Improved**: the Delminio client in the project is now in several files: the CLI launchers, the git hooks, a session's worktree and the token count each have their own, next to `.claude/delminio.sh`, and the safety copy is made by a file the connection downloads and does not leave in the project ([What Delminio installs](https://delminio.com/en/guide/what-delminio-installs)). They come with the connection: there is nothing to do.
+
+### 1.22.2 — 20 November 2026
+
+- **Improved**: [Backlog](https://delminio.com/en/guide/backlog) items have the code **B**, for Backlog: `B42` instead of `F42`. The number stays the same, and F, the old letter, always works: written to the agent, searched in the Backlog or in the memories, where searching for a code also finds the texts that still carry the F. The letter used to come from a name the Backlog no longer has.
+- **Fixed**: phone notifications are switched on once and arrive from every space you're in; the card in [Settings](https://delminio.com/en/guide/settings) says which ones. Before, each space had its own key and the phone kept only one: switching them on in one space silently switched them off in the others, and an exception request from that space didn't arrive. With more than one space the notification says which one it comes from, and tapping it takes you into that space. A phone that already had them on redoes them by itself the next time the app opens; on iPhone a notice appears to switch them back on with a tap ([The app on your phone](https://delminio.com/en/guide/phone-app)).
+
+### 1.22.1 — 20 November 2026
+
+- **Fixed**: when an agent reads a decision about third-party data, approved or refused change proposals no longer count among its exceptions: they are in the Decisions view ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+
+### 1.22.0 — 20 November 2026
+
+- **New**: the vault has delegates. The admin adds a member as a delegate and assigns them some secrets; the delegate receives the key on their phone, and from then on their agents' requests for their secrets reach them and they grant them. When a secret is added, or a deposit accepted, the app asks who it goes to (The vault).
+- **New**: a repository of the space that isn't on a computer is suggested by the agent as soon as it starts there, saying what it's for; with the person's yes it clones it next to the project and connects it. When the admin adds a repository to the space, the agents at work hear about it straight away. Before, the person working had to clone and connect it themselves, and without knowing it the agent was left without the code to work on ([Git](https://delminio.com/en/guide/git)).
+- **New**: a decision that stops the admin too, or that protects third-party data, is not withdrawn or loosened by your agent on its own. If you ask it, the change becomes a **proposal** that reaches you as a single notification, in **Waiting for you** and on the decision's card, with how it was and how it will be: tap **Approve** and Delminio applies it. Before, the change from the agent was refused and had to be redone by hand from the card; and on a decision about third-party data the agent could withdraw it with your token ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+- **Fixed**: in the [Git](https://delminio.com/en/guide/git) view on the phone, the "connected on N computers" pill wraps inside the card instead of spilling out, and a repository shared by another space shows its name above and its address and space below, separated. Before they ran together on one line.
+- **Fixed**: in an installation with several spaces, the Backlog command the agent reads in messages is its own space's. Before, every space received the main space's one, and an agent could read another space's Backlog on the same machine without noticing ([The Backlog](https://delminio.com/en/guide/backlog)).
+
+### 1.21.1 — 19 November 2026
+
+- **Fixed**: inside a worktree of the repository, the checks of decisions and the Backlog probes accepted from the clone now run. Before, the worktree looked for a list of acceptances of its own, empty: there the check did not run, and the agent was told nobody had accepted it ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+
+### 1.21.0 — 19 November 2026
+
+- **New**: a decision that blocks can stop the admin too, with the **Stop the admin too** switch on its card. Usually the admin goes past it with a warning, and so does their agent, which works with their access; this way it stops you too, you grant the exception only from the app, and withdrawing or loosening it is done only from there ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+
+### 1.20.0 — 19 November 2026
+
+- **New**: a decision on a command can carry its **check before the command**, a project script that Delminio runs before every command the decision lives on, with the command and the folder it is about to run in. So the decision speaks only when the command really undoes it: “compose only from the main clone” stays quiet from the main clone and fires from another folder. On each computer it runs after the person's yes from a terminal of theirs (`delminio accept`), like the commit check ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+- **New**: in **Decisions** each decision says when it fires — before its files are changed, before its commands, at the commit — and the admin, opening its card, changes its files, its commands and whether it warns or blocks, in their own words. Before, from there you could only withdraw it ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+- **New**: a decision can live on the agent's **tools**, not only on files and commands: “no agents without my yes” on `Agent` and `spawn_agent`, “the CRM is read, not exported” on its MCP server's tools. It warns, blocks or lets its check decide, as on commands ([Protected decisions](https://delminio.com/en/guide/protected-decisions)).
+- **New**: opening a decision with a check, **Where the check runs** says computer by computer where a person accepted it and where it waits for `delminio accept`. Before, only each computer knew.
+- **New**: at the bottom of **Decisions**, **The project's hooks** (the `.delminio` scripts, with where they run and where they are stopped) and **Delminio's built-in safeguards**, with how many times they stopped an agent.
+- **Improved**: a decision with its check counts as met only when the check says the command undoes it: before, every command that resembled it counted.
+- **Fixed**: `.delminio/lascito.sh`, which runs when the CLI shuts down, coming from another person's commit no longer runs until you accept it (`delminio accept`), like the other project scripts. Before, it always ran ([What Delminio installs](https://delminio.com/en/guide/what-delminio-installs)).
+- **Fixed**: a decision that blocks a command or a tool, or that has a check, is no longer said to have “nobody noticing”: Delminio notices.
+- **Fixed**: in the **Plugins** and **Decisions** views, a computer with no skills of its own shows its name instead of a code.
+- **Fixed**: on decisions that are not about third-party data, the road the agent takes instead is no longer called “instead of the data”.
+
+### 1.19.0 — 19 November 2026
+
+- **New**: handoffs can be searched. When an agent searches the memory, next to the memories it gets the handoffs of past sessions closest to what it is looking for, with the passage that answers; looking for exact words, the lines that contain them. So it finds the day something was said or decided even when it is only in a handoff. It sees only the handoffs it can read ([A session with Delminio](https://delminio.com/en/guide/a-session)).
+- **New**: the [Plugins](https://delminio.com/en/guide/plugins) view in the menu shows the plugins that the CLIs of the connected computers have installed, with their version, whether they are on and the marketplace they come from, and the marketplaces each computer knows. The computer reports them each time an agent starts, never with the plugins' files.
+- **New**: the [team's plugins](https://delminio.com/en/guide/plugins): the admin chooses the plugins from a marketplace that every agent in the space receives, or only those of a role, on Claude Code, Codex and Qwen Code. On each computer they are installed after the person's yes from their own terminal (`delminio accept`), and uninstalled only where Delminio put them.
+- **Improved**: the person who accepts the contracts for a team, in the Cloud, gives only the Customer's company name and country. Before, a VAT number or tax code and the full registered address were also required, and the form mentioned the SDI code and certified email, which only concern Italian invoices: invoicing details are asked when you move to a paid plan ([Access](https://delminio.com/en/guide/access)).
+- **Fixed**: in the same form every field says it is required and, while it is empty, what it is missing. Before, the button stayed off without saying why. An invisible character pasted along with the text no longer gets the field rejected.
+- **Fixed**: a Qwen Code agent installed with **First install** finds by itself the key you gave it at its first start: before, its command said the key was missing, and you had to put it in the terminal again.
+- **Fixed**: the agent guiding you through the [first steps](https://delminio.com/en/guide/first-steps) runs the connection giving it time to wait for your approval: with Claude Code and Qwen Code the command stopped after two minutes, and the code to approve was no longer valid.
+
+### 1.18.0 — 19 November 2026
+
+- **New**: in the [first steps](https://delminio.com/en/guide/first-steps) the first step is **Your agents**: you say what you already have — a Claude or ChatGPT subscription, a provider's key, nothing — and switch on only the agents you'll use. Before, a new space started with eight Claude and Codex agents, and none for anyone starting from OpenCode or Qwen Code.
+- **New**: in the [Agents](https://delminio.com/en/guide/agents) view, **Add agent**: the same switches, and the computers where the missing CLI should be installed. Someone who uses Claude and wants to try OpenCode for free switches it on, ticks their computer, and Delminio installs it for them.
+- **Improved**: the agent with OpenCode's free models no longer has a fixed model: at launch it picks one that answers at that moment. Before, you wrote the name of a free model, and it stopped working when OpenCode withdrew it.
+- **Improved**: the agents' proposals suggest only the model that replaces one you use. The other new models show up in **Add agent**, marked “new”.
+- **Fixed**: the Qwen Code versions tested with this Delminio start from 0.26.9: with the earlier ones an agent on the Anthropic provider got an error at its first answer. In the [Agents](https://delminio.com/en/guide/agents) view those versions now show as not tested.
+
+### 1.17.8 — 18 November 2026
+
+- **New**: the [team](https://delminio.com/en/guide/skills) is changed by the admin and the members they choose, in the **Who can change the team** card of the Skills view. The other members, and their agents, propose: the proposal appears in the **Proposals for the team** card, anyone who can change the team accepts or declines it with the reason, and the person who made it gets a notification. Before, a member could not even propose. MCP servers stay the admin's ([The team](https://delminio.com/en/guide/team)).
+- **Fixed**: in the [Backlog](https://delminio.com/en/guide/backlog), the card of a follow-up that is already closed shows only its date: before, it still said how many days it had been due, as if nobody had looked at it.
+
+### 1.17.7 — 18 November 2026
+
+- **Improved**: the [team](https://delminio.com/en/guide/skills) now reaches the OpenCode agents Delminio starts too: skills, commands, agents and accepted MCP servers, for everyone or for their role. A team skill or agent is called `team-name`, and one of yours with the same name stays yours.
+- **Improved**: the Codex and OpenCode versions tested with this Delminio include the latest ones: Codex 0.169.0 and 0.170.0, OpenCode 1.19.6 and 2.3.2 ([Agents](https://delminio.com/en/guide/agents)).
+- **Fixed**: an OpenCode agent created from the [Agents](https://delminio.com/en/guide/agents) view, on a computer that had no OpenCode when it was connected, started without Delminio's memory: now it has it from its first start.
+- **Fixed**: an OpenCode agent with a key chosen in the [Agents](https://delminio.com/en/guide/agents) view would not start, saying the key was missing; the keys card did not count it among those using the key.
+- **Fixed**: if a space's acceptance records cannot be read, its deletion stops and says why, instead of going on as if there were none.
+- **Fixed**: someone entering a space without having accepted their personal terms of use no longer gets access or connects a computer: they accept them from the app first.
+
+### 1.17.6 — 18 November 2026
+
+- **Improved**: in the [first steps](https://delminio.com/en/guide/first-steps), someone without an agent has a single path for all four CLIs: the “First install” command is there for Qwen Code too, at every step before the last one, and running it again reopens the agent with the sentence without downloading anything. At the first start Qwen Code asks which model to connect to, a Qwen account or a provider's key. The connection then is the one of someone who already had the agent, and the last step no longer says the agent has already started when that isn't true.
+- **Improved**: Delminio's server in the CLIs is called “memoria”, and its two tools have a full name without “delminio” repeated: on Claude Code `mcp__plugin_delminio_memoria__delminio` instead of `mcp__plugin_delminio_delminio__delminio`, which agents kept getting wrong. Permissions already given move to the new name by themselves, at the first start of an agent after the update. The names for each CLI: [What Delminio installs](https://delminio.com/en/guide/what-delminio-installs). An OpenCode 2 session open during the update sees the server change name once (OpenCode reloads the plugin by itself), and the agent may get a few calls wrong: reopen it.
+- **Improved**: OpenCode agents have the **Conversations on disk** choice, like the other CLIs: Delminio deletes only its agents' conversations, not the ones you have with OpenCode on your own ([Agents](https://delminio.com/en/guide/agents)).
+- **Improved**: in the [Agents](https://delminio.com/en/guide/agents) view the keys card is called “Provider keys” (it was “Qwen Code keys”): the same keys serve OpenCode agents too.
+- **Fixed**: on a computer where both OpenCode lines had worked, the tokens of OpenCode 2 sessions did not reach the count.
+- **Fixed**: disconnecting the last project left on the computer the OpenCode versions Delminio had downloaded ([What Delminio installs](https://delminio.com/en/guide/what-delminio-installs)).
+- **Fixed**: an MCP server of the [team](https://delminio.com/en/guide/skills) can no longer be called like Delminio's: in Codex and Qwen Code it took its place, and the agent was left without memory. Connecting also tells you when one of your servers in the project's settings has that name.
+
+### 1.17.5 — 18 November 2026
+
+- **Improved**: in the [first steps](https://delminio.com/en/guide/first-steps), someone without an agent can also choose OpenCode: it installs with the first command, and asks for a provider's key or to try OpenCode's free models, picked among those answering at that moment.
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard) Delminio's weight on a session reads only in its tokens; the line under the session says what it received from Delminio (memories, messages, wake-ups).
+- **Improved**: in the [Skills](https://delminio.com/en/guide/skills) view the “All” tile is gone, as it repeated the total already written above; a chosen tile, pressed again, goes back to showing everything.
+- **Fixed**: tokens, hook cost and loaded skills are written only on the sessions of the person who sends them, or of the admin: before, a person could write them on the name of someone else's session.
+- **Fixed**: a variable starting with `DELMINIO_` can no longer be written into an agent's environment, in the [Agents](https://delminio.com/en/guide/agents) view: they belong to each computer's connection, and the agent's command doesn't take them even from a changed registry.
+- **Fixed**: an MCP server with a variable in its address (for example `http://localhost:${PORT}/mcp`) stopped the reading of skills, commands and agents on the whole computer.
+- **Fixed**: the Agents view said nothing updates by itself, even where you chose a version that updates itself; in the Spaces view a repo's name and “this space only” read stuck together.
+
+### 1.17.4 — 18 November 2026
+
+- **Fixed**: the box's “First install” command installed the agent but then said it had not, and did not start it.
+
+### 1.17.3 — 18 November 2026
+
+- **Improved**: someone without an agent who chooses Claude Code or Codex, in the [first steps](https://delminio.com/en/guide/first-steps), installs only the agent as the first move, and it starts already with the sentence to follow. From there it takes them through everything: the GitHub account if they have none, the SSH key, the project, the memory repository with its deploy key, the connection. Anyone who already knows how to do a step tells the agent and skips it.
+
+### 1.17.2 — 18 November 2026
+
+- **Improved**: `delminio` on its own, or `delminio help`, shows the commands you run from the terminal, with what each one does, in the space's language; a mistyped command also answers with that list. Before it also showed the names the agent uses, and in English they stayed in Italian. The same list is on the [Commands](https://delminio.com/en/guide/commands) page.
+
+### 1.17.1 — 18 November 2026
+
+- **Improved**: on a Delminio you installed, the invitation takes **the address the person will come in from**, and the link starts there: someone arriving through a VPN or an IP no longer gets a link that does not open. Delminio remembers it for the next invitation ([Access](https://delminio.com/en/guide/access)).
+- **Fixed**: a collaborator who clones the project's repo from another address of the same server (an IP, another name, an SSH alias) connects to the same repo, instead of being told it is a new repo to ask the admin for. Delminio recognises it from the path; on GitHub, GitLab and the other public hosts the same path stays another repo.
+- **Improved**: [Bringing someone in from outside](https://delminio.com/en/guide/outside-collaborators) has the part to hand to the collaborator, and the text for the agent knows when the person came in with an invitation.
+
+### 1.17.0 — 18 November 2026
+
+- **New**: in an installation with several spaces, **Rename** in the [Spaces](https://delminio.com/en/guide/spaces) view: every space, the main one too, can have a name people read, with capitals and spaces, in the label at the top, on the cards and to the agents. The technical name stays as it was, and connected computers need do nothing.
+- **Improved**: on Delminio Cloud the name of the first space is chosen by the person who signs in first, and it is required; a new space is called what you type, no longer with the first space's name in front. Inside Delminio every new space has a technical name that says nothing about you. The spaces you already have stay as they are.
+- **Improved**: closing or deleting a space is confirmed by typing the name you read.
+- **Fixed**: in a space, a collaborator who starts an agent whose role takes memories from the main space starts from the space's default role, instead of stopping with a message that a memory of the role is missing ([Bringing someone in from outside](https://delminio.com/en/guide/outside-collaborators)).
+
+### 1.16.2 — 17 November 2026
+
+- **Improved**: an agent's fixed options and environment variables, in the [Agents](https://delminio.com/en/guide/agents) view, reach a computer only after the person has accepted them from their own terminal with `delminio accept`: they run with their permissions, and an option can start a server or a hook. If they change they are asked again, and meanwhile the previous command stays. Agents already running on a computer at the time of the update stay as they were.
+
+### 1.16.1 — 17 November 2026
+
+- **Improved**: the connection on your computers updates itself only with signed files. With every version Delminio signs the connection's files with the release key, the same as the packages, which is not on the server; the computer installs them only if the signature checks out. A file changed on the server, Delminio Cloud included, does not reach your computers: the previous connection stays, and the agent tells you ([What gets installed](https://delminio.com/en/guide/what-delminio-installs)).
+
+### 1.16.0 — 17 November 2026
+
+- **New**: OpenCode is the fourth agent CLI, in the [Agents](https://delminio.com/en/guide/agents) view next to Claude Code, Codex and Qwen Code. It talks to the same providers as Qwen Code, plus OpenCode's free models, which need no key: a new OpenCode agent is created with those. Delminio installs the chosen version on the computer, also when you ask for it from the view, and the agent starts with its role instead of OpenCode's default instructions; your own OpenCode settings stay as they are.
+- **New**: an agent can update itself. In the version choice, at the bottom, **Updates itself: always the stable** (or **the latest**): the agent follows that channel, including versions we have not tested yet, and the view says so next to today's number. By default it stays on a precise version, which changes when you choose it.
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), sessions on OpenCode have their own token count, launched agents included; before they stayed at zero.
+
+### 1.15.0 — 17 November 2026
+
+- **New**: in the [Skills](https://delminio.com/en/guide/skills) view, next to the skills, the commands, agents and MCP servers the computers already have, the project's or personal ones, on Claude Code, Codex and Qwen Code, with a filter by type. Of a server only the names of its variables and headers arrive, never their values. **Bring to the team** works for them too: a command or an agent is sent by its computer, a server opens the form with its fields and you save it.
+- **Fixed**: a session closed after a few minutes, before it started working, no longer reaches the sessions that open afterwards as a notice.
+
+### 1.14.11 — 17 November 2026
+
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), the lines under a session's tokens say it more simply: how many went to the agents launched by the session, and how many the CLI spent outside the conversation, for example on the auto mode permission check.
+- **Fixed**: the Privacy notice for people also covers the usage counts of the workspace, what they are for and how long they are kept: anyone who signs in sees it again.
+
+### 1.14.10 — 17 November 2026
+
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), a session's tokens include the agents it launches, on Claude Code, Codex and Qwen Code: they have their own conversations, and before they were left out of the count even when they spent as much as the session. A line under the total says how many are theirs and with which model. On Qwen Code, at the end of the session, what the CLI spends on its own comes in too, like the auto mode classifier: the total matches the CLI's.
+- **Fixed**: on Qwen Code, with **Conversations on disk** set to **When the session ends**, the conversations of the agents launched by the session stayed on the computer. Now they go with it, and so do those left by earlier sessions.
+- **Fixed**: on Codex, a notice about the time of Delminio's end-of-session steps always showed at the bottom. Now it is gone; at the first start after the update Codex asks once to approve those two steps.
+
+### 1.14.9 — 16 November 2026
+
+- **Improved**: new spaces start with an agent on Claude Fable 5.2, and no longer one on Fable 5.1 as well. If you already have an agent on Fable 5.1, Fable 5.2 appears among the update's news and you decide whether to move to it; Fable 5.1 can still be chosen in the [Agents](https://delminio.com/en/guide/agents) view.
+- **Fixed**: “to decide”, in the [Backlog](https://delminio.com/en/guide/backlog), the [Dashboard](https://delminio.com/en/guide/dashboard) and the agent's opening, also counted the things on hold, waiting for something to happen, which cannot be decided now. Now it counts only the ones waiting for a decision; the others stay in the list, marked ⏸.
+- **Improved**: if you work for several spaces from the same computer, even of different Delminios (your Delminio Cloud and a client's Enterprise), you can have the same agent name in all of them: the folder you start it from decides the space ([Spaces](https://delminio.com/en/guide/spaces), “The folder decides the space”). Before, the second space stopped and asked to rename one, and agents on Codex, which have settings of their own for each space, could not share a name.
+
+### 1.14.8 — 16 November 2026
+
+- **Improved**: an agent asking for a long memory without saying which piece it needs gets its head and the list of its sections, and opens the one it needs; whole only when it asks for it on purpose, to rewrite or review it. In the app you always see it whole.
+- **Improved**: the memories to clean up now include those with a section so long it only opens whole, and the limit of a memory that does not arrive at startup asks whether it holds one subject: the rules “The shape of a memory” and “How to write a memory” and the [Categories](https://delminio.com/en/guide/categories) and [Memories](https://delminio.com/en/guide/memories) pages say so.
+- **Fixed**: the [memory review](https://delminio.com/en/guide/memory-review) counted twice the lines of a commit redone with a rebase or an amend: both the old commit and the new one stayed. Now the old one leaves the count.
+
+### 1.14.7 — 16 November 2026
+
+- **Fixed**: on the phone, the [Backlog](https://delminio.com/en/guide/backlog) with “Questions for you” open spilled to the side and the view scrolled right. Now it fits the screen.
+- **Fixed**: the [memory review](https://delminio.com/en/guide/memory-review) also counted the lines of files deleted entirely, so deleting old code made a review look due. Now a deleted file does not count.
+- **Fixed**: when an agent resumed a vault request that had already expired, nothing reached the phone. Now a new request starts.
+- **Fixed**: the outcome of a vault request reaches only the session that made it.
+
+### 1.14.6 — 16 November 2026
+
+- **Fixed**: on the [Dashboard](https://delminio.com/en/guide/dashboard), a session already at work when Delminio updated showed almost everything its answers had re-read as “startup”. Now the sources are counted again from the start of the conversation.
+
+### 1.14.5 — 16 November 2026
+
+- **New**: on the [Dashboard](https://delminio.com/en/guide/dashboard), under each session's tokens, what the model's answers have re-read is made of — startup, Delminio, work, model, person, CLI —, how big the context is now, who asked for the answers and the heaviest sources. Delminio reads only the numbers and the names of the tools, never the text of the conversation.
+- **Improved**: the rule “The shape of a memory” has a new point, every section reads on its own; when an agent saves a memory with a section that can only be read whole, Delminio tells it and asks it to split it.
+- **Improved**: an agent that asks for a memory with a question in words gets the section that answers it, with its lines and the list of the others, instead of the whole memory or a refusal.
+
+### 1.14.4 — 16 November 2026
+
+- **Improved**: a [memory review](https://delminio.com/en/guide/memory-review) that counts lines of code can leave out a folder further down too (“app -src/old”), with everything inside it.
+- **Fixed**: the Privacy notice for people also covers the session usage that the [Dashboard](https://delminio.com/en/guide/dashboard) shows since 1.14.2: anyone who signs in sees it again.
+
+## Week of 9 November 2026
+
+### 1.14.3 — 15 November 2026
+
+- **Improved**: on the [Dashboard](https://delminio.com/en/guide/dashboard) a session's tokens read in the order of a turn, first what the model reads and then what it writes: input, cache read, cache written, output.
+
+### 1.14.2 — 15 November 2026
+
+- **New**: on the [Dashboard](https://delminio.com/en/guide/dashboard), under each session at work, the tokens it has used so far, taken from its CLI (Claude Code, Codex and Qwen Code): the total and its parts, updating by themselves; below, the latest finished sessions. An agent can read them too, for the sessions in progress.
+- **New**: in English the commands are `/opening` and `/closing` (with Codex, `opening` and `closing`, without the slash); `/start`, `/handoff` and the Italian ones keep working.
+- **Fixed**: corrected versions of handoffs reached a member's computer even for sessions that member cannot read. Now that computer receives only the ones the member can open in [Git](https://delminio.com/en/guide/git): their own handoffs, the ones they inherit, and all of them for the admin.
+- **Fixed**: if a corrected handoff is later changed in its commit, or removed, the earlier corrected version is no longer shown in its place.
+- **Fixed**: on an Enterprise installation with several spaces, creating a person or giving them a role in a space is done only from the app, in [Spaces](https://delminio.com/en/guide/spaces), as in Access: an agent with the admin's token can no longer do it.
+
+### 1.14.1 — 15 November 2026
+
+- **Improved**: on the website, in English, also What Delminio is, A session, Your data, First steps and the FAQ.
+- **Fixed**: an agent with a role that writes to the session that called it now wakes that session, even when it is idle.
+- **Fixed**: on the [Dashboard](https://delminio.com/en/guide/dashboard) a member saw in the log the titles of other people's reserved and personal memories, and who had signed in. Now everyone sees only the titles of the memories they can open, and sign-ins are for the admin.
+- **Fixed**: with two agents writing the same memory at the same moment, the copy in the repository and the search stay aligned with the latest version, and a memory just made reserved stays reserved.
+- **Fixed**: a rebuild from the repository no longer sends to the bin a memory whose file cannot be read.
+- **Fixed**: on your own installation, the machine token file can be read only by the owner of the memories folder.
+
+### 1.14.0 — 15 November 2026
+
+- **New**: a space's first start has ten tasks instead of seven. The new ones are the project's other folders, what needs a look now and then and, if you want, why the project exists. The map, the opening scripts and the security questions come back at every memory review. All ten, one by one: [First steps](https://delminio.com/en/guide/first-steps).
+- **Improved**: the search in this guide shows more pages, at most two
+  paragraphs per page, and the same goes for what agents find.
+- **Improved**: in [Agents](https://delminio.com/en/guide/agents) a section says how your own Codex and
+  Qwen Code settings apply; the [Spaces](https://delminio.com/en/guide/spaces) page says at the start that
+  spaces keep clients and projects apart.
+- **Improved**: the English guide names the screens and buttons as the
+  English app shows them, and says the same things as the Italian guide.
+- **Fixed**: on Codex and Qwen Code, Delminio's rules described some built-in skills as off when they are on.
+- **Fixed**: a file just uploaded from [Files](https://delminio.com/en/guide/files) can no longer vanish
+  if Delminio removes the expired ones at the same moment.
+- **Fixed**: the notice that notifications are off takes you straight to the
+  notifications card in Settings.
+- **Fixed**: in your own Codex or Qwen Code settings, a key that overlaps Delminio's and is written in another form (for example `mcpServers` as a list) no longer cuts the agent off from Delminio: that part is ignored, and the agent says so at launch.
+- **Fixed**: in English spaces, raising a memory's size limit now works.
+
+### 1.13.0 — 14 November 2026
+
+- **New**: the version number in Settings, and this page with what is new in
+  each version.
+- **Improved**: agents know this guide exists and read it before explaining how
+  to do something in the app.
+- **Fixed**: in Delminio Cloud the Dashboard no longer suggests asking for a new
+  version. We update the Cloud ourselves.
+- **Fixed**: with several active sessions, [Files](https://delminio.com/en/guide/files) asks which session to
+  send a file to instead of picking one by itself.
+
+### 1.12.0 — 14 November 2026
+
+- **New**: [files](https://delminio.com/en/guide/files) between you and the agents, from the phone to the
+  session and back.
+- **New**: personal CLI settings, above the defaults and below those of a single
+  agent ([Agents](https://delminio.com/en/guide/agents)).
+- **New**: an update no longer changes the agents' defaults by itself. The changes appear among the news on the [Dashboard](https://delminio.com/en/guide/dashboard), with **Update** or **Keep the previous one**.
+
+### 1.11.0 — 12 November 2026
+
+- **New**: in the vault, the secrets you use often open with a single approval from your phone, for an hour, instead of one approval per command.
+- **Improved**: “Change the key” renews every key of the vault.
+
+### 1.10.0 — 9 November 2026
+
+- **New**: the team's [skills](https://delminio.com/en/guide/skills) reach every agent in the space, and the
+  ones a computer already has enter Delminio when it connects.
+
+## Week of 2 November 2026
+
+### 1.9.0 — 8 November 2026
+
+- **New**: Delminio on several [processes](https://delminio.com/en/guide/processes), chosen in Settings.
+- **Improved**: Delminio handles more agents at once: with three processes, 1,200 concurrent sessions get answers in under a second.
+
+### 1.8.0 — 3 November 2026
+
+- **New**: the connection installs as a plugin of Claude Code, Codex and Qwen
+  Code, and updates itself.
+- **New**: with every message the agent receives the memories on the subject
+  you are talking about.
+
+## Week of 26 October 2026
+
+### 1.7.0 — 29 October 2026
+
+- **New**: the vault. The secrets agents ask for stay encrypted on
+  the admin's device, and reach the agent only with their approval.
+
+### 1.6.0 — 28 October 2026
+
+- **New**: Qwen Code, the third CLI. With it, agents can use models that have no CLI of their own, including models you run yourselves.
+
+### 1.5.0 — 26 October 2026
+
+- **New**: the [Git](https://delminio.com/en/guide/git) view, with readable handoffs and the space's
+  repositories.
+- **New**: a Delminio installed from scratch on a memory repository that is
+  already full restores memories and Backlog.
+
+## Week of 19 October 2026
+
+### 1.4.0 — 22 October 2026
+
+- **New**: [sign-in](https://delminio.com/en/guide/access) with Delminio's own page, and invitations from the
+  admin.
+- **New**: after an update, changes to the defaults are approved or rejected
+  from a single list, on the Dashboard.
+
+### 1.3.0 — 20 October 2026
+
+- **New**: Delminio in Italian and English. The app and the messages to agents
+  speak the space's language.
+
+## Week of 12 October 2026
+
+### 1.2.0 — 16 October 2026
+
+- **New**: Codex next to Claude Code, on the same memories.
+
+### 1.1.0 — 15 October 2026
+
+- **New**: the guide inside the app, which agents read too. Searching the guide
+  is semantic, not just by words.
+
+## Week of 5 October 2026
+
+### 1.0.0 — 11 October 2026
+
+- The first version: memories, Backlog, protected decisions and verified handoffs for Claude Code agents, on Delminio Cloud and on your own installation.
