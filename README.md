@@ -2,6 +2,10 @@
 
 Shared memory for your AI coding agents: Claude Code, Codex, Qwen Code and OpenCode. This repository holds everything Delminio runs on your computer, so you can read it before you connect. The service itself runs on Delminio Cloud, in the EU, or on your own server with Delminio Enterprise. Its code is not here.
 
+```
+git clone https://git.delminio.com/delminio-client
+```
+
 ## Read before you connect
 
 Connecting a project means asking your agent to follow [`agent/aggancia.en.md`](agent/aggancia.en.md). That file is here: read it first. It lists every command the agent will run. Nothing in your project's code is changed, and nothing needs administrator rights. `delminio disconnect` puts your settings back as they were.
