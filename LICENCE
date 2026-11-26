@@ -1,0 +1,38 @@
+# Licence — Delminio client
+
+Version 1.0 of 26 November 2026.
+
+**Licensor:** the provider of the Delminio service («Delminio»), identified in the legal notice at delminio.com/en/legal. Contact: info@delminio.com.
+
+## 1. What this licence covers
+
+This licence covers the files in this repository («the Code»). It lets anyone read and verify the Code. It does not let anyone use the Code with Delminio: that use is governed by the contract under which a person uses Delminio (the Delminio Cloud Terms of Service, the Conditions for personal use, or the Delminio Enterprise licence).
+
+## 2. What you may do
+
+You may:
+(a) view, download and clone the Code;
+(b) read it, compare it with the files installed on your computer, and check its signatures and checksums;
+(c) run it, or a modified copy of it, on your own systems, only to verify its behaviour or to look for security vulnerabilities that you report as described in `SECURITY.md`;
+(d) quote short extracts of it in a report, a review or a security disclosure, citing this repository.
+
+## 3. What you may not do
+
+Except as allowed in section 2, you may not copy, modify, adapt, translate, publish or distribute the Code or any part of it, use it in other software or with any service other than Delminio, or make it available to others. Distributing a modified copy is never allowed. This licence gives no right to the names and marks «Delminio».
+
+## 4. Rights the law gives you
+
+Nothing in this licence limits a right that the applicable law gives you and that cannot be excluded by contract. Those rights include the right to observe, study or test how a program works, and the right to decompile it for interoperability, both under the conditions set by the law.
+
+## 5. No warranty
+
+The Code is made available for reading and verification without any warranty. The commitments on the software that installs and runs the Code are those of the contract under which Delminio is used.
+
+## 6. End of the licence
+
+If you breach this licence, it ends automatically for you. The Licensor may change this licence for future versions of the Code. A version you have already downloaded keeps the licence it came with.
+
+## 7. Law
+
+This licence is governed by Italian law. Any rule that a consumer's country of residence makes mandatory still applies.
+

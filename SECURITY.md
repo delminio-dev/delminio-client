@@ -7,7 +7,7 @@ Email [security@delminio.com](mailto:security@delminio.com). Please do not open 
 ## In scope
 
 - The client in this repository and the files it writes on your computer.
-- Delminio Cloud (`app.delminio.com`) and a Delminio Enterprise installation.
+- Delminio Cloud (`app.delminio.com`), using your own account, and a Delminio Enterprise installation you are entitled to test.
 - The release signature: any way to make the client install a file that is not in the signed manifest.
 
 Please do not test against other customers' spaces, and do not run load tests against Delminio Cloud.

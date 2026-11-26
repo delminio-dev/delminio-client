@@ -71,7 +71,7 @@ On your computer, in your home folder:
 | `~/.local/share/delminio/codex/<agent>` | The folder of each Codex agent: your login is linked there, not copied |
 | `~/.local/share/delminio/opencode/` | The OpenCode versions chosen in the Agents view, checked against the npm registry's integrity, and the mark on the conversations to delete, if you chose it. Your OpenCode and its data (`~/.local/share/opencode`) are not touched |
 | `~/.codex/config.toml` | Only if you use the Codex app and said yes to `delminio app-codex`: Delminio's plugin, its marketplace and the permission for its two tools. The rest of the file does not change ([The desktop apps](https://delminio.com/en/guide/desktop-apps)) |
-| `~/.claude.json` | Only if Claude Code does not take the plugin: the line of Delminio's server for this project, with the token |
+| `~/.claude.json` | Only if Claude Code does not take the plugin: the line of Delminio's server for this project, without the token (the client reads it from its file) |
 | `~/.cache/delminio-*` | Temporary work: the state of the sessions, the commands waiting |
 
 The token in `~/.config/delminio/` is readable only by you: treat it like a password.

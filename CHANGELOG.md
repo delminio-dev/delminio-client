@@ -1,14 +1,16 @@
 # Changelog
 
-What changes in each version of Delminio. The number has three parts: the
-first changes when an update asks for an extra step from the person who installs it,
-the second when a new feature arrives, the third for fixes. Delminio Cloud and
-your own installations share the same numbers. You find yours in
-[Settings](https://delminio.com/en/guide/settings), in the licence card.
-The versions of the same week sit under one heading.
+What's new in Delminio, week by week: the main changes first, then every version. Delminio Cloud and your own installations share the same numbers; yours is in [Settings](https://delminio.com/en/guide/settings), in the licence card.
 
 
 ## Week of 23 November 2026
+
+The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
+
+### 2.0.2 — 26 November 2026
+
+- **Changed**: on this page every week now opens with two lines on what is new, before its versions.
+- **Fixed**: when Claude Code does not take the plugin, Delminio's server is registered as the client's bridge, which reads the token from its file. The token no longer appears among a command's arguments nor in `~/.claude.json`, and reconnecting applies the change.
 
 ### 2.0.1 — 26 November 2026
 
@@ -198,6 +200,8 @@ The versions of the same week sit under one heading.
 - **Improved**: Delminio's image installs the system's security updates with every version.
 
 ## Week of 16 November 2026
+
+**OpenCode** arrives, the fourth CLI, with its free models: you start by choosing the agents you already have, and Delminio installs the ones that are missing. Protected decisions now apply to the agent's tools too and can stop the admin, and the first version of change sign-off arrives.
 
 ### 1.28.0 — 22 November 2026
 
@@ -492,6 +496,8 @@ The versions of the same week sit under one heading.
 
 ## Week of 9 November 2026
 
+On the Dashboard, **the tokens of every session** while it works. The team's skills reach every agent, files move between you and the agents from your phone too, and in English the commands become /opening and /closing.
+
 ### 1.14.3 — 15 November 2026
 
 - **Improved**: on the [Dashboard](https://delminio.com/en/guide/dashboard) a session's tokens read in the order of a turn, first what the model reads and then what it writes: input, cache read, cache written, output.
@@ -562,6 +568,8 @@ The versions of the same week sit under one heading.
 
 ## Week of 2 November 2026
 
+Delminio connects as a **plugin** of Claude Code, Codex and Qwen Code. With every message the agent receives the memories on the subject, and with several processes Delminio answers 1,200 concurrent sessions in under a second.
+
 ### 1.9.0 — 8 November 2026
 
 - **New**: Delminio on several [processes](https://delminio.com/en/guide/processes), chosen in Settings.
@@ -575,6 +583,8 @@ The versions of the same week sit under one heading.
   you are talking about.
 
 ## Week of 26 October 2026
+
+**Qwen Code**, the third CLI: agents can use models with no CLI of their own, including ones you run yourselves. Also new: the Git view with readable handoffs, memories and Backlog restored from your repository, and the vault for secrets, now in Enterprise.
 
 ### 1.7.0 — 29 October 2026
 
@@ -594,6 +604,8 @@ The versions of the same week sit under one heading.
 
 ## Week of 19 October 2026
 
+Delminio speaks **Italian and English**, in the app and in its messages to agents. Sign-in has its own page, and the admin invites colleagues.
+
 ### 1.4.0 — 22 October 2026
 
 - **New**: [sign-in](https://delminio.com/en/guide/access) with Delminio's own page, and invitations from the
@@ -608,6 +620,8 @@ The versions of the same week sit under one heading.
 
 ## Week of 12 October 2026
 
+**Codex** next to Claude Code, on the same memories. And the guide inside the app, which agents read too, with semantic search.
+
 ### 1.2.0 — 16 October 2026
 
 - **New**: Codex next to Claude Code, on the same memories.
@@ -619,6 +633,12 @@ The versions of the same week sit under one heading.
 
 ## Week of 5 October 2026
 
+The **first version**: memories, Backlog, protected decisions and verified handoffs for Claude Code agents, on Delminio Cloud and on your own installation.
+
 ### 1.0.0 — 11 October 2026
 
 - The first version: memories, Backlog, protected decisions and verified handoffs for Claude Code agents, on Delminio Cloud and on your own installation.
+
+## How to read the version numbers
+
+The number has three parts: the first changes when an update asks for an extra step from the person who installs it, the second when a new feature arrives, the third for fixes.

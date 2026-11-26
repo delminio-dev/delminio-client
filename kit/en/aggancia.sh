@@ -693,8 +693,9 @@ print(json.dumps({"type": "http", "url": url + "/mcp", "headersHelper": h}))' "$
 s = json.load(open(sys.argv[1], encoding="utf-8"))["projects"][sys.argv[2]]["mcpServers"]["memoria"]
 sys.exit(0 if s.get("headersHelper") else 1)' "$cj" "$radice" 2>/dev/null; then
     claude mcp remove memoria -s local >/dev/null 2>&1 || true
-    claude mcp add -s local -t http memoria "$URL/mcp" -H "Authorization: Bearer $token" >/dev/null \
-      || muori "$M_mcp_fallito"
+    ponte=$(python3 -c 'import json,sys; print(json.dumps({"type": "stdio", "command": "bash", "args": [sys.argv[1], "ponte"]}))' \
+      "$radice/.claude/delminio.sh") || muori "$M_mcp_fallito"
+    claude mcp add-json -s local memoria "$ponte" >/dev/null || muori "$M_mcp_fallito"
   fi
 elif [ -z "$con_plugin" ] && [ -z "$installa" ] && ! cli_presente codex && ! cli_presente qwen; then
   avvisa "$M_mcp_senza_claude"
