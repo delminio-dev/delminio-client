@@ -87,6 +87,6 @@ Nothing else is read from your conversations. The full list, server side include
 
 ## Report a security issue
 
-Email [security@delminio.com, DESIDERATO]. See [`SECURITY.md`](SECURITY.md).
+Email [security@delminio.com](mailto:security@delminio.com). See [`SECURITY.md`](SECURITY.md).
 
 Docs: https://delminio.com/en/guide · Changes: [`CHANGELOG.md`](CHANGELOG.md) · Licence: [`LICENCE`](LICENCE): you may read and verify this code, not reuse it ⚖️

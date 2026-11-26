@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Email [security@delminio.com, DESIDERATO]. Please do not open a public issue. We acknowledge every report within [2 working days, DESIDERATO] and tell you what we are doing about it within [7 days, DESIDERATO]. If you want, we credit you in the changelog once it is fixed.
+Email [security@delminio.com](mailto:security@delminio.com). Please do not open a public issue. We acknowledge every report within 2 working days and tell you what we are doing about it within 7 days. If you want, we credit you in the changelog once it is fixed.
 
 ## In scope
 
