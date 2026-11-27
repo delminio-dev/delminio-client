@@ -13,6 +13,10 @@ print("" if x.get("accesa", True) else "licenza" if x.get("concessa") is False e
       esac
     fi
     remoto=$(git -C "$principale" remote get-url origin 2>/dev/null || true)
+    case "${2:-}" in
+      -h|--help|help|aiuto) _f "$M_uso_worktree" gesto "$1"; exit 0 ;;
+      -*) _f "$M_uso_worktree" gesto "$1" >&2; exit 1 ;;
+    esac
     pid=$(cli_pid || true); nome="${2:-}"; [ -z "$nome" ] && [ -n "$pid" ] && nome=$(mia_sessione "$pid")
     [ -n "$nome" ] || { _f "$M_chi_sei_bash" gesto "$1" >&2; exit 1; }
     qui=$(git rev-parse --show-toplevel 2>/dev/null || echo "$principale")

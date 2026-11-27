@@ -17,6 +17,7 @@ M_ponte_muto='Delminio non risponde in questo momento (si sta riavviando?): ripr
 M_guardia_cartella_gira='⛔ Il controllo non sa in che cartella gira questo comando: {incerto}. Ripetilo con `cd <percorso assoluto> && …` in testa al comando, senza workdir'
 M_piu_agenti_insieme='❌ «Più agenti insieme» è spenta dall'"'"'amministratore in questo progetto: niente worktree della sessione.'
 M_chi_sei_bash='❌ non so chi sei: delminio {gesto} S<N>'
+M_uso_worktree='delminio {gesto} [S<N>]: il worktree della sessione accanto al principale, sul ramo sessione/S<N>. Senza nome prende quello della sessione da cui lo lanci.'
 M_gia_entraci_smontalo='❌ {wt} c'"'"'è già: entraci, o smontalo se è finito.'
 M_principale_aggiorna_remoto='⚠️  il principale non si aggiorna dal remoto: parto da quello che c'"'"'è'
 M_ramo='✅ {wt} sul ramo {ramo}.'
@@ -2658,7 +2659,10 @@ try:
     s = json.load(open(f, encoding="utf-8"))["projects"][sys.argv[1]]["mcpServers"][sys.argv[2]]
 except (OSError, ValueError, KeyError, TypeError):
     sys.exit(1)
-sys.exit(0 if str(s.get("url", "")).startswith(sys.argv[3]) else 1)' "$radice" "$1" "$URL" 2>/dev/null
+a = s.get("args") if isinstance(s.get("args"), list) else []
+ponte = (len(a) == 2 and a[1] == "ponte" and isinstance(a[0], str)
+         and os.path.realpath(a[0]) == os.path.realpath(os.path.join(sys.argv[1], ".claude", "delminio.sh")))
+sys.exit(0 if str(s.get("url", "")).startswith(sys.argv[3]) or ponte else 1)' "$radice" "$1" "$URL" 2>/dev/null
     }
     for n in memoria delminio; do
       mcp_claude_nostro "$n" && claude mcp remove "$n" -s local >/dev/null 2>&1
@@ -2792,10 +2796,6 @@ nuove = 0
 import shlex, subprocess
 radice = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or "."
 def assente(comando):
-    """B928, S1197 — il file che il controllo esegue e che in questo repo non c'è (L5 col suo
-    checks/push-main.py, in un repo dove quello script non esiste): accettarlo vuol dire un
-    controllo che fallisce sempre. Solo un file di script, relativo al repo: «@org/pacchetto»
-    o «origin/main» non sono file."""
     try:
         parti = shlex.split(comando)
     except ValueError:

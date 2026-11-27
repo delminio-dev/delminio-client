@@ -638,11 +638,17 @@ try:
     server = json.load(open(cj, encoding="utf-8"))["projects"][radice]["mcpServers"] or {}
 except (OSError, ValueError, KeyError, TypeError):
     server = {}
+def nostro(s):
+    if str(s.get("url", "")).startswith(url):
+        return True
+    a = s.get("args") if isinstance(s.get("args"), list) else []
+    return (len(a) == 2 and a[1] == "ponte" and isinstance(a[0], str)
+            and os.path.realpath(a[0]) == os.path.realpath(os.path.join(radice, ".claude", "delminio.sh")))
 for nome in ("memoria", "delminio"):
     s = server.get(nome)
     if not isinstance(s, dict):
         continue
-    if str(s.get("url", "")).startswith(url):
+    if nostro(s):
         if gesto == "togli":
             subprocess.run(["claude", "mcp", "remove", nome, "-s", "local"], capture_output=True, timeout=60)
     elif gesto == "da-parte" and nome == "memoria":

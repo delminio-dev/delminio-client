@@ -7,6 +7,17 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.8 — 27 November 2026
+
+- **Improved**: on the [Dashboard](https://delminio.com/en/guide/dashboard), “To clean up” counts only the memories that ask for an action: lines that tell the history, missing files, weight close to the limit, sections that can only be read whole. Weak similarities between different subjects, memories that grew and the ones nobody opens are folded below, in “Just so you know”. Each memory shows its reasons as coloured pills. Before, the number counted these too, and never went down.
+- **Improved**: a member the admin gave the Agents area to changes everyone's [agents](https://delminio.com/en/guide/agents) from the app, as when deciding on proposals: their agent, with the token, no longer changes them. An agent for everyone runs on each person's computer and can spend for everyone.
+- **Fixed**: when two people decide on the same proposal at the same moment, the first one counts: before, it could stay “declined” with the agent, the agent role or the skill already written.
+- **Improved**: the person who decides on [agents](https://delminio.com/en/guide/agents) — the admin, or the member they gave the area to — can also keep a new agent for themselves: in the form, “Only for me” makes it reach only their computers. Before, every agent they wrote was for everyone.
+- **Improved**: a new agent, or one moved to another CLI, starts from the version the other agents of that CLI already have. Before, it started from the stable one, even when it was not yet tested with Delminio.
+- **Fixed**: `delminio new --help` says how to use it, instead of opening a worktree called “--help”.
+- **Fixed**: in [Agents](https://delminio.com/en/guide/agents) a personal agent shows only on its owner's computers, on its card and in the version card: before, it showed as “not there yet” on other people's computers too, where it never arrives. An agent on OpenCode's free models no longer shows a row for a key it does not need.
+- **Fixed**: the person who disconnects Delminio from a project where Claude Code did not yet trust the folder gets their own “memoria” MCP server back, and no server is left pointing to a deleted script. The same server no longer stays next to the package's one when the package is turned on.
+
 ### 2.0.7 — 27 November 2026
 
 - **New**: [who decides for everyone](https://delminio.com/en/guide/access), area by area. In Access the admin gives a member Agents, Agent roles, Team, Plugins or Decisions: that person writes what belongs to everyone in that area and decides on the others' proposals. Before, only the team had people who decide, chosen in the Skills view.
