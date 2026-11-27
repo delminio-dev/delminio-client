@@ -6,7 +6,7 @@ case "${1:-}" in
     file="${2:-}"; [ -f "$file" ] || exit 0
     pid=$(cli_pid || true); sess=""; [ -n "$pid" ] && sess=$(mia_sessione "$pid")
     if [ -n "$sess" ] && ! { f=$(_segno_pubblico) && [ -e "$f" ]; }; then
-      git interpret-trailers --in-place --if-exists doNothing --trailer "Delminio-Sessione: $sess" "$file" 2>/dev/null || true
+      git interpret-trailers --in-place --if-exists doNothing --trailer "${M_trailer_sessione:-Delminio-Sessione}: $sess" "$file" 2>/dev/null || true
     fi
     staged=$(git diff --cached --name-only -z | python3 -c 'import json,sys; print(json.dumps({"staged": [x for x in sys.stdin.read().split("\0") if x], "sessione": sys.argv[1], "remoto": sys.argv[2]}))' "$sess" "$(_remoto)")
     controlli_f="$STATO/carta-controlli-$$"; rm -f "$controlli_f"
@@ -172,6 +172,15 @@ for livelli in (3, 2, 1):
 d["righe"] = righe
 if os.environ.get("DELMINIO_CARTA"):
     d["carta"] = json.loads(os.environ["DELMINIO_CARTA"])
+if d.get("sessione") and os.environ.get("DELMINIO_RIGHE") and os.environ.get("DELMINIO_NOMI_PY"):
+    import subprocess
+    exec(os.environ["DELMINIO_NOMI_PY"])
+    try:   # un commit enorme non toglie al motore il resto del commit
+        diff = subprocess.run(["git", "show", "-U0", "--format=", "HEAD"], capture_output=True, text=True,
+                              errors="replace", timeout=20).stdout
+        d["nomi"] = nomi_che_contano(saldo_dei_nomi(diff), secondi=3)
+    except (OSError, subprocess.SubprocessError):
+        pass
 print(json.dumps(d))' \
       "$(_remoto)" "$(git rev-parse HEAD 2>/dev/null)" "$sess" "$soggetto")
     clone=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)

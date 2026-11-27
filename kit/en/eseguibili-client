@@ -214,7 +214,9 @@ FRASI = {
     "allinea_in_corso": "   another sync is in progress on this machine: I'll let it finish",
     "al_lancio": "\u23f3 The Agents view has changed: updating the agent commands before starting\u2026",
     "al_lancio_attesa": "\u23f3 a sync is already running on this machine: waiting for it to finish, then starting on the new version\u2026",
-    "senza_cli_qui": "   {nome}: {cli} isn't on this machine, I won't download it",
+    "senza_cli_qui": "   {nome}: {cli} isn't on this machine, and I don't download it unless you choose it. To install it here: delminio agents --install {cli}",
+    "aiuto_persona": "The space's agents on this computer: the ones the administrator sets up in the Agents view.\n  delminio agents                     writes the agents' commands and keeps them in sync (every session does it too)\n  delminio agents status              which agents are here, and at which version\n  delminio agents --install <cli>     also installs a CLI that isn't here: claude, codex, qwen or opencode\n  delminio agents no                  don't write this space's agents on this computer",
+    "gesto_sconosciuto": "\u274c delminio agents has no such command.",
     "passo_controllo": "{nome}: checking {cli} {versione}",
     "passo_scarico": "{nome}: downloading {cli} {versione}, {mb} MB",
     "passo_di": " of {mb}",
@@ -3629,7 +3631,18 @@ def main():
         return modello_gratuito(sys.argv[2:])
     if sys.argv[1:2] == ['accetta']:
         return accetta(os.path.expanduser(os.environ.get('DELMINIO_ESEGUIBILI') or '~/.config/delminio/eseguibili.json'))
+    if {'help', 'aiuto', '-h', '--help'} & set(sys.argv[1:]):
+        print(F('aiuto_persona'))
+        return 0
     ap = argparse.ArgumentParser(description=F('aiuto_descrizione'))
+    errore = ap.error
+
+    def _errore(messaggio):
+        if 'comando' not in messaggio:
+            errore(messaggio)
+        print(F('gesto_sconosciuto') + '\n' + F('aiuto_persona'), file=sys.stderr)
+        sys.exit(2)
+    ap.error = _errore
     ap.add_argument('comando', nargs='?', default='allinea', choices=['allinea', 'stato', 'no', 'rinomina', 'lascia', 'spazio', 'prova', 'skill'])
     ap.add_argument('nomi', nargs='*', help=F('aiuto_nomi'))
     ap.add_argument('--url')
@@ -3638,7 +3651,7 @@ def main():
     ap.add_argument('--modo', choices=['kit', 'casa'], default='kit')
     ap.add_argument('--al-lancio', action='store_true', help=F('aiuto_al_lancio'))
     ap.add_argument('--converti', action='store_true', help=F('aiuto_converti'))
-    ap.add_argument('--vuoi', choices=list(CLI_NOMI), help=F('aiuto_vuoi'))
+    ap.add_argument('--vuoi', '--install', dest='vuoi', choices=list(CLI_NOMI), help=F('aiuto_vuoi'))
     ap.add_argument('--primo', help=F('aiuto_primo'))
     ap.add_argument('--bin', default=os.environ.get('DELMINIO_BIN') or '~/.local/bin')
     ap.add_argument('--versioni', default=os.environ.get('DELMINIO_VERSIONI') or '~/.local/share/claude/versions')

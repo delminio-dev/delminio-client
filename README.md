@@ -54,7 +54,7 @@ In the project, kept out of git through `.git/info/exclude`:
 | `.claude/rules/delminio.md` | A rule for the agent: what to tell you if Delminio does not answer |
 | `.claude/commands/`, `.codex/hooks.json`, `.qwen/settings.json`, `.qwen/commands/` | The hooks and the `/opening` and `/closing` commands for Claude Code, Codex and Qwen Code, when a CLI does not take them from the plugin |
 | `.opencode/plugins/delminio.js` | Only where OpenCode is: Delminio's plugin for OpenCode, with the memory, the messages and the `/opening` and `/closing` commands. Outside git |
-| The git hooks `commit-msg`, `post-commit` and `post-rewrite` | They send a session's handoff to Delminio to be checked, and add the line `Delminio-Sessione: S<N>` to each commit (not in public repositories). When a commit is redone (a rebase, an amend) they tell Delminio which one, so the [review](https://delminio.com/en/guide/memory-review) does not count the same lines twice. A hook of yours that was already there is not replaced: the connection tells you the line to add |
+| The git hooks `commit-msg`, `post-commit` and `post-rewrite` | They send a session's handoff to Delminio to be checked, and add the line `Delminio-Session: S<N>` to each commit (not in public repositories; spaces in Italian write `Delminio-Sessione`, and both are read). When a commit is redone (a rebase, an amend) they tell Delminio which one, so the [review](https://delminio.com/en/guide/memory-review) does not count the same lines twice. A hook of yours that was already there is not replaced: the connection tells you the line to add |
 | A few marks inside `.git/` | Where the safety copy is, whether the repository is public, the checks you have accepted |
 
 On your computer, in your home folder:

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 URL = os.environ.get('DELMINIO_URL', '').rstrip('/')
 TOKEN = os.environ.get('DELMINIO_TOKEN', '')
@@ -104,10 +105,13 @@ FRASI = {
     "descr_parole": "### Cosa ha chiesto la persona",
     "descr_nessuna_parola": "_Nessuna richiesta registrata: modifiche fatte a mano._",
     "descr_fatti": "### I fatti",
-    "descr_commit": "{n} commit, {file} file",
+    "descr_commit": "Commit: {n} \xb7 file: {file}",
+    "cita": "\xab{x}\xbb",
     "descr_assistito": "Con l'agente: {con}",
     "descr_zona": "Zona a firma {codice} \xab{cosa}\xbb: {servono} firme, rivede {chi}",
     "descr_chiunque": "chiunque nello spazio",
+    "esito_pulita": "pulita",
+    "esito_rilievi": "non pulita",
     "descr_controllo": "Controllo {codice} `{comando}` \u2192 uscita {uscita}",
     "descr_revisione": "Revisione di {chi}, con {revisore}: {esito}, {rilievi} rilievi ({indipendente})",
     "indipendente": "indipendente",
@@ -140,14 +144,15 @@ FRASI = {
     "res_file": "{n} file: {elenco}",
     "res_come_verificare": "La catena si rif\xe0 senza Delminio: \xabdelminio firme esporta\xbb e poi, dentro il repo, \xabdelminio firme catena <file> [<copia di prima>]\xbb, che controlla anche le ancore scritte nei commit e che la copia di prima sia ancora il suo inizio. Le parole di ogni richiesta stanno nel messaggio del commit, e la loro impronta (sha256) \xe8 quella che Delminio ha registrato quando la persona le ha scritte.",
     "res_scritto": "Il resoconto \xe8 in {file}: {commit} commit.",
-    "ripresa": "  \u2705 {commit} \xe8 una modifica del ramo {ramo} rifatta (rebase o cherry-pick), con le sue firme \u2014 {soggetto}",
-    "ripresa_da_firmare": "  \u274c {commit} \xe8 una modifica del ramo {ramo} rifatta (rebase o cherry-pick), ancora da firmare \u2014 {soggetto}",
+    "ripresa": "  \u2705 {commit} \xe8 una modifica del ramo {ramo} rifatta (rebase, cherry-pick o squash di un commit solo), con le sue firme \u2014 {soggetto}",
+    "ripresa_da_firmare": "  \u274c {commit} \xe8 una modifica del ramo {ramo} rifatta (rebase, cherry-pick o squash di un commit solo), ancora da firmare \u2014 {soggetto}",
     "repo_senza_firme": "Questo repo non ha le firme delle modifiche: niente da controllare. L'amministratore le accende per repo, dalla voce Firme.",
     "repo_sconosciuto": "\u274c Delminio non conosce questo repo ({remoto}): il controllo non sa cosa guardare, e non dice verde. In una CI la variabile DELMINIO_FIRME_REPO dice il repo com'\xe8 collegato a Delminio: \xabdelminio firme ci\xbb la scrive nel file. Rilancialo da un computer collegato (se il file c'\xe8 gi\xe0, eliminalo prima) e committa quello nuovo.",
     "scartata": "  \u274c {commit} scartata: non si firma pi\xf9 \u2014 {soggetto}",
     "manca_prove": "le prove della zona su questo commit",
     "manca_autore": "la firma dell'autore",
     "manca_persone": "la revisione di chi rivede, col suo agente, e la sua firma",
+    "manca_firma_revisore": "la firma di chi ha rivisto: la sua revisione \xe8 registrata",
     "parole_tolte": "  \u274c {commit}: la richiesta {id}, che Delminio ha legato a questo commit, non \xe8 nel messaggio \u2014 le parole sono state rimosse",
     "ancora_rotta": "\u274c RISCRITTA: l'anello {anello} non \xe8 pi\xf9 quello che il commit {commit} ha ancorato (ancore che non tornano: {n}). Chi tiene il database di Delminio ha cambiato la catena dopo quel commit",
     "catena_ancorata": "integra, e ancorata in {n} commit di questo repo",
@@ -353,6 +358,7 @@ def leggi(intervallo: str, promuovi: bool=False) -> list:
     d = chiedi('POST', '/api/carta/commit', {'hash': da_chiedere or voluti[:1], 'remoto': remoto, 'promuovi': promuovi, 'segni': {h: {'file': _file(h)} for h in da_chiedere} if promuovi else {}})
     if d.get('repo_senza_firme'):
         raise SenzaFirme(bool(d.get('repo_sconosciuto')))
+    MOSTRATI.update(d.get('mostrati') or {})
     carte = d.get('carte') or {} if da_chiedere else {}
     urgenze = dict(d.get('urgenze') or {}) if da_chiedere else {}
     senza = [h for h in da_chiedere if carte.get(h) is None]
@@ -361,6 +367,7 @@ def leggi(intervallo: str, promuovi: bool=False) -> list:
         d2 = chiedi('POST', '/api/carta/commit', {'hash': senza, 'segni': {h: segni(h) for h in senza}, 'remoto': remoto, 'promuovi': promuovi})
         fuori = d2.get('fuori') or {}
         urgenze.update(d2.get('urgenze') or {})
+        MOSTRATI.update(d2.get('mostrati') or {})
     out = []
     for h in voluti:
         msg = git('log', '-1', '--format=%B', h)
@@ -369,8 +376,19 @@ def leggi(intervallo: str, promuovi: bool=False) -> list:
 PASSANO = ('firmata', 'libera', 'unita', 'pulito', 'urgente')
 
 def _mancano(k: dict) -> str:
-    nomi = {'prove': F('manca_prove'), 'autore': F('manca_autore'), 'persone': F('manca_persone')}
+    nomi = {'prove': F('manca_prove'), 'autore': F('manca_autore'), 'persone': F('manca_firma_revisore') if k.get('rivista') else F('manca_persone')}
     return ', '.join((nomi.get(m, m) for m in k.get('mancano') or []))
+MOSTRATI: dict = {}
+
+def nome(login: str) -> str:
+    return MOSTRATI.get(login) or login
+
+def detto(login: str) -> str:
+    n = MOSTRATI.get(login)
+    return f'{n} ({login})' if n and n != login else login
+
+def _esito_revisione(r: dict) -> str:
+    return F('esito_pulita') if r.get('esito') == 'pulita' else F('esito_rilievi')
 
 def esito(c: dict) -> tuple[str, str]:
     st, riga = _esito(c)
@@ -494,12 +512,12 @@ def descrizione(a: list) -> int:
     if assistiti:
         out.append('- ' + F('descr_assistito', con=', '.join(sorted(assistiti))))
     for z in zone.values():
-        chi = ', '.join(z['firme'].get('persone') or []) or F('descr_chiunque')
+        chi = ', '.join(map(nome, z['firme'].get('persone') or [])) or F('descr_chiunque')
         out.append('- ' + F('descr_zona', codice=z['codice'], cosa=z['cosa'], servono=z['firme']['servono'], chi=chi))
     for (codice, comando), uscita in controlli.items():
         out.append('- ' + F('descr_controllo', codice=codice, comando=comando, uscita=uscita))
     for r in revisioni:
-        out.append('- ' + F('descr_revisione', chi=r.get('persona') or F('chi_non_detto'), revisore=r['revisore'], esito=r['esito'], rilievi=r['rilievi'], indipendente=_indipendente(r)))
+        out.append('- ' + F('descr_revisione', chi=nome(r['persona']) if r.get('persona') else F('chi_non_detto'), revisore=r['revisore'], esito=_esito_revisione(r), rilievi=r['rilievi'], indipendente=_indipendente(r)))
     out.append('- ' + F('descr_stati', stati=', '.join((f'{_nome_stato(k)} {v}' for k, v in sorted(stati.items())))))
     print('\n'.join(out))
     return 0
@@ -542,20 +560,20 @@ def _dalla_catena(anelli: list) -> dict:
             for p in x.get('controlli') or []:
                 fatte[p.get('codice')] = p
         elif tipo in ('funzione', 'repo', 'zona', 'lettore', 'urgenza'):
-            d['governo'].append({'tipo': tipo, **x})
+            d['governo'].append({'tipo': tipo, '_seq': a.get('seq'), **x})
         elif tipo == 'chiave':
             if x.get('creata'):
                 d['chiavi'][x.get('id')] = {**x, '_seq': a.get('seq')}
             else:
                 d['revocate'].setdefault(x.get('id'), a.get('seq'))
-            d['governo'].append({'tipo': tipo, **x})
+            d['governo'].append({'tipo': tipo, '_seq': a.get('seq'), **x})
         elif tipo == 'persona':
             if x.get('gesto') == 'entrata':
                 d['persone'].setdefault(x.get('persona'), x)
-            d['governo'].append({'tipo': tipo, **x})
+            d['governo'].append({'tipo': tipo, '_seq': a.get('seq'), **x})
         elif tipo == 'regola' and x.get('passkey') and (d['regola'] is None):
             d['regola'] = a.get('seq')
-            d['governo'].append({'tipo': tipo, **x})
+            d['governo'].append({'tipo': tipo, '_seq': a.get('seq'), **x})
     return d
 
 def _canonico(d: dict) -> str:
@@ -645,9 +663,9 @@ def _dispositivo(f: dict, k: dict, fatti: dict) -> tuple:
             if not esito:
                 perche = F('perche_firma')
     if perche:
-        return (F('res_passkey_non_torna', perche=perche, persona=persona), False)
+        return (F('res_passkey_non_torna', perche=perche, persona=nome(persona)), False)
     come = F('res_passkey_mail') if chiave.get('provata') == 'mail' else F('res_passkey_password')
-    return (F('res_passkey', nome=chiave.get('nome') or '—', persona=persona, quando=_quando(chiave.get('quando')), come=come), True)
+    return (F('res_passkey', nome=chiave.get('nome') or '—', persona=nome(persona), quando=_quando(chiave.get('quando')), come=come), True)
 
 def _chi_e_entrato(persona: str, fatti: dict) -> str:
     e = fatti['persone'].get(persona) or {}
@@ -656,7 +674,7 @@ def _chi_e_entrato(persona: str, fatti: dict) -> str:
     da = e.get('invitata_da') or k.get('invitata_da') or ''
     if not quando:
         return ''
-    return F('res_persona', persona=persona, quando=_quando(quando), da=F('res_persona_invitata', chi=da) if da else F('res_persona_da_sempre'))
+    return F('res_persona', persona=nome(persona), quando=_quando(quando), da=F('res_persona_invitata', chi=detto(da)) if da else F('res_persona_da_sempre'))
 
 def _verifica(anelli: list) -> tuple:
     rotto = verifica_catena(anelli)
@@ -669,7 +687,7 @@ def _verifica(anelli: list) -> tuple:
     return (F('catena_ancorata', n=n) if n else F('catena_non_ancorata'), True)
 
 def _governo(g: dict) -> str:
-    quando, chi = (_quando(g.get('quando')), g.get('chi') or '?')
+    quando, chi = (_quando(g.get('quando')), detto(g.get('chi') or '?'))
     if g['tipo'] == 'funzione':
         if g.get('accesa'):
             return F('gov_accese', quando=quando, chi=chi)
@@ -682,15 +700,15 @@ def _governo(g: dict) -> str:
         return F('gov_passkey', quando=quando)
     if g['tipo'] == 'persona':
         if g.get('gesto') == 'entrata':
-            return F('gov_persona_entrata', quando=quando, persona=g.get('persona') or '?', ruolo=g.get('ruolo') or '?', chi=g.get('invitata_da') or '?')
+            return F('gov_persona_entrata', quando=quando, persona=detto(g.get('persona') or '?'), ruolo=g.get('ruolo') or '?', chi=detto(g.get('invitata_da') or '?'))
         if g.get('gesto') == 'spenta':
-            return F('gov_persona_spenta', quando=quando, persona=g.get('persona') or '?')
-        return F('gov_persona_riaccesa', quando=quando, persona=g.get('persona') or '?')
+            return F('gov_persona_spenta', quando=quando, persona=detto(g.get('persona') or '?'))
+        return F('gov_persona_riaccesa', quando=quando, persona=detto(g.get('persona') or '?'))
     if g['tipo'] == 'chiave':
         if g.get('creata'):
             come = F('res_passkey_mail') if g.get('provata') == 'mail' else F('res_passkey_password')
-            return F('gov_passkey_nuova', quando=quando, persona=g.get('persona') or '?', nome=g.get('nome') or '—', rp=g.get('rp') or '?', come=come)
-        return F('gov_passkey_revocata', quando=quando, chi=chi, persona=g.get('persona') or '?', nome=g.get('nome') or '—')
+            return F('gov_passkey_nuova', quando=quando, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or '—', rp=g.get('rp') or '?', come=come)
+        return F('gov_passkey_revocata', quando=quando, chi=chi, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or '—')
     if g['tipo'] == 'urgenza':
         return F('gov_urgenza', quando=quando, chi=chi, commit=(g.get('hash') or '?')[:10], repo=g.get('remoto') or '?', perche=g.get('perche') or '')
     if g['tipo'] == 'lettore':
@@ -701,7 +719,7 @@ def _governo(g: dict) -> str:
 
     def detta(z):
         f = z['firme']
-        return F('gov_zona_detta', dove=', '.join(z.get('dove') or []), servono=f.get('servono'), chi=', '.join(f.get('persone') or []) or F('descr_chiunque'), comando=z.get('comando') or '-')
+        return F('gov_zona_detta', dove=', '.join(z.get('dove') or []), servono=f.get('servono'), chi=', '.join(map(detto, f.get('persone') or [])) or F('descr_chiunque'), comando=z.get('comando') or '-')
     if not prima:
         return F('gov_zona_nata', quando=quando, chi=chi, codice=g.get('codice') or '?', zona=detta(dopo))
     if not dopo:
@@ -724,9 +742,13 @@ def resoconto(a: list) -> int:
     intervallo = intervallo_di(a[:1])
     dove = a[1] if len(a) > 1 else ''
     commit = leggi(intervallo)
-    anelli = chiedi('GET', '/api/carta/catena').get('anelli') or []
+    d = chiedi('GET', '/api/carta/catena?repo=' + urllib.parse.quote(_remoto(), safe=''))
+    anelli = d.get('anelli') or []
+    MOSTRATI.update(d.get('mostrati') or {})
     verdetto, ok = _verifica(anelli)
     fatti = _dalla_catena(anelli)
+    altrove = set(d.get('altrove') or [])
+    fatti['governo'] = [g for g in fatti['governo'] if g.get('_seq') not in altrove]
     out = [F('res_titolo', remoto=_remoto() or '?', intervallo=intervallo), '', F('res_generato', quando=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'), anelli=len(anelli), esito=verdetto), '']
     for c in commit:
         st, riga = esito(c)
@@ -750,7 +772,7 @@ def resoconto(a: list) -> int:
             if dalla is None:
                 out.append(dentro + '- ' + F('res_non_in_catena'))
                 ok = False
-            out.append(dentro + '- ' + F('res_autore', autore=(dalla or k)['autore'], con=(dalla or k).get('assistito') or F('res_a_mano'), quando=_quando((dalla or k).get('quando'))))
+            out.append(dentro + '- ' + F('res_autore', autore=detto((dalla or k)['autore']), con=(dalla or k).get('assistito') or F('res_a_mano'), quando=_quando((dalla or k).get('quando'))))
             for z in (dalla or k).get('zone') or []:
                 out.append(dentro + '- ' + F('res_zona', codice=z['codice'], cosa=z['cosa'], servono=max(int(z['firme'].get('servono') or 0), 2)))
             for zd in fatti['zone_dopo'].get(k['id']) or []:
@@ -760,10 +782,10 @@ def resoconto(a: list) -> int:
                 fatta = next((x for x in [dopo.get(p['codice'])] + list((dalla or k).get('controlli') or []) if x and x['codice'] == p['codice'] and (x['comando'] == p['comando'])), None)
                 out.append(dentro + '- ' + (F('descr_controllo', codice=p['codice'], comando=p['comando'], uscita=fatta['uscita']) if fatta else F('res_prova_mancante', codice=p['codice'], comando=p['comando'])))
             for r in fatti['revisioni'].get(k['id']) or []:
-                out.append(dentro + '- ' + F('descr_revisione', chi=r.get('persona') or F('chi_non_detto'), revisore=r['revisore'], esito=r['esito'], rilievi=r['rilievi'], indipendente=_indipendente(r, k.get('autore', ''))))
+                out.append(dentro + '- ' + F('descr_revisione', chi=detto(r['persona']) if r.get('persona') else F('chi_non_detto'), revisore=r['revisore'], esito=_esito_revisione(r), rilievi=r['rilievi'], indipendente=_indipendente(r, k.get('autore', ''))))
             firme_catena = fatti['firme'].get(k['id']) or []
             for f in firme_catena:
-                out.append(dentro + '- ' + F('res_firma', persona=f['persona'], significato=_nome_firma(f['significato']), quando=_quando(f['quando']), parole=' — «' + f['parole'] + '»' if f.get('parole') else ''))
+                out.append(dentro + '- ' + F('res_firma', persona=detto(f['persona']), significato=_nome_firma(f['significato']), quando=_quando(f['quando']), parole=' — ' + F('cita', x=f['parole']) if f.get('parole') else ''))
                 riga, buona = _dispositivo(f, k, fatti)
                 out.append(dentro + '  - ' + riga)
                 if (chi_e := _chi_e_entrato(f['persona'], fatti)):
@@ -871,6 +893,9 @@ def _html(testo: str, conto: str, catena_ok: bool) -> str:
         corpo.append('</section>')
     return f"""<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{html.escape(titolo)}</title><style>{_STILE}</style></head><body><main><h1>{_inline_html(titolo)}</h1><div class="conto {('catena-ok' if catena_ok else 'catena-no')}">{_inline_html(conto)}</div>""" + '\n'.join(corpo) + '</main></body></html>\n'
 COLONNE_CSV = ('commit', 'committed_at', 'subject', 'status', 'author', 'agent', 'zones', 'checks', 'reviews', 'signoffs', 'signoff_devices_verified', 'urgent_by', 'urgent_at', 'urgent_reason', 'chain_verified')
+STATI_CSV = {'firmata': 'signed', 'unita': 'signed_in_branch', 'libera': 'outside_zones', 'pulito': 'merge', 'da_firmare': 'to_sign', 'respinta': 'rejected', 'scartata': 'discarded', 'senza': 'no_signoff', 'zona': 'no_signoff_in_zone', 'urgente': 'urgent'}
+SIGNIFICATI_CSV = {'autore': 'author', 'revisione': 'reviewer', 'respinta': 'rejected'}
+ESITI_CSV = {'pulita': 'clean', 'rilievi': 'findings'}
 
 def _cella(x) -> str:
     x = '' if x is None else str(x)
@@ -893,13 +918,13 @@ def _csv(commit: list, fatti: dict, catena_ok: bool) -> str:
             zone += [z['codice'] for z in dalla.get('zone') or []]
             fatte = {**{x['codice']: x for x in dalla.get('controlli') or []}, **(fatti['prove'].get(k['id']) or {})}
             prove += [f"{p['codice']}:{(fatte[p['codice']]['uscita'] if p['codice'] in fatte else '?')}" for p in dalla.get('prove') or []]
-            rev += [f"{r.get('persona') or '?'}:{r['esito']}" for r in fatti['revisioni'].get(k['id']) or []]
+            rev += [f"{r.get('persona') or '?'}:{ESITI_CSV.get(r['esito'], r['esito'])}" for r in fatti['revisioni'].get(k['id']) or []]
             for f in fatti['firme'].get(k['id']) or []:
-                firme.append(f"{f['persona']}:{f['significato']}@{(f.get('quando') or '')[:19]}")
+                firme.append(f"{f['persona']}:{SIGNIFICATI_CSV.get(f['significato'], f['significato'])}@{(f.get('quando') or '')[:19]}")
                 buone.append(_dispositivo(f, k, fatti)[1])
         ct = git('log', '-1', '--format=%cI', c['hash'])
         u = c.get('urgenza') or {}
-        w.writerow([_cella(x) for x in (c['hash'], ct, c['soggetto'], st, ' '.join(dict.fromkeys(autori)) or git('log', '-1', '--format=%ae', c['hash']), ' '.join(dict.fromkeys((a for a in agenti if a))), ' '.join(dict.fromkeys(zone)), ' '.join(dict.fromkeys(prove)), ' '.join(dict.fromkeys(rev)), ' '.join(firme), ('yes' if all(buone) else 'no') if buone else '', u.get('da') or '', (u.get('quando') or '')[:19], u.get('perche') or '', 'yes' if catena_ok else 'no')])
+        w.writerow([_cella(x) for x in (c['hash'], ct, c['soggetto'], STATI_CSV.get(st, st), ' '.join(dict.fromkeys(autori)) or git('log', '-1', '--format=%ae', c['hash']), ' '.join(dict.fromkeys((a for a in agenti if a))), ' '.join(dict.fromkeys(zone)), ' '.join(dict.fromkeys(prove)), ' '.join(dict.fromkeys(rev)), ' '.join(firme), ('yes' if all(buone) else 'no') if buone else '', u.get('da') or '', (u.get('quando') or '')[:19], u.get('perche') or '', 'yes' if catena_ok else 'no')])
     return buf.getvalue()
 
 def esporta(a: list) -> int:
@@ -1061,7 +1086,7 @@ def _messaggio(a: list) -> int:
         json.dump({'impronte': [v['impronta'] for v in voci], 'richieste': [v['id'] for v in voci if v.get('id')], 'controlli': controlli}, h)
     zone = carta.get('zone') or []
     if zone:
-        print(F('zona', zone=', '.join((f"{z['codice']} «{z['cosa']}»" for z in zone))), file=sys.stderr)
+        print(F('zona', zone=', '.join((z['codice'] + ' ' + F('cita', x=z['cosa']) for z in zone))), file=sys.stderr)
     return 0
 
 def _commit(a: list) -> int:

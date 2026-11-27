@@ -7,6 +7,17 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.7 — 27 November 2026
+
+- **New**: [who decides for everyone](https://delminio.com/en/guide/access), area by area. In Access the admin gives a member Agents, Agent roles, Team, Plugins or Decisions: that person writes what belongs to everyone in that area and decides on the others' proposals. Before, only the team had people who decide, chosen in the Skills view.
+- **New**: every member adds an agent of their own in [Agents](https://delminio.com/en/guide/agents), which reaches only their computers, and writes their own agent roles. An agent or an agent role for everyone, and an agent on a key of the space, they propose: the person who decides in that area decides.
+- **Improved**: all the proposals waiting for you — agents, agent roles, skills, plugins — are on the [Dashboard](https://delminio.com/en/guide/dashboard), in “For you, now”, with the buttons to decide, and the number next to the menu item says where they are decided. Before, nobody counted the team's and the plugins' ones.
+- **Improved**: check the space's language in [First steps](https://delminio.com/en/guide/first-steps). You can correct it until you start the first agent with Delminio or write the first project memory. After that it stays fixed, even if you move the memory to the trash. The app language is still a personal choice.
+- **Improved**: in [sign-offs](https://delminio.com/en/guide/change-sign-off), once the review is recorded the view and the check only say that the reviewer's sign-off is missing. The pull request writes the outcome in the space's language and the names everyone sees. When a change has all its sign-offs, the notification to the author reminds them to re-run the CI check, which does not restart on its own.
+- **Improved**: the report for your auditor writes people with their name and the login next to it. A repository's report lists only the rules of that repository. In the table the status values are also fixed in English, like the columns, in every language.
+- **Fixed**: the review is recorded by the reviewer's agent, from its session, and the guide now says so. An agent started with a single question (`claude -p`, `codex exec`) brings no words into the commit. In English spaces the session line in the commit is written in English.
+- **Fixed**: at closing the agent knows which memories to reread even when it worked in a repository other than the one it closes from.
+
 ### 2.0.6 — 27 November 2026
 
 - **Improved**: when you sign off a change from your phone, before asking for your passkey the page rebuilds on its own the signature the server prepared and checks it is the one for the changes it shows you; it builds the link to the commit from the line you are reading. Not even someone controlling the server could have you sign a commit other than the one you see. The person signing has nothing extra to do.

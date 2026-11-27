@@ -160,7 +160,8 @@ M_perche_sessione_muto='   → la sessione {sessione}; Delminio non risponde ({e
 M_perche_sessione='   → la sessione {sessione}{agente}{chi}{nata}'
 M_perche_con=', con {chi}'
 M_perche_nata=', avviata il {data}'
-M_perche_senza_chiusura='   Non ha lasciato una chiusura: il perché sta nei suoi commit (git log --grep '"'"'Delminio-Sessione: {sessione}'"'"').'
+M_perche_senza_chiusura='   Non ha lasciato una chiusura: il perché sta nei suoi commit (git log -E --grep '"'"'^({trailer}): {sessione}$'"'"').'
+M_trailer_sessione=Delminio-Sessione
 M_perche_chiusa='   → ha chiuso il {data} col commit {commit}{repo}: {comando}'
 M_perche_in_repo=' in {repo}'
 M_perche_memorie='   → le memorie che ha toccato:'
@@ -222,6 +223,10 @@ M_accetta_domanda_gesto='
     {comando}
 
 Lo accetti? [s/N] '
+M_accetta_file_assente='
+{codice} — {cosa}
+  il suo controllo usa {file}, che in questo repository non c'"'"'è: qui fallirebbe sempre, e non te lo faccio accettare. Se la decisione è di un altro repository, l'"'"'amministratore la limita da Decisioni → «Cambia a cosa si applica» → «Vale solo in questi repository».
+'
 M_sessione_non_viva='❌ {nome} non è una sessione aperta: non ho scritto niente. Il tuo nome lo dice l'"'"'apertura.'
 M_skill_nomi_pulita='✅ le skill della squadra: i percorsi che nominano ci sono tutti nel repo (pezzi guardati: {n})'
 M_skill_nomi_finding='❌ {pezzo} ({file}): «{nome}» non c'"'"'è nel repo'
@@ -314,12 +319,37 @@ def script_del_progetto(albero, cartelle):
     return out
 FIDATI
 export DELMINIO_FIDATI_PY
+IFS= read -r -d '' DELMINIO_NOMI_PY <<'NOMI' || true
+import re as _re, subprocess as _spn, time as _tn
+NOMI_COMUNI = 100
+def saldo_dei_nomi(diff):
+    saldo = {}
+    for l in diff.splitlines():
+        if not l or l[0] not in "+-" or l.startswith(("+++", "---")):
+            continue
+        segno = 1 if l[0] == "+" else -1
+        for n in _re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", l[1:]):
+            if "_" in n.strip("_") or _re.search(r"[a-z][A-Z]", n) or (n.isupper() and len(n) >= 4):
+                saldo[n] = saldo.get(n, 0) + segno
+    return saldo
+def nomi_che_contano(saldo, secondi=10, quanti=150):
+    fuori, inizio = [], _tn.time()
+    for n in sorted((n for n, v in saldo.items() if v), key=lambda n: -abs(saldo[n]))[:quanti]:
+        if _tn.time() - inizio > secondi:
+            break
+        r = _spn.run(["git", "grep", "-lwF", "-e", n, "--", "."], capture_output=True, text=True, errors="replace")
+        if len(r.stdout.splitlines()) <= NOMI_COMUNI:
+            fuori.append(n)
+    return fuori
+NOMI
+export DELMINIO_NOMI_PY
 : '⟦protocollo⟧'
 P_CLOSE='Chiusura|Handoff|Close Session'
 P_TRAILER_TORNATA=Parallel-session
 P_TRAILER_AUDIT='Audit|Review'
 P_TRAILER_MEMORIA='Memoria|Memory'
-export P_CLOSE P_TRAILER_TORNATA P_TRAILER_AUDIT P_TRAILER_MEMORIA
+P_TRAILER_SESSIONE='Delminio-Sessione|Delminio-Session'
+export P_CLOSE P_TRAILER_TORNATA P_TRAILER_AUDIT P_TRAILER_MEMORIA P_TRAILER_SESSIONE
 : '⟦fine protocollo⟧'
 STATO="${TMPDIR:-/tmp}/delminio-$(id -u)"
 mkdir -p "$STATO" 2>/dev/null; chmod 700 "$STATO" 2>/dev/null
@@ -2311,14 +2341,13 @@ exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F6
 commit = git("log", "-200", "--format=%h%x1f%s%x1f"
              "%(trailers:" + chiavi("P_TRAILER_TORNATA") + ",valueonly,separator=%x20)%x1f"
              "%(trailers:" + chiavi("P_TRAILER_AUDIT") + ",valueonly,separator=%x20)").splitlines()
-import re, time
-NOMI_COMUNI = 100
+exec(os.environ["DELMINIO_NOMI_PY"])
 def nomi_cambiati(sessione):
     if not sessione:
         return []
     hh = []
     for riga in git("log", "-300", "--no-merges",
-                    "--format=%H%x1f%(trailers:key=Delminio-Sessione,valueonly,separator=%x20)").splitlines():
+                    "--format=%H%x1f%(trailers:" + chiavi("P_TRAILER_SESSIONE") + ",valueonly,separator=%x20)").splitlines():
         h, _, chi = riga.partition("\x1f")
         if sessione in chi.split():
             hh.append(h)
@@ -2329,21 +2358,7 @@ def nomi_cambiati(sessione):
                               text=True, errors="replace", timeout=20).stdout
     except subprocess.TimeoutExpired:
         return []
-    saldo = {}
-    for l in diff.splitlines():
-        if not l or l[0] not in "+-" or l.startswith(("+++", "---")):
-            continue
-        segno = 1 if l[0] == "+" else -1
-        for n in re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", l[1:]):
-            if "_" in n.strip("_") or re.search(r"[a-z][A-Z]", n) or (n.isupper() and len(n) >= 4):
-                saldo[n] = saldo.get(n, 0) + segno
-    fuori, inizio = [], time.time()
-    for n in sorted((n for n, v in saldo.items() if v), key=lambda n: -abs(saldo[n]))[:150]:
-        if time.time() - inizio > 10:
-            break
-        if len(git("grep", "-lwF", "-e", n, "--", ".").splitlines()) <= NOMI_COMUNI:
-            fuori.append(n)
-    return fuori
+    return nomi_che_contano(saldo_dei_nomi(diff))
 righe = []
 sporchi = [r for r in git("status", "--porcelain").splitlines() if r.strip()]
 righe.append(F("dove_albero_sporco", n=len(sporchi)) if sporchi else F("dove_albero_pulito"))
@@ -2774,9 +2789,26 @@ except OSError:
     accettate = set()
 tty_in, tty = open("/dev/tty"), open("/dev/tty", "w")   # r+ vuole un seek, e un terminale non lo ha
 nuove = 0
+import shlex, subprocess
+radice = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or "."
+def assente(comando):
+    """B928, S1197 — il file che il controllo esegue e che in questo repo non c'è (L5 col suo
+    checks/push-main.py, in un repo dove quello script non esiste): accettarlo vuol dire un
+    controllo che fallisce sempre. Solo un file di script, relativo al repo: «@org/pacchetto»
+    o «origin/main» non sono file."""
+    try:
+        parti = shlex.split(comando)
+    except ValueError:
+        return ""
+    return next((x for x in parti if not x.startswith(("-", "/", "~", "$", "@")) and "://" not in x
+                 and (x.startswith("./") or x.endswith((".py", ".sh", ".js", ".mjs", ".ts", ".rb", ".pl")))
+                 and not os.path.exists(os.path.join(radice, x))), "")
 for l in lock:
     h = hashlib.sha256((l["codice"] + "\0" + l["comando"]).encode()).hexdigest()
     if h in accettate:
+        continue
+    if (manca := assente(l["comando"])):
+        tty.write(F("accetta_file_assente", codice=l["codice"], cosa=l["cosa"], file=manca))
         continue
     tty.write(F("accetta_domanda", codice=l["codice"], cosa=l["cosa"], chi=l.get("chi") or "?", comando=l["comando"]))
     tty.flush()
@@ -2785,6 +2817,9 @@ for l in lock:
 for l in prima:
     h = hashlib.sha256(("gesto\0" + l["codice"] + "\0" + l["comando_gesto"]).encode()).hexdigest()
     if h in accettate:
+        continue
+    if (manca := assente(l["comando_gesto"])):
+        tty.write(F("accetta_file_assente", codice=l["codice"], cosa=l["cosa"], file=manca))
         continue
     gesti = ", ".join((l.get("gesti") or []) + (l.get("strumenti") or []))
     tty.write(F("accetta_domanda_gesto", codice=l["codice"], cosa=l["cosa"], chi=l.get("chi") or "?", gesti=gesti, comando=l["comando_gesto"]))
@@ -3115,7 +3150,8 @@ if b.returncode:
 h = b.stdout.split()[0]
 if set(h) == {"0"}:
     sys.exit(print(F("perche_non_committata", dove=f"{f}:{riga}")))
-info = g("log", "-1", "--date=short", "--format=%h%x00%an%x00%ad%x00%s%x00%(trailers:key=Delminio-Sessione,valueonly)", h)
+info = g("log", "-1", "--date=short", "--format=%h%x00%an%x00%ad%x00%s%x00%(trailers:"
+         + ",".join("key=" + k for k in os.environ["P_TRAILER_SESSIONE"].split("|")) + ",valueonly)", h)
 corto, autore, data, soggetto, sess = (info.stdout.split("\0") + [""] * 5)[:5]
 print(F("perche_commit", dove=f"{f}:{riga}", commit=corto, data=data, autore=autore, soggetto=soggetto))
 sess = (sess.strip().splitlines() or [""])[0].strip()
@@ -3135,7 +3171,7 @@ h = (c or {}).get("hash") or ""
 if c and not (7 <= len(h) <= 40 and all(x in "0123456789abcdef" for x in h)):
     c = None
 if not c:
-    sys.exit(print(F("perche_senza_chiusura", sessione=sess)))
+    sys.exit(print(F("perche_senza_chiusura", sessione=sess, trailer=os.environ["P_TRAILER_SESSIONE"])))
 qui = g("cat-file", "-e", f"{c['hash']}^{{commit}}").returncode == 0
 in_repo = F("perche_in_repo", repo=c["repo"]) if c.get("repo") else ""
 comando = (f"git show {q(c['hash'])}" if qui or not c.get("remoto")
