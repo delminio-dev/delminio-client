@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.9 — 27 November 2026
+
+- **New**: [your account](https://delminio.com/en/guide/account), from your name at the bottom of the menu: what is yours in one place, with tabs at the top — Profile, Security (connected computers and tokens), This device (notifications), Plan (the licence, for the admin) and Leaving, from where on Delminio Cloud you delete your account. [Access](https://delminio.com/en/guide/access) stays the admin's, with two tabs: People and Who decides. [Settings](https://delminio.com/en/guide/settings) has tabs at the top too: Project, Features, Memories and Installation.
+- **Improved**: the CLIs' default skills can be switched on and off in [Skills](https://delminio.com/en/guide/skills) also by the member the admin gave the Team area to, like the rest of the team. Before, only by the admin.
+- **Fixed**: the rules your agents read say who decides [area by area](https://delminio.com/en/guide/access): what is yours alone, what gets proposed, and who decides besides the admin. Before, they still said that exceptions and everyone's agents were decided by the admin alone, and the agent of a member with an area did not know it. The rules update themselves at Delminio's next start.
+- **Improved**: when an agent declares what it is working on, or changes work, the other sessions already at work in the same space get it as a message. Before, only the sessions starting later read it, and the ones already at work kept the old picture: two agents could take the same thing. See [Several agents at once](https://delminio.com/en/guide/parallel-sessions).
+
 ### 2.0.8 — 27 November 2026
 
 - **Improved**: on the [Dashboard](https://delminio.com/en/guide/dashboard), “To clean up” counts only the memories that ask for an action: lines that tell the history, missing files, weight close to the limit, sections that can only be read whole. Weak similarities between different subjects, memories that grew and the ones nobody opens are folded below, in “Just so you know”. Each memory shows its reasons as coloured pills. Before, the number counted these too, and never went down.
