@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.5 — 27 November 2026
+
+- **Improved**: the [vault](https://delminio.com/en/guide/vault) encrypts every value for the fixed key of the computer asking for it too, so not even someone controlling the server could have it sent to them. The first time from a computer the request says “New computer”, with the fingerprint the agent writes in the terminal: you compare it and grant once. The “Computers” card lists them, and one you no longer trust can be removed. The vault client updates itself when the agent starts again: an old one can no longer ask.
+
+- **Fixed**: when you correct a space’s initial language, agents still receive the project’s additions to its rules. If you wrote your own description for the default role, an update to the role’s instructions leaves that description alone.
+- **Fixed**: [Agents](https://delminio.com/en/guide/agents) no longer loses the result of a large clean-up. If the list is too long, you see how many versions were deleted.
+
 ### 2.0.4 — 27 November 2026
 
 - **Improved**: when an agent writes into a memory how things used to be (“until…”, “previously…”, “fixed in…”), Delminio tells it right away and asks it to write how things are now: the history stays in the repository's log. At closing it points out the memories it wrote and the tasks whose note has become a diary, so it rewrites them; and among the memories to tidy up are those that tell a story instead of stating.

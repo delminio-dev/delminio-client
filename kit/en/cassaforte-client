@@ -19,7 +19,8 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 CMD = 'delminio cassaforte'
 ATTESA_S = int(os.environ.get('DELMINIO_CASSAFORTE_ATTESA', '100'))
 INFO = b'delminio-cassaforte-v1'
-FIRMA = b'delminio-cassaforte-firma-v1:'
+INFO_CONSEGNA = b'delminio-cassaforte-v2'
+FIRMA = b'delminio-cassaforte-firma-v2:'
 FIRMA_DEPOSITO = 'delminio-cassaforte-deposito-v1:'
 FIRMA_PASSAGGIO = 'delminio-cassaforte-passaggio-v1:'
 NOME_RE = re.compile('^[A-Z][A-Z0-9_]{0,63}$')
@@ -66,7 +67,8 @@ FRASI = {
     "non_concessa": "\u274c The secrets did not arrive (denied, expired or not granted yet): nothing to do.",
     "chiesta_tua": "\U0001f511 Request sent to the user's phone: {nomi}. It's their secret: they grant it from the app, on their phone. Tell them in the chat too.",
     "finestra_chiesta_tua": "\U0001f511 Time-bound access requested from the user for {n} of their secrets ({minuti} minutes from approval): they approve it in the app, on their phone. Tell them in chat too.",
-    "impronta_tua": "   Request fingerprint: {impronta} \u2014 in the app, on their phone, the user sees the same one."
+    "impronta_tua": "   Request fingerprint: {impronta} \u2014 in the app, on their phone, the user sees the same one.",
+    "computer_nuovo": "\U0001f5a5  New computer for this vault: {nome}, fingerprint {impronta}. In the app, next to \u201cGrant\u201d, the administrator sees this computer's name and fingerprint: they grant only if the fingerprint is the same. Tell them in chat too, with the fingerprint."
 }
 
 def F(chiave: str, **sost) -> str:
@@ -169,20 +171,21 @@ def flusso(chiave: bytes, n: int) -> bytes:
         i += 1
     return out[:n]
 
-def chiavi(condiviso: bytes, pub_client: bytes, eph: bytes, rid: str) -> tuple[bytes, bytes]:
-    k = hkdf(condiviso, pub_client + eph, INFO + b':' + rid.encode(), 64)
+def chiavi(condiviso: bytes, pub_client: bytes, identita: bytes, eph: bytes, rid: str) -> tuple[bytes, bytes]:
+    k = hkdf(condiviso, pub_client + identita + eph, INFO_CONSEGNA + b':' + rid.encode(), 64)
     return (k[:32], k[32:])
 
-def apri(privata: bytes, pub_client: bytes, rid: str, consegna: dict, firma_pub: bytes, nomi: list[str]) -> dict:
+def apri(privata: bytes, pub_client: bytes, rid: str, consegna: dict, firma_pub: bytes, nomi: list[str], identita_privata: bytes) -> dict:
+    identita = pubblica(identita_privata)
     eph, ct, tag, firma = (_b64d(consegna.get(x, '')) for x in ('eph', 'ct', 'tag', 'firma'))
     if len(eph) != 32 or len(tag) != 32:
         raise Rifiuto(F('consegna_rotta'))
-    if not verifica_firma(firma_pub, FIRMA + rid.encode() + pub_client + eph + ct + tag, firma):
+    if not verifica_firma(firma_pub, FIRMA + rid.encode() + pub_client + identita + eph + ct + tag, firma):
         raise Rifiuto(F('firma_falsa'))
-    condiviso = x25519(privata, eph)
-    if condiviso == bytes(32):
+    uno, due = (x25519(privata, eph), x25519(identita_privata, eph))
+    if bytes(32) in (uno, due):
         raise Rifiuto(F('consegna_rotta'))
-    k_cifra, k_tag = chiavi(condiviso, pub_client, eph, rid)
+    k_cifra, k_tag = chiavi(uno + due, pub_client, identita, eph, rid)
     if not hmac.compare_digest(hmac.new(k_tag, eph + ct, hashlib.sha256).digest(), tag):
         raise Rifiuto(F('consegna_rotta'))
     chiaro = bytes((a ^ b for a, b in zip(ct, flusso(k_cifra, len(ct)))))
@@ -250,6 +253,37 @@ def ricorda_firma(pub_b64: str) -> None:
     fd = os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 384)
     with os.fdopen(fd, 'w', encoding='utf-8') as f:
         json.dump(note, f)
+
+def _computer_file() -> str:
+    d = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'delminio-cassaforte')
+    os.makedirs(d, mode=448, exist_ok=True)
+    os.chmod(d, 448)
+    return os.path.join(d, 'computer.json')
+
+def identita() -> bytes:
+    percorso = _computer_file()
+    try:
+        with open(percorso, encoding='utf-8') as f:
+            note = json.load(f)
+    except (OSError, ValueError):
+        note = {}
+    privata = _b64d(str(note.get(_spazio()) or ''))
+    if len(privata) != 32:
+        privata = os.urandom(32)
+        note[_spazio()] = _b64(privata)
+        fd = os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 384)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(note, f)
+    return privata
+
+def nome_computer() -> str:
+    import getpass
+    import socket
+    try:
+        utente = getpass.getuser()
+    except (KeyError, OSError):
+        utente = '?'
+    return f"{utente}@{socket.gethostname().split('.')[0]}"[:60]
 
 def impronta_richiesta(pub: bytes) -> str:
     h = hashlib.sha256(pub).hexdigest()[:8].upper()
@@ -383,7 +417,7 @@ def _dalla_finestra(nomi: list[str], comando: str) -> dict | None:
             print(F('finestra_finita'), file=sys.stderr)
             continue
         firma_pub = r.get('firma_pub') or ''
-        valori = apri(_b64d(w['privata']), _b64d(w['pub']), w['id'], r['consegna'], firma_ricordata(firma_pub, r.get('passaggi')), w['nomi'])
+        valori = apri(_b64d(w['privata']), _b64d(w['pub']), w['id'], r['consegna'], firma_ricordata(firma_pub, r.get('passaggi')), w['nomi'], identita())
         print(F('finestra_usata', ora=_ora(w['scade'])), file=sys.stderr)
         return {n: valori[n] for n in nomi}
     return None
@@ -435,8 +469,8 @@ def _attendi(nomi: list[str], perche: str, comando: list[str], finestra: bool):
     if sospesa is None:
         privata = os.urandom(32)
         pub = pubblica(privata)
-        r = _http('POST', '/chiedi', {'nomi': nomi, 'perche': perche, 'comando': shlex.join(comando), 'sessione': SESSIONE, 'pub': _b64(pub), 'finestra': finestra})
-        sospesa = {'id': r['id'], 'privata': _b64(privata), 'pub': _b64(pub), 'tua': r.get('decide') == 'tu'}
+        r = _http('POST', '/chiedi', {'nomi': nomi, 'perche': perche, 'comando': shlex.join(comando), 'sessione': SESSIONE, 'pub': _b64(pub), 'finestra': finestra, 'identita': _b64(pubblica(identita())), 'computer': nome_computer()})
+        sospesa = {'id': r['id'], 'privata': _b64(privata), 'pub': _b64(pub), 'tua': r.get('decide') == 'tu', 'nuovo': bool(r.get('computer_nuovo'))}
         _metti_da_parte(chiave, sospesa)
         tua = sospesa['tua']
         minuti = (r.get('finestra_s') or 0) // 60
@@ -444,8 +478,11 @@ def _attendi(nomi: list[str], perche: str, comando: list[str], finestra: bool):
             print(F('finestra_chiesta_tua', n=len(nomi), minuti=minuti) if tua else F('finestra_chiesta', n=len(nomi), minuti=minuti), file=sys.stderr)
         else:
             print(F('chiesta_tua', nomi=', '.join(nomi)) if tua else F('chiesta', nomi=', '.join(nomi)), file=sys.stderr)
-    imp = impronta_richiesta(_b64d(sospesa['pub']))
-    print(F('impronta_tua', impronta=imp) if sospesa.get('tua') else F('impronta', impronta=imp), file=sys.stderr)
+    if sospesa.get('nuovo'):
+        print(F('computer_nuovo', nome=nome_computer(), impronta=impronta_richiesta(pubblica(identita()))), file=sys.stderr)
+    else:
+        imp = impronta_richiesta(_b64d(sospesa['pub']))
+        print(F('impronta_tua', impronta=imp) if sospesa.get('tua') else F('impronta', impronta=imp), file=sys.stderr)
     print(F('aspetto', secondi=ATTESA_S), file=sys.stderr)
     fine = time.monotonic() + ATTESA_S
     while True:
@@ -455,7 +492,7 @@ def _attendi(nomi: list[str], perche: str, comando: list[str], finestra: bool):
         if r.get('consegna'):
             _dimentica(chiave)
             firma_pub = r.get('firma_pub') or ''
-            valori = apri(_b64d(sospesa['privata']), _b64d(sospesa['pub']), sospesa['id'], r['consegna'], firma_ricordata(firma_pub, r.get('passaggi')), nomi)
+            valori = apri(_b64d(sospesa['privata']), _b64d(sospesa['pub']), sospesa['id'], r['consegna'], firma_ricordata(firma_pub, r.get('passaggi')), nomi, identita())
             ricorda_firma(firma_pub)
             return (sospesa, r, valori)
         if stato == 'negata':
