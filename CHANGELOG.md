@@ -7,6 +7,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.4 — 27 November 2026
+
+- **Improved**: when an agent writes into a memory how things used to be (“until…”, “previously…”, “fixed in…”), Delminio tells it right away and asks it to write how things are now: the history stays in the repository's log. At closing it points out the memories it wrote and the tasks whose note has become a diary, so it rewrites them; and among the memories to tidy up are those that tell a story instead of stating.
+- **Changed**: at closing the agent can write up to five lines of its own in “Where we are”, beyond the ones `/closing` generates: with three, one handoff in four came back for a line too many.
+
 ### 2.0.3 — 26 November 2026
 
 - **New**: the privacy notice for individuals has an English courtesy translation, at delminio.com/en/legal/privacy-notice; the Italian text is the one that prevails. English invitations link to it.
