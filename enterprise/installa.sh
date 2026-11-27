@@ -107,10 +107,10 @@ M_codice='Il primo accesso crea l'"'"'amministratore e vuole questo codice:  {co
 M_codice_perso='(sparisce dopo; se lo perdi: docker exec {container} cat /data/codice_installazione)'
 M_si_ricollegano='I progetti collegati si ricollegano da soli alla prima apertura: non c'"'"'è altro da fare.'
 M_poi_dalla_app='Poi, dall'"'"'app:
-  1. Impostazioni → La licenza: incolla la licenza che ti abbiamo dato.
-  2. Impostazioni → Embedder: scegli il tuo e premi Prova.
-  3. Accesso → Collegare un repo: ti dà il comando da lanciare dentro il
-     clone del tuo repo, su questa macchina.'
+  1. Il tuo account → Il piano: incolla la licenza che ti abbiamo dato.
+  2. Impostazioni → Memorie → L'"'"'embedder: scegli il tuo e premi Prova.
+  3. Agenti → «Collega un altro computer»: ti dà il comando da lanciare
+     dentro il clone del tuo repo, su questa macchina.'
 : '⟦fine frasi⟧'
 LINGUA=""
 _l=${DELMINIO_LINGUA:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}; _l=${_l%%[.@]*}; _l=${_l/_/-}

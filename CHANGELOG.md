@@ -7,6 +7,19 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.11 — 27 November 2026
+
+- **Improved**: [Skills](https://delminio.com/en/guide/skills) has three tabs at the top: The team's, The catalogue and Proposals. In the catalogue each entry is closed on its name and two lines, and opens with a tap: on the phone from 8.6 to 5 screens.
+- **Improved**: [Sign-offs](https://delminio.com/en/guide/change-sign-off) has four tabs at the top: To sign, Zones and repositories, Urgent changes and The CI and the feature. Each change in the list is closed on its line and opens with a tap; the one waiting for your sign-off is already open.
+- **Improved**: [Decisions](https://delminio.com/en/guide/protected-decisions) has three tabs at the top: The decisions, Hooks and safeguards and The exceptions, which is no longer a menu item. Each decision in the list is closed on its code and two lines of what is not done, and opens with a tap: on the phone the view goes from 25 to 7 screens. Exceptions waiting for an answer stay above the tabs.
+- **Improved**: everything that opens and closes in the app has the same sign, a circle with an arrow that turns when it opens, instead of the little triangle.
+- **Improved**: at the top of each [agent role](https://delminio.com/en/guide/agent-roles), open, there is what its agent reads at startup: the ring with the tokens of the system prompt, the opening and the memory index. It used to be at the bottom of the [Dashboard](https://delminio.com/en/guide/dashboard), collapsed, and only for the heaviest agent role. **+ New agent role** always stays in sight at the right of the tabs, and the form says that your agent refines the base already written with you.
+- **Improved**: [Agent roles](https://delminio.com/en/guide/agent-roles) has a tab for each agent role at the top, like Agents for the CLIs, then Proposals and + New agent role: on the phone the list of agent roles no longer comes before the agent role. In the isolated workspace a repository that isn't ticked takes one line, and its fields open when you tick it.
+- **Improved**: in [your account](https://delminio.com/en/guide/account), under Security, there are only your tokens: those of the computers you connected and of your scripts. The admin finds all of this space's tokens, with the name of the person who holds each one, including the role agents' and the machine's, in [Access](https://delminio.com/en/guide/access), under People.
+- **Improved**: in [Settings](https://delminio.com/en/guide/settings) the first tab is called “This space”: memories on git, the language and the vocabulary apply to the space you are in.
+- **Fixed**: “Turn on notifications” in the [Vault](https://delminio.com/en/guide/vault) and “Switch them back on” in the notice about notifications switched off take you to your account, under This device, where notifications now are. They used to open Settings, where they no longer were.
+- **Fixed**: the messages to agents, the connection script and the installer say where things are now that your account exists: the licence in Your account → Plan, the code to approve and the tokens in Your account → Security. Where the installation hosts more than one space, “Leaving” says that accounts are deactivated from the Spaces view.
+
 ### 2.0.10 — 27 November 2026
 
 - **Improved**: the [sign-off](https://delminio.com/en/guide/change-sign-off) guide warns that in a public repository anyone reads the words the person writes to their agent, which with sign-off on go into the commit message: marking the repository public removes only the session's name from the message.

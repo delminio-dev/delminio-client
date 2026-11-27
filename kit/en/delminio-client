@@ -64,10 +64,10 @@ M_tue_memorie_personali_2='   ⚠️ {perche}: your personal memories stay in De
 M_server_mcp_delminio='   the previous “{nome}” MCP server is back'
 M_server_mcp_prima='   ⚠️ the previous MCP server didn'"'"'t come back: its definition is in {prima}/mcp-{nome}.json'
 M_tuo_chiama_delminio='   ⚠️ {f} is yours and calls Delminio: remove the .claude/delminio.sh line yourself'
-M_revocare_questo_token='   ⚠️ I can'"'"'t revoke this token: do it from Delminio'"'"'s app (Access)'
+M_revocare_questo_token='   ⚠️ I can'"'"'t revoke this token: do it from Delminio'"'"'s app (your account → Security)'
 M_token_resta_valido='   the token stays valid: {altri} other projects connected on this machine use it'
 M_token_questo_aggancio='   this connection'"'"'s token is revoked'
-M_token_revocato_fallo='   ⚠️ the token wasn'"'"'t revoked ({perche}): do it from Delminio'"'"'s app (Access)'
+M_token_revocato_fallo='   ⚠️ the token wasn'"'"'t revoked ({perche}): do it from Delminio'"'"'s app (your account → Security)'
 M_tolto_clone_memorie='   removed this machine'"'"'s memory clone (the memories live in their repository)'
 M_restano_worktree_sessioni='   ⚠️ {wt} session worktrees remain (git worktree list): if the work is merged, git worktree remove <folder>'
 M_staccato_cli_torna='✅ disconnected. The CLI goes back to reading its notes; the project'"'"'s memories stay in the memory repository.'
@@ -110,7 +110,7 @@ M_invia_fatto='✅ Sent: “{nome}”. The user finds it in the Delminio app, un
 M_posta_arrivata='📬 Delminio: a message has arrived from another session — you'"'"'ll find it below.'
 M_chiave_nel_messaggio='⛔ This message contains an access key and wasn'"'"'t sent: here the model would read it, and it would stay in the saved conversation.
    The command with the key is pasted in the TERMINAL, inside the project folder.
-   If you'"'"'ve already sent it elsewhere, revoke it: Delminio → Access.
+   If you'"'"'ve already sent it elsewhere, revoke it: Delminio → your account → Security.
 '
 M_gesto_umano='The user wrote “{parola}”: it'"'"'s THEIR action, like /{parola} on Claude.'
 M_lock_del_comando='🔒 {codice} — {cosa} (the admin'"'"'s decision on this command)

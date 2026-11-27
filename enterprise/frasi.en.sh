@@ -101,7 +101,7 @@ M_codice='The first sign-in creates the admin and needs this code:  {codice}'
 M_codice_perso='(it disappears afterwards; if you lose it: docker exec {container} cat /data/codice_installazione)'
 M_si_ricollegano='Connected projects reconnect by themselves at the first opening: there'"'"'s nothing else to do.'
 M_poi_dalla_app='Then, from the app:
-  1. Settings → The licence: paste the licence we gave you.
-  2. Settings → Embedder: choose yours and press Test.
-  3. Access → Connect a repository: it gives you the command to run inside the
-     clone of your repository, on this machine.'
+  1. Your account → Plan: paste the licence we gave you.
+  2. Settings → Memories → The embedder: choose yours and press Test.
+  3. Agents → “Connect another computer”: it gives you the command to run
+     inside the clone of your repository, on this machine.'

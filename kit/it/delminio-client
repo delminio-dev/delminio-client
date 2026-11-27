@@ -64,10 +64,10 @@ M_tue_memorie_personali_2='   ⚠️ {perche}: le tue memorie personali restano 
 M_server_mcp_delminio='   il server MCP «{nome}» di prima è tornato'
 M_server_mcp_prima='   ⚠️ il server MCP di prima non è tornato: la sua definizione è in {prima}/mcp-{nome}.json'
 M_tuo_chiama_delminio='   ⚠️ {f} è tuo e chiama Delminio: rimuovi tu la riga di .claude/delminio.sh'
-M_revocare_questo_token='   ⚠️ non so revocare questo token: fallo dall'"'"'interfaccia di Delminio (Accesso)'
+M_revocare_questo_token='   ⚠️ non so revocare questo token: fallo dall'"'"'app di Delminio (il tuo account → Sicurezza)'
 M_token_resta_valido='   il token resta valido: lo usano altri {altri} progetti collegati su questa macchina'
 M_token_questo_aggancio='   il token di questo collegamento è revocato'
-M_token_revocato_fallo='   ⚠️ il token non si è revocato ({perche}): fallo dall'"'"'interfaccia di Delminio (Accesso)'
+M_token_revocato_fallo='   ⚠️ il token non si è revocato ({perche}): fallo dall'"'"'app di Delminio (il tuo account → Sicurezza)'
 M_tolto_clone_memorie='   rimosso il clone delle memorie di questa macchina (le memorie stanno nel loro repo)'
 M_restano_worktree_sessioni='   ⚠️ restano {wt} worktree delle sessioni (git worktree list): se il lavoro è unito, git worktree remove <cartella>'
 M_staccato_cli_torna='✅ staccato. La CLI torna a leggere le sue note; le memorie del progetto restano nel repo delle memorie.'
@@ -110,7 +110,7 @@ M_invia_fatto='✅ Inviato: «{nome}». Il tuo utente lo trova nell'"'"'app di D
 M_posta_arrivata='📬 Delminio: è arrivato un messaggio da un'"'"'altra sessione — lo trovi qui sotto.'
 M_chiave_nel_messaggio='⛔ Questo messaggio contiene una chiave d’accesso e non è partito: qui la leggerebbe il modello, e resterebbe nella conversazione salvata.
    Il comando con la chiave si incolla nel TERMINALE, dentro la cartella del progetto.
-   Se l’hai già mandata altrove, revocala: Delminio → Accesso.
+   Se l’hai già mandata altrove, revocala: Delminio → il tuo account → Sicurezza.
 '
 M_gesto_umano='L’utente ha scritto «{parola}»: è la SUA azione, come /{parola} su Claude.'
 M_lock_del_comando='🔒 {codice} — {cosa} (decisione dell'"'"'amministratore su questo comando)
