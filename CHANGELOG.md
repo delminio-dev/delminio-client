@@ -7,6 +7,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.10 — 27 November 2026
+
+- **Improved**: the [sign-off](https://delminio.com/en/guide/change-sign-off) guide warns that in a public repository anyone reads the words the person writes to their agent, which with sign-off on go into the commit message: marking the repository public removes only the session's name from the message.
+- **Fixed**: in [your account](https://delminio.com/en/guide/account), the Profile fields and the token list under Security look right again: after moving from Access they showed without styling, with the browser's own “Revoke” buttons.
+- **Fixed**: in [Access](https://delminio.com/en/guide/access), “Who reads only as a role” shows only the members of this space, like “Who decides for everyone”. It used to list people who are members only of another space in the installation.
+
 ### 2.0.9 — 27 November 2026
 
 - **New**: [your account](https://delminio.com/en/guide/account), from your name at the bottom of the menu: what is yours in one place, with tabs at the top — Profile, Security (connected computers and tokens), This device (notifications), Plan (the licence, for the admin) and Leaving, from where on Delminio Cloud you delete your account. [Access](https://delminio.com/en/guide/access) stays the admin's, with two tabs: People and Who decides. [Settings](https://delminio.com/en/guide/settings) has tabs at the top too: Project, Features, Memories and Installation.
