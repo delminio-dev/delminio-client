@@ -2760,7 +2760,7 @@ SCRIPT
     if [ -f "$(dirname "$0")/eseguibili.py" ]; then
       python3 "$(dirname "$0")/eseguibili.py" accetta && [ -z "${DELMINIO_PROVA:-}" ] && allinea_staccato || true
     fi
-    tutti=$(chiedi GET /api/lock) || { echo "❌ $(perche_no)" >&2; exit 1; }
+    tutti=$(chiedi GET "/api/lock?repo=$(_urlenc "$(_remoto)")") || { echo "❌ $(perche_no)" >&2; exit 1; }
     DELMINIO_LOCK="$tutti" DELMINIO_ACCETTATE="$(accettate_file)" python3 - <<'ACCETTA'
 import hashlib, json, os
 exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)

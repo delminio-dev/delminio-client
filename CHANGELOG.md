@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
 
+### 2.0.6 — 27 November 2026
+
+- **Improved**: when you sign off a change from your phone, before asking for your passkey the page rebuilds on its own the signature the server prepared and checks it is the one for the changes it shows you; it builds the link to the commit from the line you are reading. Not even someone controlling the server could have you sign a commit other than the one you see. The person signing has nothing extra to do.
+- **Improved**: in the [vault](https://delminio.com/en/guide/vault) too the notification test tells you how many devices it was sent to, as in Settings; and on the phone, if notifications don't turn on, a notice tells you why.
+- **Fixed**: a [sign-off zone](https://delminio.com/en/guide/change-sign-off) tied to some repositories applies only there: the notice on the file and the checks no longer give it to another repository, and the agent is no longer offered the evidence of a repository that isn't its own.
+- **Fixed**: in [Sign-offs](https://delminio.com/en/guide/change-sign-off) author, sign-offs, reviews and reviewers appear with the name everyone sees, not the username; in English the sign-off command is written in English in the CI messages too. The cookie that remembers your language travels over HTTPS only.
+
 ### 2.0.5 — 27 November 2026
 
 - **Improved**: the [vault](https://delminio.com/en/guide/vault) encrypts every value for the fixed key of the computer asking for it too, so not even someone controlling the server could have it sent to them. The first time from a computer the request says “New computer”, with the fingerprint the agent writes in the terminal: you compare it and grant once. The “Computers” card lists them, and one you no longer trust can be removed. The vault client updates itself when the agent starts again: an old one can no longer ask.

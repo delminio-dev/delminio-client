@@ -14,7 +14,6 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
-CMD = 'delminio firme'
 URL = os.environ.get('DELMINIO_URL', '').rstrip('/')
 TOKEN = os.environ.get('DELMINIO_TOKEN', '')
 STATO = os.environ.get('DELMINIO_STATO', '')
@@ -43,6 +42,7 @@ COMANDI = {
     }
 }
 FRASI = {
+    "cmd": "delminio firme",
     "ci_gitlab_passi": "Poi, una volta: Settings \u2192 CI/CD \u2192 Variables, una variabile DELMINIO_FIRME (masked) con la chiave che l'amministratore crea in Delminio, voce Firme \u2192 La chiave per la CI; e Settings \u2192 Merge requests \u2192 \xabPipelines must succeed\xbb, o il merge resta possibile anche col controllo rosso.",
     "ci_gitlab": "Con GitLab il file \xe8 uno solo per tutto il repo ({file}), e non lo tocco: aggiungi questo job.",
     "ci_passi_forgejo": "Su Forgejo (o Gitea), tre passi da fare a mano, una volta:\n  1. Un runner: le Actions girano solo se il servizio ne ha uno (nel repo, Impostazioni \u2192 Actions \u2192 Runner). Il file chiede un runner con l'etichetta docker: se il vostro ne ha un'altra, cambia \xabruns-on\xbb nel file.\n  2. Il segreto: Impostazioni \u2192 Actions \u2192 Segreti, nome DELMINIO_FIRME, valore la chiave che l'amministratore crea in Delminio, voce Firme \u2192 La chiave per la CI.\n  3. Il cancello: Impostazioni \u2192 Rami \u2192 una regola di protezione sul ramo {ramo}, con tre cose: il controllo di stato obbligatorio \xabdelminio-firme / controlla (pull_request)\xbb (su Forgejo il nome porta il file e l'evento: \xabcontrolla\xbb da solo non combacia con niente, e il merge resta fermo anche con le firme); il push diretto spento, cos\xec sul ramo si entra solo da una pull request; la regola anche per gli amministratori. Senza questa regola la CI dice rosso, ma il merge resta possibile.\nNelle pull request da un fork i segreti non ci sono: l\xec il controllo non pu\xf2 girare.",
@@ -210,6 +210,7 @@ def F(chiave: str, **sost) -> str:
     for k, v in sost.items():
         t = t.replace('{' + k + '}', str(v))
     return t
+CMD = F('cmd')
 
 class Rifiuto(Exception):
 

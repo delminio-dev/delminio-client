@@ -14,7 +14,6 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
-CMD = 'delminio firme'
 URL = os.environ.get('DELMINIO_URL', '').rstrip('/')
 TOKEN = os.environ.get('DELMINIO_TOKEN', '')
 STATO = os.environ.get('DELMINIO_STATO', '')
@@ -43,6 +42,7 @@ COMANDI = {
     }
 }
 FRASI = {
+    "cmd": "delminio signoffs",
     "ci_gitlab_passi": "Then, once: Settings \u2192 CI/CD \u2192 Variables, a DELMINIO_FIRME variable (masked) with the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key; and Settings \u2192 Merge requests \u2192 \u201cPipelines must succeed\u201d, or merging stays possible even with the check red.",
     "ci_gitlab": "With GitLab there is a single file for the whole repo ({file}), and I won't touch it: add this job.",
     "ci_passi_forgejo": "On Forgejo (or Gitea), three steps to do by hand, once:\n  1. A runner: Actions only run if the service has one (in the repo, Settings \u2192 Actions \u2192 Runners). The file asks for a runner labelled docker: if yours has another label, change \u201cruns-on\u201d in the file.\n  2. The secret: Settings \u2192 Actions \u2192 Secrets, name DELMINIO_FIRME, value the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key.\n  3. The gate: Settings \u2192 Branches \u2192 a protection rule on branch {ramo}, with three things: the required status check \u201cdelminio-firme / controlla (pull_request)\u201d (on Forgejo the name carries the file and the event: \u201ccontrolla\u201d alone matches nothing, and merging stays blocked even with the sign-offs); direct push turned off, so the branch is entered only through a pull request; the rule applied to administrators too. Without this rule the CI goes red, but merging stays possible.\nOn pull requests from a fork there are no secrets: there the check can't run.",
@@ -210,6 +210,7 @@ def F(chiave: str, **sost) -> str:
     for k, v in sost.items():
         t = t.replace('{' + k + '}', str(v))
     return t
+CMD = F('cmd')
 
 class Rifiuto(Exception):
 
