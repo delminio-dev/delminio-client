@@ -207,7 +207,9 @@ FRASI = {
     "perche_sfida": "il dispositivo ha firmato altre parole, un altro significato o un'altra persona",
     "perche_origine": "firmata da un altro indirizzo",
     "perche_persona": "senza l'impronta o il PIN della persona",
-    "perche_firma": "la firma crittografica non torna con la chiave pubblica"
+    "perche_firma": "la firma crittografica non torna con la chiave pubblica",
+    "in_delminio": "le parole sono in Delminio (repo pubblico)",
+    "non_arrivate": "repo pubblico: le parole non sono arrivate a Delminio"
 }
 
 def F(chiave: str, **sost) -> str:
@@ -313,12 +315,16 @@ def _parole_nel_messaggio(msg: str) -> tuple[dict, dict]:
             corrente = None
     return (dette, {k: '\n'.join(v) for k, v in testi.items()})
 
+def _tenute(carta: dict | None) -> dict:
+    return {str(p.get('id')): p.get('testo') or '' for p in (carta or {}).get('parole') or []}
+
 def _parole_rotte(h: str, msg: str, carta: dict | None) -> list:
     dette, testi = _parole_nel_messaggio(msg)
+    tenute = _tenute(carta)
     registrate = {x['impronta']: x for x in (carta or {}).get('richieste') or []}
     rotte = []
     for rid, imp in dette.items():
-        if impronta(testi.get(rid) or '') != imp:
+        if impronta(testi.get(rid) or tenute.get(rid) or '') != imp:
             rotte.append((rid, 'non_tornano'))
         elif carta is not None and imp not in registrate:
             rotte.append((rid, 'ignote'))
@@ -470,7 +476,8 @@ def _quando(iso: str) -> str:
 
 def _richieste(c: dict) -> list:
     dette, testi = _parole_nel_messaggio(c['msg'])
-    return [(rid, testi.get(rid) or '', imp, impronta(testi.get(rid) or '') == imp) for rid, imp in dette.items()]
+    tenute = _tenute(c.get('carta'))
+    return [(rid, testi.get(rid) or tenute.get(rid) or '', imp, impronta(testi.get(rid) or tenute.get(rid) or '') == imp) for rid, imp in dette.items()]
 
 def _nome_stato(st: str) -> str:
     return {'firmata': F('stato_firmata'), 'unita': F('stato_unita'), 'libera': F('stato_libera'), 'pulito': F('stato_pulito'), 'senza': F('stato_senza'), 'da_firmare': F('stato_da_firmare'), 'respinta': F('stato_respinta'), 'zona': F('stato_zona')}.get(st, st)
@@ -730,7 +737,7 @@ def _parole_dal_git(k: dict) -> list:
     if subprocess.run(['git', 'cat-file', '-e', k['hash'] + '^{commit}'], capture_output=True).returncode:
         return None
     registrate = {x['impronta'] for x in k.get('richieste') or []}
-    return [(rid, testo, imp, torna, imp in registrate) for rid, testo, imp, torna in _richieste({'msg': git('log', '-1', '--format=%B', k['hash'])})]
+    return [(rid, testo, imp, torna, imp in registrate) for rid, testo, imp, torna in _richieste({'msg': git('log', '-1', '--format=%B', k['hash']), 'carta': k})]
 
 def _scrivi_parole(out: list, righe, rientro: str) -> None:
     for rid, testo, imp, torna, *registrata in righe:
@@ -1003,6 +1010,9 @@ def _richiesta(a: list) -> int:
         r = chiedi('POST', '/api/carta/richiesta', {'sessione': sess, 'impronta': voce['impronta'], 'remoto': _remoto()}, attesa=3)
         voce.update(id=r['id'], quando=r['quando'])
         _segno(True)
+        if r.get('pubblico'):
+            voce['pubblico'] = True
+            voce['tenute'] = _tieni_parole(voce)
     except Rifiuto as e:
         if e.codice == 409:
             return 0
@@ -1016,6 +1026,13 @@ def _richiesta(a: list) -> int:
     with os.fdopen(fd, 'a', encoding='utf-8') as h:
         h.write(json.dumps(voce, ensure_ascii=False) + '\n')
     return 0
+
+def _tieni_parole(voce: dict) -> bool:
+    try:
+        chiedi('POST', '/api/carta/parole', {'id': voce['id'], 'testo': voce['testo'], 'remoto': _remoto()}, attesa=5)
+        return True
+    except Exception:
+        return False
 
 def _segno(accese: bool) -> None:
     si, no = (_stato('carta'), _stato('carta-no'))
@@ -1047,12 +1064,17 @@ def _messaggio(a: list) -> int:
     except (OSError, ValueError):
         controlli = []
     voci = _voci(sess)
+    pubblico = bool(carta.get('pubblico')) or any((v.get('pubblico') for v in voci))
     blocco = []
     if voci:
         blocco.append(F('intestazione'))
         for v in voci:
-            blocco.append(f"[{v.get('id') or '-'}] {_quando(v.get('quando'))}" + ('' if v.get('id') else ' · ' + F('non_registrata')))
-            blocco += ['> ' + r if r else '>' for r in v['testo'].split('\n')]
+            if pubblico and v.get('id') and (not v.get('tenute')):
+                v['tenute'] = _tieni_parole(v)
+            dove = '' if not pubblico else ' · ' + (F('in_delminio') if v.get('tenute') else F('non_arrivate'))
+            blocco.append(f"[{v.get('id') or '-'}] {_quando(v.get('quando'))}" + ('' if v.get('id') else ' · ' + F('non_registrata')) + dove)
+            if not pubblico:
+                blocco += ['> ' + r if r else '>' for r in v['testo'].split('\n')]
             blocco.append('')
     if controlli:
         blocco.append(F('controlli'))

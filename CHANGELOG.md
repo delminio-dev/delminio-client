@@ -3,6 +3,12 @@
 What's new in Delminio, week by week: the main changes first, then every version. Delminio Cloud and your own installations share the same numbers; yours is in [Settings](https://delminio.com/en/guide/settings), in the licence card.
 
 
+## Week of 30 November 2026
+
+### 2.0.12 — 30 November 2026
+
+- **Improved**: with [sign-offs](https://delminio.com/en/guide/change-sign-off) on, in a repository marked public the words a person writes to their agent no longer go into the commit message, which anyone can read: they stay in Delminio, the people of the space see them in Sign-offs, and the commit carries the request's number and its fingerprint. The check compares them with the fingerprint as before. Nothing changes in private repositories. The terms of use of sign-offs say so.
+
 ## Week of 23 November 2026
 
 The week of **change sign-off**: every sign-off with a passkey, the merge stopped in CI on GitHub and Forgejo, urgent changes, and the report for your auditor, as a PDF or a table too. And Delminio Enterprise now downloads from our own registry, with a signature next to every version.
