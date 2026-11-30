@@ -142,7 +142,7 @@ FRASI = {
     "res_torna": "le parole tornano con l'impronta registrata",
     "res_non_torna": "le parole NON tornano con l'impronta: il messaggio \xe8 stato cambiato",
     "res_file": "{n} file: {elenco}",
-    "res_come_verificare": "La catena si rif\xe0 senza Delminio: \xabdelminio firme esporta\xbb e poi, dentro il repo, \xabdelminio firme catena <file> [<copia di prima>]\xbb, che controlla anche le ancore scritte nei commit e che la copia di prima sia ancora il suo inizio. Le parole di ogni richiesta stanno nel messaggio del commit, e la loro impronta (sha256) \xe8 quella che Delminio ha registrato quando la persona le ha scritte.",
+    "res_come_verificare": "La catena si rif\xe0 senza Delminio: \xabdelminio firme esporta\xbb e poi, dentro il repo, \xabdelminio firme catena <file> [<copia di prima>]\xbb, che controlla anche le ancore scritte nei commit e che la copia di prima sia ancora il suo inizio. Le parole di ogni richiesta stanno nel messaggio del commit, o in Delminio per un repo pubblico, e la loro impronta (sha256) \xe8 quella che Delminio ha registrato quando la persona le ha scritte.",
     "res_scritto": "Il resoconto \xe8 in {file}: {commit} commit.",
     "ripresa": "  \u2705 {commit} \xe8 una modifica del ramo {ramo} rifatta (rebase, cherry-pick o squash di un commit solo), con le sue firme \u2014 {soggetto}",
     "ripresa_da_firmare": "  \u274c {commit} \xe8 una modifica del ramo {ramo} rifatta (rebase, cherry-pick o squash di un commit solo), ancora da firmare \u2014 {soggetto}",
@@ -493,10 +493,14 @@ def descrizione(a: list) -> int:
         return 0
     out, viste = ([F('descr_parole'), ''], set())
     for c in commit:
+        tenute = _tenute(c.get('carta'))
         for rid, testo, imp, _torna in _richieste(c):
             if imp in viste:
                 continue
             viste.add(imp)
+            if tenute.get(rid) and (not _parole_nel_messaggio(c['msg'])[1].get(rid)):
+                out += [f'> [{rid}] · ' + F('in_delminio'), '']
+                continue
             out += ['> ' + r if r else '>' for r in testo.split('\n')] + ['']
     if not viste:
         out += [F('descr_nessuna_parola'), '']

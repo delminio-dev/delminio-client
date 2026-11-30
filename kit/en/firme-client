@@ -142,7 +142,7 @@ FRASI = {
     "res_torna": "the words match the recorded fingerprint",
     "res_non_torna": "the words do NOT match the fingerprint: the message was changed",
     "res_file": "{n} files: {elenco}",
-    "res_come_verificare": "The chain can be checked without Delminio: \u201cdelminio signoffs export\u201d, then, inside the repository, \u201cdelminio signoffs chain <file> [<earlier copy>]\u201d, which also checks the anchors written in the commits and that the earlier copy is still its beginning. The words of each request are in the commit message, and their fingerprint (sha256) is the one Delminio recorded when the person wrote them.",
+    "res_come_verificare": "The chain can be checked without Delminio: \u201cdelminio signoffs export\u201d, then, inside the repository, \u201cdelminio signoffs chain <file> [<earlier copy>]\u201d, which also checks the anchors written in the commits and that the earlier copy is still its beginning. The words of each request are in the commit message, or in Delminio for a public repository, and their fingerprint (sha256) is the one Delminio recorded when the person wrote them.",
     "res_scritto": "The report is in {file}. Commits: {commit}.",
     "ripresa": "  \u2705 {commit} is a change from branch {ramo}, redone (rebase, cherry-pick or a squash of a single commit), with its signatures \u2014 {soggetto}",
     "ripresa_da_firmare": "  \u274c {commit} is a change from branch {ramo}, redone (rebase, cherry-pick or a squash of a single commit), still to sign \u2014 {soggetto}",
@@ -493,10 +493,14 @@ def descrizione(a: list) -> int:
         return 0
     out, viste = ([F('descr_parole'), ''], set())
     for c in commit:
+        tenute = _tenute(c.get('carta'))
         for rid, testo, imp, _torna in _richieste(c):
             if imp in viste:
                 continue
             viste.add(imp)
+            if tenute.get(rid) and (not _parole_nel_messaggio(c['msg'])[1].get(rid)):
+                out += [f'> [{rid}] · ' + F('in_delminio'), '']
+                continue
             out += ['> ' + r if r else '>' for r in testo.split('\n')] + ['']
     if not viste:
         out += [F('descr_nessuna_parola'), '']

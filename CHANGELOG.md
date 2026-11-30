@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.0.14 — 30 November 2026
+
+- **Fixed**: in a repository marked public, the pull request description written by `delminio signoffs description` carried the person's words in full, which the pull request makes readable to anyone. Now the request's number takes their place, and the words stay in Delminio. The report says where they are too.
+- **Fixed**: in [Sign-offs](https://delminio.com/en/guide/change-sign-off), for a commit of a public repository the link is called “Open the commit”, because the words are not there, and the introduction at the top says so.
+
 ### 2.0.13 — 30 November 2026
 
 - **Improved**: the [team's](https://delminio.com/en/guide/skills) MCP servers can also be added and removed by the member the admin gave the Team area to in [Access](https://delminio.com/en/guide/access), from the app, like plugins with the Plugins area. Before, they stayed the admin's alone. Their agent does not write them, and those without the area do not propose them.
