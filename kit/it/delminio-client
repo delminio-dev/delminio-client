@@ -172,6 +172,8 @@ M_perche_le_memorie='   → le memorie: {memorie}'
 M_fermato_codex='Fermato da Delminio: il perché l'"'"'ha ricevuto l'"'"'agente.'
 M_consegna_di_uso='❌ quale? delminio consegna-di S<N>'
 M_consegna_di_curata='⟳ La consegna di S{numero} è CORRETTA: questa è la versione da leggere, non aprire l'"'"'originale con git.'
+M_consegna_di_testa='(La consegna è di {righe} righe e finisce con «{fine}»: se non vedi quella riga, l'"'"'hai letta a metà.)'
+M_consegna_di_fine='— fine della consegna di S{numero} —'
 M_consegna_di_vuota='La consegna di S{numero} non ha più il testo nel servizio: chi poteva l'"'"'ha eliminato.'
 M_codex_senza_plugin='Il plugin di Delminio non si è installato nella cartella di Codex: la memoria arriva col lancio, ma gli hook (apertura, messaggi, controlli) no. Ricollega il progetto con DELMINIO_SENZA_PLUGIN=1 per rimetterli nel progetto.'
 M_app_codex_fatto='Fatto: l'"'"'app di Codex ora ha Delminio. In ~/.codex/config.toml ho aggiunto solo il plugin di Delminio e il permesso dei suoi due strumenti. Riapri l'"'"'app, apri un repo collegato e approva gli hook di Delminio in «Review hooks» (o in Settings → Hooks), una volta sola; poi scrivi apertura. Per rimuoverlo: delminio app-codex via'
@@ -182,6 +184,8 @@ M_app_codex_no='D'"'"'accordo: su questo computer non lo propongo più. Se cambi
 M_app_codex_uso='uso: delminio app-codex [via|no|stato]'
 M_qwen_senza_plugin='L'"'"'estensione di Delminio non si è collegata nella cartella di Qwen Code: la memoria arriva col lancio, ma gli hook (apertura, messaggi, controlli) no. Ricollega il progetto con DELMINIO_SENZA_PLUGIN=1 per rimetterli nel progetto.'
 M_script_da_accettare='⏸ {n} script del progetto in .delminio/ non girano su questo computer finché il tuo utente non li accetta: vengono da commit di {chi}. Digli di lanciare, da un suo terminale: delminio accetta'
+M_ganci_git_persi='⚠️ I ganci git di Delminio qui non girano ({ganci}): git li prende da {dir} (husky, lefthook o pre-commit). Consegne e firme non arrivano a Delminio, senza errori. Proponi alla persona di aggiungere in {dove}: {riga}'
+M_ganci_git_husky='.husky/<gancio>'
 M_accetta_script_elenco='
 Gli script del progetto che girano su questo computer all'"'"'apertura o alla chiusura, arrivati da commit di altri e non ancora accettati:
 '
@@ -703,7 +707,42 @@ os.replace(messe_file + ".nuovo", messe_file)
 ' "$(_assoluto "$d")/delminio-cure" 2>/dev/null || true
 }
 
-_remoto() { git ${1:+-C "$1"} remote get-url origin 2>/dev/null | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#'; }
+_remoto() {
+  local u n
+  u=$(git ${1:+-C "$1"} remote get-url origin 2>/dev/null) \
+    || { n=$(_nome_remoto "$1") && u=$(git ${1:+-C "$1"} remote get-url "$n" 2>/dev/null); } || return 0
+  _senza_alias "$(printf '%s' "$u" | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#')"
+}
+_nome_remoto() {
+  git ${1:+-C "$1"} remote get-url origin >/dev/null 2>&1 && { echo origin; return 0; }
+  local r
+  r=$(git ${1:+-C "$1"} config "branch.$(git ${1:+-C "$1"} symbolic-ref -q --short HEAD 2>/dev/null).remote" 2>/dev/null)
+  [ -n "$r" ] && [ "$r" != . ] && { echo "$r"; return 0; }
+  r=$(git ${1:+-C "$1"} remote 2>/dev/null)
+  [ -n "$r" ] && [ "$(printf '%s\n' "$r" | wc -l | tr -d ' ')" = 1 ] && { echo "$r"; return 0; }
+  return 1
+}
+_senza_alias() {
+  local u=$1 h="" pre="" resto="" cache vero="" porta="" riga su_url=""
+  if [[ $u =~ ^ssh://([^/@]+@)?([^/:]+)(:[0-9]+)?/(.*)$ ]]; then
+    pre=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; su_url=${BASH_REMATCH[3]#:}; resto=${BASH_REMATCH[4]}
+  elif [[ $u != *://* && $u =~ ^([^/@:]+@)?([^/:]+):([^/].*)$ ]]; then
+    pre=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; resto=${BASH_REMATCH[3]}
+  fi
+  case "$h" in ""|*.*|localhost) printf '%s\n' "$u"; return 0 ;; esac
+  cache="$STATO/ssh-host-$h"
+  if [ -s "$cache" ] && ! [ "$HOME/.ssh/config" -nt "$cache" ]; then
+    read -r vero porta < "$cache"
+  else
+    riga=$(ssh -G "$h" 2>/dev/null | awk '$1=="hostname"{h=$2} $1=="port"{p=$2} END{print h" "p}')
+    read -r vero porta <<<"$riga"
+    [ -n "$vero" ] && mkdir -p "$STATO" 2>/dev/null && printf '%s %s\n' "$vero" "$porta" > "$cache" 2>/dev/null
+  fi
+  if [ -z "$vero" ] || [ "$vero" = "$h" ]; then printf '%s\n' "$u"; return 0; fi
+  [ -n "$su_url" ] && porta=$su_url
+  if [ -n "$porta" ] && [ "$porta" != 22 ]; then printf 'ssh://%s%s:%s/%s\n' "$pre" "$vero" "$porta" "$resto"
+  else printf '%s%s:%s\n' "$pre" "$vero" "$resto"; fi
+}
 _urlenc() { python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1"; }
 REPO_NO="${XDG_CONFIG_HOME:-$HOME/.config}/delminio/repo-no.json"
 repo_no_qui() {  # → la lista JSON dei «no» di questo collegamento
@@ -1232,6 +1271,24 @@ for f in script_del_progetto(albero, ("apertura", "opening")):
     avvisi += [r.strip() for r in out.splitlines() if r.strip()][:3]
 if fermi:
     avvisi.insert(0, F("script_da_accettare", n=len(fermi), chi=", ".join(sorted(set(fermi)))))
+if albero and os.path.isfile(os.path.join(albero, ".claude", "delminio.sh")):
+    def _git(*a):
+        return subprocess.run(["git", "-C", albero, *a], capture_output=True, text=True).stdout.strip()
+    def _nostro(f):
+        try:
+            with open(f, encoding="utf-8", errors="replace") as h:
+                return "delminio.sh" in h.read()
+        except OSError:
+            return False
+    percorso = _git("config", "core.hooksPath")
+    cartella = percorso or _git("rev-parse", "--git-path", "hooks")
+    cartella = os.path.join(albero, os.path.expanduser(cartella)) if cartella else ""
+    persi = [g for g in ("commit-msg", "post-commit", "post-rewrite")
+             if cartella and not _nostro(os.path.join(cartella, g)) and not _nostro(os.path.join(cartella, g + ".legacy"))]
+    if persi:
+        riga = 'bash .claude/delminio.sh <gancio> "$@"'   # git lancia i ganci dalla radice del repo
+        dove = F("ganci_git_husky") if percorso.rstrip("/").endswith(".husky/_") else os.path.join(percorso or cartella, "<gancio>")
+        avvisi.insert(0, F("ganci_git_persi", ganci=", ".join(persi), dir=percorso or cartella, dove=dove, riga=riga))
 import glob
 mcp_fermi = 0
 for x in glob.glob(os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"),
@@ -2033,7 +2090,8 @@ if r.get("ferma"):
     fi
     gira="$PWD"; [[ $evento =~ \"cwd\":\ ?\"([^\"]+)\" ]] && gira=${BASH_REMATCH[1]}
     repo_gesto=$(_remoto "$gira" || true)
-    corpo=$(printf '%s' "$evento" | python3 -c 'import json,sys
+    read -r -d '' _corpo_py <<'CORPO' || true
+import json, os, re, sys
 try:
     e = json.load(sys.stdin)
     c = (e.get("tool_input") or {}).get("command") or "" if sys.argv[1] else ""
@@ -2044,7 +2102,126 @@ if sys.argv[2]:
     d["strumento"] = sys.argv[2]
 if d and sys.argv[3]:
     d["repo"] = sys.argv[3]
-print(json.dumps(d) if d else "")' "$di_shell" "$strumento" "$repo_gesto")
+
+def fotografia():
+    """Alias e funzioni dall'ultima fotografia della shell di Claude Code."""
+    import glob
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    foto = glob.glob(os.path.join(base, "shell-snapshots", "snapshot-*.sh"))
+    alias, funz = {}, {}
+    try:
+        righe = open(max(foto, key=os.path.getmtime), encoding="utf-8", errors="replace").read().splitlines() \
+            if foto else dalla_shell()
+    except OSError:
+        return alias, funz
+    nome, corpo = None, []
+    for r in righe:
+        if nome:
+            if re.match(r"^\}\s*$", r):
+                funz[nome] = "\n".join(corpo); nome = None
+            else:
+                corpo.append(r)
+            continue
+        m = re.match(r"^(?:alias )?(?:-- )?([^=\s\x27\x22]+)=(.*)$", r)
+        if m:
+            v = m.group(2)
+            if len(v) > 1 and v[0] == v[-1] and v[0] in "\x27\x22":
+                v = v[1:-1].replace("\x27\\\x27\x27", "\x27")
+            alias[m.group(1)] = v
+            continue
+        m = re.match(r"^(?:function )?([A-Za-z_][\w:.-]*) ?\(\) ?\{?\s*$", r)
+        if m:
+            nome, corpo = m.group(1), []
+    return alias, funz
+
+GIT = set("add am apply archive bisect blame branch bundle checkout cherry-pick clean clone commit config describe "
+          "diff fetch format-patch gc grep init log ls-files ls-remote merge mv notes pull push range-diff rebase "
+          "reflog remote reset restore rev-list rev-parse revert rm shortlog show sparse-checkout stash status "
+          "submodule switch tag worktree".split())
+
+def dalla_shell():
+    """Gli alias della shell della persona quando Claude Code non ha ancora la sua
+    fotografia (la scrive al primo comando, dopo i ganci): chiesti una volta alla shell
+    interattiva e ricordati in $STATO finché i suoi file non cambiano. ⚠️ Visto sul banco:
+    il primo comando di ogni sessione passava accanto all'alias."""
+    import subprocess
+    shell = os.environ.get("SHELL") or "/bin/bash"
+    casa = os.path.expanduser("~")
+    rc = [os.path.join(casa, f) for f in (".zshrc", ".bashrc", ".bash_aliases", ".bash_profile", ".profile")]
+    dopo = max([os.path.getmtime(f) for f in rc if os.path.exists(f)] or [0])
+    ricordo = os.path.join(sys.argv[5], "alias-" + os.path.basename(shell)) if sys.argv[5] else ""
+    if ricordo and os.path.exists(ricordo) and os.path.getmtime(ricordo) > dopo:
+        return open(ricordo, encoding="utf-8", errors="replace").read().splitlines()
+    try:
+        out = subprocess.run([shell, "-ic", "alias"], capture_output=True, text=True, timeout=3,
+                             stdin=subprocess.DEVNULL, env={**os.environ, "TERM": "dumb"}).stdout
+    except Exception:
+        return []
+    if ricordo:
+        try:
+            os.makedirs(sys.argv[5], exist_ok=True)
+            with open(ricordo, "w", encoding="utf-8") as h:
+                h.write(out)
+        except OSError:
+            pass
+    return out.splitlines()
+
+def alias_di_git(dove):
+    import subprocess
+    try:
+        out = subprocess.run(["git", "-C", dove or ".", "config", "--get-regexp", r"^alias\."],
+                             capture_output=True, text=True, timeout=3).stdout
+    except Exception:
+        return {}
+    return {k[6:]: v for k, _, v in (r.partition(" ") for r in out.splitlines()) if k.startswith("alias.")}
+
+def espansioni(c, dove):
+    alias, funz = fotografia() if sys.argv[1] else ({}, {})
+    git = None
+    fuori, viste = [], {c.strip()}
+    pezzi = [p.strip() for p in re.split(r"&&|\|\||[;|\n]", c) if p.strip()]
+    for _ in range(3):   # un alias che chiama un alias
+        nuovi = []
+        for p in pezzi:
+            p = re.sub(r"^(?:[A-Za-z_]\w*=\S*\s+)+", "", p)
+            parole = p.split()
+            if not parole:
+                continue
+            w, resto = parole[0], " ".join(parole[1:])
+            if w == "command" and len(parole) > 1:
+                w, resto = parole[1], " ".join(parole[2:])
+            if w in alias:
+                nuovi.append((alias[w] + " " + resto).strip())
+            elif w in funz and w != "git":   # git() { command git "$@"; } avvolge, non cambia
+                nuovi += [x.strip() for x in re.split(r"&&|\|\||[;|\n]", funz[w]) if x.strip()]
+            elif w == "git":
+                i = 1
+                while i < len(parole) and parole[i] in ("-C", "-c"):
+                    i += 2
+                if i < len(parole) and parole[i] not in GIT and not parole[i].startswith("-"):
+                    if git is None:
+                        git = alias_di_git(dove)
+                    v = git.get(parole[i])
+                    if v:
+                        resto = " ".join(parole[i + 1:])
+                        nuovi.append((v[1:] if v.startswith("!") else "git " + v) + (" " + resto if resto else ""))
+        pezzi = [n for n in nuovi if n not in viste]
+        fuori += pezzi
+        viste.update(pezzi)
+        if not pezzi:
+            break
+    return fuori[:20]
+
+if c:
+    try:
+        esp = espansioni(c, sys.argv[4])
+    except Exception:
+        esp = []
+    if esp:
+        d["espansioni"] = esp
+print(json.dumps(d) if d else "")
+CORPO
+    corpo=$(printf '%s' "$evento" | python3 -c "$_corpo_py" "$di_shell" "$strumento" "$repo_gesto" "$gira" "$STATO")
     [ -n "$corpo" ] || exit 0
     r=$(chiedi POST /api/lock "$corpo") || exit 0
     [[ $r == *'"lock":[]}' || $r == *'"lock": []}' ]] && exit 0
@@ -2432,16 +2609,18 @@ if r.get("mollate"):
     n=${2:-}; n=${n#[Ss]}
     [[ "$n" =~ ^[0-9]+$ ]] || { echo "$M_consegna_di_uso" >&2; exit 1; }
     r=$(chiedi GET "/api/chiusure/$n") || { echo "❌ $(perche_no)" >&2; exit 1; }
-    printf '%s' "$r" | M_CURATA="$(_f "$M_consegna_di_curata" numero "$n")" \
-      M_VUOTA="$(_f "$M_consegna_di_vuota" numero "$n")" python3 -c '
+    testo=$(printf '%s' "$r" | M_CURATA="$(_f "$M_consegna_di_curata" numero "$n")" python3 -c '
 import json, os, sys
 c = json.load(sys.stdin)
 if c.get("cura"):
-    print(os.environ["M_CURATA"] + "\n\n" + c["cura"]["testo"])
+    print(os.environ["M_CURATA"] + "\n\n" + c["cura"]["testo"].rstrip("\n"))
 elif c.get("testo"):
-    print(c["testo"])
-else:
-    print(os.environ["M_VUOTA"])'
+    print(c["testo"].rstrip("\n"))')
+    [ -n "$testo" ] || { _f "$M_consegna_di_vuota" numero "$n"; exit 0; }
+    fine=$(_f "$M_consegna_di_fine" numero "$n")
+    righe=$(printf '%s\n' "$testo" | wc -l); righe=$((righe + 2))
+    _f "$M_consegna_di_testa" righe "$righe" fine "$fine"
+    printf '%s\n%s\n' "$testo" "$fine"
     ;;
   tocco)
     percorsi=$(python3 -c 'import json,os,re,sys
@@ -3039,7 +3218,7 @@ os.replace(nuovo, f)
 REPO_NO_SCRIVI
       _f "$M_clona_no" nome "$nome"; exit 0
     fi
-    url=$(python3 - "$(git -C "$qui" remote get-url origin 2>/dev/null)" "$chiave" <<'CLONA_URL'
+    url=$(python3 - "$(git -C "$qui" remote get-url "$(_nome_remoto "$qui" || echo origin)" 2>/dev/null)" "$chiave" <<'CLONA_URL'
 import sys
 PUBBLICI = {"github.com", "gitlab.com", "codeberg.org", "bitbucket.org", "gitea.com", "git.sr.ht"}
 def parti(u):
@@ -3096,6 +3275,10 @@ for radice in radici:
             if p not in visti:
                 visti.add(p)
                 r = subprocess.run(["git", "-C", d, "remote", "get-url", "origin"], capture_output=True, text=True)
+                if r.returncode != 0:   # B965 — un clone col remoto chiamato in un altro modo
+                    nomi = subprocess.run(["git", "-C", d, "remote"], capture_output=True, text=True).stdout.split()
+                    if len(nomi) == 1:
+                        r = subprocess.run(["git", "-C", d, "remote", "get-url", nomi[0]], capture_output=True, text=True)
                 if r.returncode == 0 and r.stdout.strip():
                     cloni.append((p, r.stdout.strip()))
         sotto[:] = [x for x in sotto if not x.startswith(".") and x != "node_modules"] if livello < 2 else []

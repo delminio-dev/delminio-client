@@ -97,7 +97,9 @@ DURI
     else
       _f "$M_lock_duri_sono" perche "$(perche_no)" >&2
     fi
-    soggetto=$(grep -v '^#' "$file" | sed -n '/[^[:space:]]/{p;q;}')
+    commento=$(git config core.commentChar 2>/dev/null || true)
+    case "$commento" in ""|auto) commento='#' ;; esac
+    soggetto=$(awk -v c="$commento" 'index($0, c) != 1 && /[^[:space:]]/ {print; exit}' "$file")
     e_un_close "$soggetto" || exit 0
     pid=$(cli_pid || true); nome=""; [ -n "$pid" ] && nome=$(mia_sessione "$pid")
     corpo=$(python3 - "$file" "$nome" <<'GIUDIZIO'

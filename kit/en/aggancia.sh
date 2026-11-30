@@ -65,7 +65,7 @@ M_rito_apertura_codex=opening
 M_comando_occupato='{file} already exists and isn'"'"'t Delminio'"'"'s: I leave it alone. Without the “delminio” command, the commands are written in full, from the project folder: bash .claude/delminio.sh …'
 M_comando_fuori='delminio: there is no project connected to Delminio here. Go into the project folder, or one of its subfolders, and try again.'
 M_chi_sei='git doesn'"'"'t know who you are: git config --global user.name "Name" && git config --global user.email you@example.com'
-M_senza_origin='this repository has no “origin” remote: handoffs and merges stay on this machine, and anyone working from another one doesn'"'"'t see them'
+M_senza_origin='this repository has no remote (no “origin”, no remote for the branch, not a single one): handoffs and merges stay on this machine, and anyone working from another one doesn'"'"'t see them'
 M_non_pusha='you can'"'"'t push to {origine} (git: {errore}): handoffs and merges will stay on this machine until you fix the credentials'
 M_codice_apri='  Open this address and press Approve:'
 M_codice_oppure='  (or: Delminio → your account → Security, enter the code {codice} and press Approve)'
@@ -423,15 +423,48 @@ cd "$radice"
 
 avvisa() { printf '⚠️  %s\n' "$*" >&2; }
 senza_credenziali() { sed -E 's#([A-Za-z][A-Za-z0-9+.-]*://)[^/[:space:]]*@#\1#g'; }
+STATO="${TMPDIR:-/tmp}/delminio-$(id -u)"
+_nome_remoto() {
+  git ${1:+-C "$1"} remote get-url origin >/dev/null 2>&1 && { echo origin; return 0; }
+  local r
+  r=$(git ${1:+-C "$1"} config "branch.$(git ${1:+-C "$1"} symbolic-ref -q --short HEAD 2>/dev/null).remote" 2>/dev/null)
+  [ -n "$r" ] && [ "$r" != . ] && { echo "$r"; return 0; }
+  r=$(git ${1:+-C "$1"} remote 2>/dev/null)
+  [ -n "$r" ] && [ "$(printf '%s\n' "$r" | wc -l | tr -d ' ')" = 1 ] && { echo "$r"; return 0; }
+  return 1
+}
+_senza_alias() {
+  local u=$1 h="" pre="" resto="" cache vero="" porta="" riga su_url=""
+  if [[ $u =~ ^ssh://([^/@]+@)?([^/:]+)(:[0-9]+)?/(.*)$ ]]; then
+    pre=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; su_url=${BASH_REMATCH[3]#:}; resto=${BASH_REMATCH[4]}
+  elif [[ $u != *://* && $u =~ ^([^/@:]+@)?([^/:]+):([^/].*)$ ]]; then
+    pre=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; resto=${BASH_REMATCH[3]}
+  fi
+  case "$h" in ""|*.*|localhost) printf '%s\n' "$u"; return 0 ;; esac
+  cache="$STATO/ssh-host-$h"
+  if [ -s "$cache" ] && ! [ "$HOME/.ssh/config" -nt "$cache" ]; then
+    read -r vero porta < "$cache"
+  else
+    riga=$(ssh -G "$h" 2>/dev/null | awk '$1=="hostname"{h=$2} $1=="port"{p=$2} END{print h" "p}')
+    read -r vero porta <<<"$riga"
+    [ -n "$vero" ] && mkdir -p "$STATO" 2>/dev/null && printf '%s %s\n' "$vero" "$porta" > "$cache" 2>/dev/null
+  fi
+  if [ -z "$vero" ] || [ "$vero" = "$h" ]; then printf '%s\n' "$u"; return 0; fi
+  [ -n "$su_url" ] && porta=$su_url
+  if [ -n "$porta" ] && [ "$porta" != 22 ]; then printf 'ssh://%s%s:%s/%s\n' "$pre" "$vero" "$porta" "$resto"
+  else printf '%s%s:%s\n' "$pre" "$vero" "$resto"; fi
+}
+
 [ -n "$(git config user.name)" ] && [ -n "$(git config user.email)" ] || muori "$M_chi_sei"
 if [ -n "$progetto_nuovo" ]; then
   git commit -q --allow-empty -m "$M_progetto_primo_commit"
   _f "$M_progetto_creato" cartella "$radice"
 fi
-if ! git remote get-url origin >/dev/null 2>&1; then
+nome_remoto=$(_nome_remoto || true)
+if [ -z "$nome_remoto" ]; then
   avvisa "$M_senza_origin"
-elif ! perche=$(GIT_TERMINAL_PROMPT=0 git push --dry-run -q origin "HEAD:refs/heads/delminio-prova-del-push-$$" 2>&1); then
-  origine=$(git remote get-url origin | senza_credenziali)
+elif ! perche=$(GIT_TERMINAL_PROMPT=0 git push --dry-run -q "$nome_remoto" "HEAD:refs/heads/delminio-prova-del-push-$$" 2>&1); then
+  origine=$(git remote get-url "$nome_remoto" | senza_credenziali)
   errore_git=$(printf '%s' "$perche" | tail -1 | senza_credenziali)
   avvisa "$(_f "$M_non_pusha" origine "$origine" errore "$errore_git")"
 fi
@@ -496,10 +529,12 @@ if voci and all(re.fullmatch(r"M_\w+=.*", v, re.S) for v in voci):
 fi
 chi=$(python3 -c 'import json,sys; u=json.loads(sys.stdin.read().strip().rsplit(chr(10),1)[0]).get("utente") or {}; print((u.get("mostrato") or u.get("nome") or "?") + " (" + (u.get("ruolo_detto") or u.get("ruolo") or "?") + ")")' <<<"$risposta")
 etichetta=$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read().strip().rsplit(chr(10),1)[0]).get("etichetta") or "")' <<<"$risposta" 2>/dev/null)
-remoto_repo=$(git remote get-url origin 2>/dev/null | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#' || true)
+remoto_repo=""
+[ -n "$nome_remoto" ] && remoto_repo=$(_senza_alias "$(git remote get-url "$nome_remoto" 2>/dev/null | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#')" || true)
 conferma=false
 { [ -f .claude/delminio.sh ] || [ "${DELMINIO_STESSA_STORIA:-}" = si ]; } && conferma=true
 remoto_prima=$(sed -n 's/^REMOTO=//p' .claude/delminio.sh 2>/dev/null | head -1 | sed 's/\\\(.\)/\1/g' || true)
+[ -z "$remoto_prima" ] && [ -f .claude/delminio.sh ] && [ -n "$remoto_repo" ] && remoto_prima="locale:$(basename "$radice")"
 corpo_repo=$(python3 -c 'import json,sys; print(json.dumps({"remoto": sys.argv[1], "nome": sys.argv[2], "conferma": sys.argv[3] == "true", "prima": sys.argv[4]}))' "$remoto_repo" "$(basename "$radice")" "$conferma" "$remoto_prima")
 repo=$(curl -sS -m 10 -w '\n%{http_code}' -X POST -K <(_chiave "$token") -H "Content-Type: application/json" --data-binary "$corpo_repo" "$URL/api/repo" 2>/dev/null) || repo=""
 _no_del_motore "$repo"; repo=${repo%$'\n'*}

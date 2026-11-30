@@ -86,6 +86,7 @@ M_commit_cartella='Delminio: the memory folder'
 M_chi_sei='git doesn'"'"'t know who you are: git config --global user.name "Name" && git config --global user.email you@example.com'
 M_push_negato='you can'"'"'t push to {remoto}: a repository of yours and git credentials are needed'
 M_push_ok='memories: {remoto}, pushing works'
+M_alias_ssh='memories: {alias} is an alias in your ~/.ssh/config; Delminio, which pushes from its container, uses the real host {host}'
 M_progetto_vuoto='{cartella} is empty: clone your repository into it (read-only for Delminio) whenever you want'
 M_passo_avvio=Startup
 M_non_risponde='Delminio isn'"'"'t responding on port {porta} after 40 seconds (its log is above)'

@@ -2747,6 +2747,10 @@ def _progetto(radice):
     if radice:
         try:
             remoto = subprocess.run(['git', '-C', radice, 'config', '--get', 'remote.origin.url'], capture_output=True, text=True, timeout=5).stdout.strip()
+            if not remoto:
+                nomi = subprocess.run(['git', '-C', radice, 'remote'], capture_output=True, text=True, timeout=5).stdout.split()
+                if len(nomi) == 1:
+                    remoto = subprocess.run(['git', '-C', radice, 'remote', 'get-url', nomi[0]], capture_output=True, text=True, timeout=5).stdout.strip()
         except (OSError, subprocess.SubprocessError):
             remoto = ''
     return 'progetto:' + (re.sub('//[^/@]*@', '//', remoto) or os.path.basename(radice or ''))

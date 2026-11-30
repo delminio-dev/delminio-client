@@ -47,6 +47,9 @@ services:
       # La stessa cartella vista dall'host: la guardia del client ci ferma i
       # gesti che aggirano Delminio.
       MEMORIA_SUL_DISCO: ${DELMINIO_MEMORIA_SUL_DISCO:-}
+      # Il remoto delle memorie scritto con un alias del tuo ~/.ssh/config: qui dentro
+      # quel file non c'è, e installa.sh dice l'host vero («alias=host:porta»).
+      MEMORIA_SSH_ALIAS: ${DELMINIO_MEMORIA_SSH_ALIAS:-}
       # Le memorie le committa e le pusha Delminio alla chiusura di ogni sessione,
       # con una chiave di deploy sua (Impostazioni → «Le memorie su git»): gli
       # agenti non toccano la cartella, e lavorano da qualunque macchina.

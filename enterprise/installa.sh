@@ -92,6 +92,7 @@ M_commit_cartella='Delminio: la cartella delle memorie'
 M_chi_sei='git non sa chi sei: git config --global user.name "Nome" && git config --global user.email tu@esempio.it'
 M_push_negato='non puoi pushare su {remoto}: serve un repo tuo e le credenziali di git'
 M_push_ok='memorie: {remoto}, il push funziona'
+M_alias_ssh='memorie: {alias} è un alias del tuo ~/.ssh/config; Delminio, che pusha dal suo container, usa l'"'"'host vero {host}'
 M_progetto_vuoto='{cartella} è vuota: clonaci il tuo repo (sola lettura per Delminio) quando vuoi'
 M_passo_avvio=Avvio
 M_non_risponde='Delminio non risponde sulla porta {porta} dopo 40 secondi (sopra, il suo log)'
@@ -437,6 +438,21 @@ else
     || muori "$(_f "$M_push_negato" remoto "$(git -C "$memoria" remote get-url origin)")"
 fi
 echo "   $(_f "$M_push_ok" remoto "$(git -C "$memoria" remote get-url origin)")"
+alias_ssh=""
+url_mem=$(git -C "$memoria" remote get-url origin)
+if [[ $url_mem =~ ^ssh://([^/@]+@)?([^/:]+)(:[0-9]+)?/ ]] || { [[ $url_mem != *://* ]] && [[ $url_mem =~ ^([^/@:]+@)?([^/:.]+): ]]; }; then
+  nome_ssh=${BASH_REMATCH[2]}
+  case "$nome_ssh" in *.*|localhost) ;; *)
+    vero=$(ssh -G "$nome_ssh" 2>/dev/null | awk '$1=="hostname"{h=$2} $1=="port"{p=$2} $1=="user"{u=$2} END{print h" "p" "u}')
+    read -r host_vero porta_vera utente_vero <<<"$vero"
+    if [ -n "$host_vero" ] && [ "$host_vero" != "$nome_ssh" ]; then
+      [ -n "${BASH_REMATCH[1]}" ] && utente_vero=""
+      alias_ssh="$nome_ssh=${utente_vero:+$utente_vero@}$host_vero"; [ "$porta_vera" = 22 ] || alias_ssh="$alias_ssh:$porta_vera"
+      echo "   $(_f "$M_alias_ssh" alias "$nome_ssh" host "$host_vero:$porta_vera")"
+    fi ;;
+  esac
+fi
+scrivi_env DELMINIO_MEMORIA_SSH_ALIAS "$alias_ssh"
 scrivi_env DELMINIO_MEMORIA_SUL_DISCO "$(cd "$memoria" && pwd)"
 [ -z "$(ls -A "$progetto" 2>/dev/null)" ] && \
   echo "   $(_f "$M_progetto_vuoto" cartella "$progetto")"

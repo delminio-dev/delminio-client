@@ -12,7 +12,8 @@ print("" if x.get("accesa", True) else "licenza" if x.get("concessa") is False e
         spenta)  echo "$M_piu_agenti_insieme" >&2; exit 1 ;;
       esac
     fi
-    remoto=$(git -C "$principale" remote get-url origin 2>/dev/null || true)
+    nome_remoto=$(_nome_remoto "$principale" || true)
+    remoto=""; [ -n "$nome_remoto" ] && remoto=$(git -C "$principale" remote get-url "$nome_remoto" 2>/dev/null || true)
     case "${2:-}" in
       -h|--help|help|aiuto) _f "$M_uso_worktree" gesto "$1"; exit 0 ;;
       -*) _f "$M_uso_worktree" gesto "$1" >&2; exit 1 ;;
@@ -58,7 +59,7 @@ print("" if x.get("accesa", True) else "licenza" if x.get("concessa") is False e
         if [ -z "$remoto" ]; then
           _f "$M_principale_senza_remoto" ramo "$ramo"
         else
-          git -C "$principale" push -q origin HEAD || { echo "$M_mergiato_locale_push" >&2; exit 1; }
+          git -C "$principale" push -q "$nome_remoto" HEAD || { echo "$M_mergiato_locale_push" >&2; exit 1; }
           _f "$M_principale_remoto" ramo "$ramo"
         fi
         ;;

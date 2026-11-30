@@ -14,7 +14,7 @@ When a step fails: read the message (the scripts say why and what to do), explai
 
 ⚠️ **If you're Codex**: before step 0, read the last section, “If you're Codex”. It says what to explain to the user about the sandbox, and the test to run before connecting.
 
-⚠️ **If the user came in with an invitation**, into a space the admin has already set up: the “First steps” card is not there for them, and they copied the sentence from the Agents view (“Connect another computer”). The licence and the memory copy are not theirs: don't mention them, and in the map of step 0 only “Connect the computer” and “Start the agent” remain. Do steps 1 and 1b, then check that the clone is the space's repo: ask them the path the admin gave them (for example `team/project`) and compare it with `git remote get-url origin`. The address can differ — an IP, another name of the same server, an alias in `~/.ssh/config` —, the path cannot: Delminio recognises the repo from it. In step 3, no `DELMINIO_STESSA_STORIA`: only the admin adds a new repo, and if the script refuses it the clone is of another repo. The user approves the code themselves, in the app. Then steps 4 and 5.
+⚠️ **If the user came in with an invitation**, into a space the admin has already set up: the “First steps” card is not there for them, and they copied the sentence from the Agents view (“Connect another computer”). The licence and the memory copy are not theirs: don't mention them, and in the map of step 0 only “Connect the computer” and “Start the agent” remain. Do steps 1 and 1b, then check that the clone is the space's repo: ask them the path the admin gave them (for example `team/project`) and compare it with `git remote -v`. The address can differ — an IP, another name of the same server, an alias in `~/.ssh/config` —, the path cannot: Delminio recognises the repo from it. In step 3, no `DELMINIO_STESSA_STORIA`: only the admin adds a new repo, and if the script refuses it the clone is of another repo. The user approves the code themselves, in the app. Then steps 4 and 5.
 
 ## 0. The map, for the user
 
@@ -42,7 +42,7 @@ Check, and report one line per item:
     command -v claude codex qwen opencode
     git config user.name && git config user.email
     git -C <the project> rev-parse --show-toplevel
-    git -C <the project> remote get-url origin
+    git -C <the project> remote -v
 
 - `git`, `curl`, `python3`, and at least one CLI: **Claude Code** (`claude`), **Codex** (`codex`), **Qwen Code** (`qwen`) or **OpenCode** (`opencode`). Someone who had none installed it with the “First install” command of the first-steps box, and its CLI is usually you. That CLI lives in Delminio's folder, outside the PATH: `command -v` does not find it, and that is fine — it needs no link and no PATH, the agent commands of step 4 find it on their own. Delminio can also install Qwen Code later, from its agent in the Agents view. Linux or macOS; on Windows this CLI has to run in WSL, with the clone in the home folder and not in `/mnt/c`.
 - git and python3 are tested **by running them**, not with `command -v`: on a Mac without Apple's command line tools `/usr/bin/git` and `/usr/bin/python3` exist, but when launched they open an install window and fail. If that happens, the human presses “Install” in that window (about 1 GB) or runs `xcode-select --install`, and you retry once the installation is over.
@@ -54,13 +54,13 @@ Check, and report one line per item:
 People often arrive with things of their own: instructions written for the agent, another tool's memories, MCP servers, their own commands and hooks, notes files the agent used to reread. The connection mustn't break any of it. Before running it, look, and tell them:
 
     ls -la <the project> <the project>/.claude <the project>/.codex <the project>/.qwen
-    ls -la ~/.claude ~/.codex ~/.qwen
+    ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ~/.codex ~/.qwen
     git -C <the project> status --short --ignored
 
 Look above all for:
 - instructions for agents: `CLAUDE.md`, `AGENTS.md`, `QWEN.md`, `GEMINI.md`, the rules for Cursor, Copilot, Windsurf or Cline;
 - another tool's memories (`memory-bank/`, `.serena/`, Claude Code's notes);
-- their MCP servers, hooks, commands and agents, in `.claude/`, `.codex/`, `.qwen/` and in the same folders in their home folder;
+- their MCP servers, hooks, commands and agents, in `.claude/`, `.codex/`, `.qwen/` and in the same folders in their home folder (for Claude Code `$CLAUDE_CONFIG_DIR`, if they moved it: their settings and their `.claude.json` live there);
 - **notes or context files with any name at all** — a `NOTES.md`, a `CONTEXT.md`, a folder of notes for the agent. The connection doesn't know them; only you can recognise them, by reading how they start.
 
 Then tell them in a few lines, with the real names:
@@ -94,7 +94,7 @@ To the question about the SSH key they answer yes: `gh` creates it and puts it i
 - **it's only on their computer**: copy the folder to `~/projects/<name>` (Windows files are under `/mnt/c/Users/…`); inside, `git init`, `git add -A`, `git commit -m "The project as it was"`, then `gh repo create <name> --private --source . --push`;
 - **it doesn't exist yet**: `mkdir -p ~/projects/<name>`, inside `git init`, a `README.md` with one line, the first commit, then `gh repo create <name> --private --source . --push`.
 
-From here “the project” is that folder: `git -C <the project> remote get-url origin` must give the repository's address.
+From here “the project” is that folder: `git -C <the project> remote -v` must give the repository's address.
 
 ## 2. The memory repository
 

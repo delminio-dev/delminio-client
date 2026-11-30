@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.0.15 — 30 November 2026
+
+- **Fixed**: a [decision](https://delminio.com/en/guide/protected-decisions) on a command now recognises the command behind a git alias too (`git pf` for a force push) and, with Claude Code, behind an alias or a function of your shell. Before, the agent received the decision only with the command written out in full.
+- **Fixed**: if a hook manager such as husky, lefthook or pre-commit moves or rewrites the project's git hooks, Delminio's stopped running without any error: handoffs didn't arrive and sign-offs weren't created. Now the agent says so at start, with the line to add to your hook.
+- **Fixed**: a repository whose remote isn't called “origin” (for example “upstream”) was a local-only repository to Delminio. Now the branch's remote counts, or the only one there is, for the push after a merge too.
+- **Fixed**: a remote written with an alias from your `~/.ssh/config` (if you have two accounts on the same git host) is now recognised by its real host, as the space's repository. And if the memory repository uses an alias, the installation says so and Delminio reaches it anyway: before, the copy to git failed.
+- **Fixed**: with a git comment character other than “#” (`core.commentChar`) the commit message is read correctly even when its title starts with “#”.
+- **Improved**: a handoff read with `delminio handoff-of` says at the top how many lines it has and ends with a mark: if the agent reads only half, it notices. And connecting looks at Claude Code's settings even when you moved them with `CLAUDE_CONFIG_DIR`.
+
 ### 2.0.14 — 30 November 2026
 
 - **Fixed**: in a repository marked public, the pull request description written by `delminio signoffs description` carried the person's words in full, which the pull request makes readable to anyone. Now the request's number takes their place, and the words stay in Delminio. The report says where they are too.

@@ -37,7 +37,7 @@ vista Agenti («Collega un altro computer»). La licenza e la copia delle memori
 lo riguardano: non nominarle, e nella mappa del punto 0 restano solo «Collega il
 computer» e «Avvia l'agente». Fai i punti 1 e 1b, poi controlla che il clone sia
 il repo dello spazio: chiedigli il percorso che gli ha dato l'amministratore (per
-esempio `squadra/progetto`) e confrontalo con `git remote get-url origin`.
+esempio `squadra/progetto`) e confrontalo con `git remote -v`.
 L'indirizzo può essere diverso — un IP, un altro nome dello stesso server, un
 alias in `~/.ssh/config` —, il percorso no: Delminio riconosce il repo da lì. Al
 punto 3 niente `DELMINIO_STESSA_STORIA`: un repo nuovo lo aggiunge solo
@@ -84,7 +84,7 @@ Controlla e riporta in una riga per voce:
     command -v claude codex qwen opencode
     git config user.name && git config user.email
     git -C <il progetto> rev-parse --show-toplevel
-    git -C <il progetto> remote get-url origin
+    git -C <il progetto> remote -v
 
 - `git`, `curl`, `python3`, e almeno una CLI: **Claude Code** (`claude`), **Codex**
   (`codex`), **Qwen Code** (`qwen`) o **OpenCode** (`opencode`). Chi non ne aveva
@@ -111,7 +111,7 @@ che l'agente si rileggeva. Il collegamento non deve rompere niente di questo.
 Prima di lanciarlo, guarda e diglielo:
 
     ls -la <il progetto> <il progetto>/.claude <il progetto>/.codex <il progetto>/.qwen
-    ls -la ~/.claude ~/.codex ~/.qwen
+    ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ~/.codex ~/.qwen
     git -C <il progetto> status --short --ignored
 
 Cerca soprattutto:
@@ -119,7 +119,9 @@ Cerca soprattutto:
   le regole di Cursor, Copilot, Windsurf o Cline;
 - le memorie di un altro strumento (`memory-bank/`, `.serena/`, le note di Claude Code);
 - i server MCP, i ganci, i comandi e gli agenti suoi, in `.claude/`, `.codex/`, `.qwen/`
-  e nelle stesse cartelle della sua cartella personale;
+  e nelle stesse cartelle della sua cartella personale (per Claude Code
+  `$CLAUDE_CONFIG_DIR`, se l'ha spostata: lì stanno le sue impostazioni e
+  il suo `.claude.json`);
 - **i file di note o di contesto con un nome qualsiasi** — un `NOTE.md`, un
   `CONTESTO.md`, una cartella di appunti per l'agente —: il collegamento non li
   conosce, li riconosci solo tu leggendone l'inizio.
@@ -183,8 +185,8 @@ cartella sua, per esempio `~/progetti` — su Windows dentro Ubuntu, mai in `/mn
   `README.md` con una riga, il primo commit, poi `gh repo create <nome> --private
   --source . --push`.
 
-Da qui «il progetto» è quella cartella: `git -C <il progetto> remote get-url
-origin` deve dare l'indirizzo del repo.
+Da qui «il progetto» è quella cartella: `git -C <il progetto> remote -v` deve
+dare l'indirizzo del repo.
 
 ## 2. Il repo delle memorie
 
