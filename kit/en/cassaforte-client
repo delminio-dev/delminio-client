@@ -9,8 +9,10 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -522,6 +524,69 @@ def valori(nomi: list[str], perche: str, comando: str) -> dict:
         raise Rifiuto(F('non_concessa'), esito)
     print(F('concessa', chi=esito[1].get('deciso_da') or '?'), file=sys.stderr)
     return esito[2]
+VELO = b'***'
+VELO_MIN = 6
+_RUN_BASE64 = re.compile(b'[A-Za-z0-9+/_-]{8,}={0,2}')
+
+def forme(valori) -> tuple:
+    grezzi = sorted({v.encode() for v in valori if len(v) >= VELO_MIN}, key=len, reverse=True)
+    tutte = set()
+    for v in valori:
+        if len(v) >= VELO_MIN:
+            tutte.update({v.encode(), urllib.parse.quote(v, safe='').encode(), urllib.parse.quote_plus(v).encode()})
+    return (grezzi, sorted(tutte, key=len, reverse=True))
+
+def velato(riga: bytes, grezzi: list, scritte: list) -> bytes:
+    for forma in scritte:
+        riga = riga.replace(forma, VELO)
+
+    def in_base64(m):
+        t = m.group(0).rstrip(b'=')
+        try:
+            chiaro = base64.b64decode(t.replace(b'-', b'+').replace(b'_', b'/') + b'=' * (-len(t) % 4))
+        except ValueError:
+            return m.group(0)
+        return VELO if any((g in chiaro for g in grezzi)) else m.group(0)
+    return _RUN_BASE64.sub(in_base64, riga) if grezzi else riga
+
+def esegui(comando: list, dati: dict) -> int:
+    ambiente = dict(os.environ, **dati)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if os.environ.get('DELMINIO_CASSAFORTE_VELO') == '0':
+        os.execvpe(comando[0], comando, ambiente)
+    grezzi, scritte = forme(list(dati.values()))
+    try:
+        p = subprocess.Popen(comando, env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError as e:
+        print(f'{comando[0]}: {e.strerror}', file=sys.stderr)
+        return 127 if isinstance(e, FileNotFoundError) else 126
+
+    def copia(da, a):
+        for riga in iter(da.readline, b''):
+            try:
+                a.write(velato(riga, grezzi, scritte))
+                a.flush()
+            except Exception:
+                pass
+    fili = [threading.Thread(target=copia, args=(p.stdout, sys.stdout.buffer), daemon=True), threading.Thread(target=copia, args=(p.stderr, sys.stderr.buffer), daemon=True)]
+    for f in fili:
+        f.start()
+
+    def inoltra(sig, _frame):
+        try:
+            p.send_signal(sig)
+        except ProcessLookupError:
+            pass
+    signal.signal(signal.SIGTERM, inoltra)
+    signal.signal(signal.SIGHUP, inoltra)
+    signal.signal(signal.SIGINT, lambda *_: None)
+    codice = p.wait()
+    fine = time.monotonic() + VELO_ATTESA_S
+    for f in fili:
+        f.join(max(0.0, fine - time.monotonic()))
+    return codice if codice >= 0 else 128 - codice
+VELO_ATTESA_S = 2
 
 def chiedi(argomenti: list[str]) -> int:
     if '--' not in argomenti or argomenti.index('--') < 2:
@@ -539,8 +604,7 @@ def chiedi(argomenti: list[str]) -> int:
             return esito
         print(F('concessa', chi=esito[1].get('deciso_da') or '?'), file=sys.stderr)
         dati = esito[2]
-    sys.stderr.flush()
-    os.execvpe(comando[0], comando, dict(os.environ, **dati))
+    return esegui(comando, dati)
 
 def apri_finestra(argomenti: list[str]) -> int:
     if len(argomenti) < 2:

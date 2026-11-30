@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.0.16 — 30 November 2026
+
+- **Improved**: if a command that receives a secret from the vault prints it by mistake (a verbose log, an error that repeats it), the value reaches the agent covered by `***`: as it is, in URL form or in base64. It is a net against slips, not a guarantee: still ask the agent for commands that don't show it.
+
 ### 2.0.15 — 30 November 2026
 
 - **Fixed**: a [decision](https://delminio.com/en/guide/protected-decisions) on a command now recognises the command behind a git alias too (`git pf` for a force push) and, with Claude Code, behind an alias or a function of your shell. Before, the agent received the decision only with the command written out in full.
