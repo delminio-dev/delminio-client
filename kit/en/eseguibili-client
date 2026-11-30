@@ -121,7 +121,7 @@ FRASI = {
     "codex_ruolo_solo": "an agent role with only its own half isn't available on Codex yet: the role's memory goes through --mcp-config, which Codex doesn't have",
     "wrapper_descrizione_serie": "a Delminio command",
     "wrapper_commento": "Written by Delminio's \u201ceseguibili\u201d client from its register (Agents view):\nuntouched, it's rewritten at every sync; if you change it, it stays yours, and Delminio doesn't touch it any more.",
-    "commento_login_codex": "The login belongs to the person: that of their Codex, with a link (never a copy).",
+    "commento_login_codex": "The login belongs to the person: that of their Codex (their CODEX_HOME, or ~/.codex), with a link (never a copy).",
     "wrapper_senza_repo": "\u26a0\ufe0f  {nome}: there's no repository connected to Delminio here. Go into the project's clone.",
     "fornitore_ignoto": "this Delminio doesn't know the Qwen Code provider \u201c{fornitore}\u201d",
     "wrapper_senza_chiave": "\u26a0\ufe0f  {nome}: the {fornitore} key is missing. Put it in your environment, as {variabile}=\u2026 (in the shell profile), and start it again.",
@@ -1662,13 +1662,13 @@ def wrapper_codex(riga, cli, modo, url, token_file):
     delle_scelte, env_scelte = lancio_delle_scelte(riga)
     della_riga += delle_scelte + list(riga.get('argomenti') or [])
     casa = hashlib.sha256(spazio_di(url, _token_di(token_file)).encode()).hexdigest()[:12]
-    righe = [*_testa_del_wrapper(riga), f'export CODEX_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/delminio/codex/{casa}"', 'export DELMINIO_CLI_NOME=codex', f"export DELMINIO_PERMESSI={_q((riga.get('scelte') or {}).get('permessi') or '')}", f'export DELMINIO_CLI={_q(cli)}']
+    righe = [*_testa_del_wrapper(riga), 'case "${CODEX_HOME:-}" in ""|*/delminio/codex/*) p="$HOME/.codex" ;; *) p="$CODEX_HOME" ;; esac', 'export DELMINIO_CODEX_PERSONA="${DELMINIO_CODEX_PERSONA:-$p}"', f'export CODEX_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/delminio/codex/{casa}"', 'export DELMINIO_CLI_NOME=codex', f"export DELMINIO_PERMESSI={_q((riga.get('scelte') or {}).get('permessi') or '')}", f'export DELMINIO_CLI={_q(cli)}']
     if riga.get('ordine'):
         righe.append(f"export DELMINIO_MODELLO={_q(riga['ordine'])}")
     for k, v in sorted({**env_scelte, **ambiente_della_riga(riga)}.items()):
         if re.fullmatch('[A-Z_][A-Z0-9_]*', k):
             righe.append(f'export {k}={_q(v)}')
-    righe += ['mkdir -p "$CODEX_HOME" && chmod 700 "$CODEX_HOME"', *_commento(F('commento_login_codex')), '[ -e "$CODEX_HOME/auth.json" ] || [ ! -f "$HOME/.codex/auth.json" ] || ln -s "$HOME/.codex/auth.json" "$CODEX_HOME/auth.json"']
+    righe += ['mkdir -p "$CODEX_HOME" && chmod 700 "$CODEX_HOME"', *_commento(F('commento_login_codex')), '[ -e "$CODEX_HOME/auth.json" ] || [ ! -f "$DELMINIO_CODEX_PERSONA/auth.json" ] || ln -s "$DELMINIO_CODEX_PERSONA/auth.json" "$CODEX_HOME/auth.json"', '[ -e "$CODEX_HOME/AGENTS.md" ] || [ ! -f "$DELMINIO_CODEX_PERSONA/AGENTS.md" ] || ln -s "$DELMINIO_CODEX_PERSONA/AGENTS.md" "$CODEX_HOME/AGENTS.md"']
 
     def strato(client):
         return [*_commento(F('commento_mie_codex')), f'DELMINIO_MIE=$(python3 {client} mie-codex "$CODEX_HOME"' + (f' --della-riga {_q(chiavi)}' if (chiavi := chiavi_della_riga('codex', della_riga)) else '') + ') || DELMINIO_MIE=""', 'export DELMINIO_MIE', *righe_dello_strato('codex', di_serie, della_riga, 'DELMINIO_MIE')]

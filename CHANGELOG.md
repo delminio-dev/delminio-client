@@ -5,6 +5,16 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.1.2 — 30 November 2026
+
+- **Fixed**: a Codex agent's notice about the personal settings that don't apply there arrived cut short, without saying where MCP servers go.
+
+### 2.1.1 — 30 November 2026
+
+- **Improved**: the app now has a name per product: “Delminio Cloud” on Android, “Delminio Enterprise” for the web version, which also gets an icon with inverted colours.
+- **Fixed**: if you moved your Codex folder with `CODEX_HOME`, opening a Delminio Codex agent asked you to sign in again, because your sign-in was only looked for in `~/.codex`. Now the one in your folder counts, and your `AGENTS.md` also applies to Delminio's Codex agents, like Claude's personal rules; what in your `config.toml` doesn't apply there, the agent tells you the first time it opens.
+- **Fixed**: in a project with husky, a session showed as started on husky's hook folder instead of on its computer, in the list of who is working and in the notices to other sessions.
+
 ### 2.1.0 — 30 November 2026
 
 - **New**: the [vault](https://delminio.com/en/guide/vault) is in every space, in Delminio Cloud and in Delminio Enterprise, with no separate licence. It stays off until the admin turns it on. In Delminio Cloud it is turned on, created and granted only from the Delminio app for Android: from the browser the Vault tells you where to download it.

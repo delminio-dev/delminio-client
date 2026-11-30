@@ -185,6 +185,7 @@ M_app_codex_uso='uso: delminio app-codex [via|no|stato]'
 M_qwen_senza_plugin='L'"'"'estensione di Delminio non si è collegata nella cartella di Qwen Code: la memoria arriva col lancio, ma gli hook (apertura, messaggi, controlli) no. Ricollega il progetto con DELMINIO_SENZA_PLUGIN=1 per rimetterli nel progetto.'
 M_script_da_accettare='⏸ {n} script del progetto in .delminio/ non girano su questo computer finché il tuo utente non li accetta: vengono da commit di {chi}. Digli di lanciare, da un suo terminale: delminio accetta'
 M_ganci_git_persi='⚠️ I ganci git di Delminio qui non girano ({ganci}): git li prende da {dir} (husky, lefthook o pre-commit). Consegne e firme non arrivano a Delminio, senza errori. Proponi alla persona di aggiungere in {dove}: {riga}'
+M_codex_config_persona='ℹ️ Questo agente Codex usa una cartella di Delminio, non {dir}: login e AGENTS.md della persona valgono anche qui, {cosa} no. Diglielo una volta: le impostazioni vanno in ~/.config/delminio/mie-codex.toml, i server MCP del computer nella squadra dalla vista Skill.'
 M_ganci_git_husky='.husky/<gancio>'
 M_accetta_script_elenco='
 Gli script del progetto che girano su questo computer all'"'"'apertura o alla chiusura, arrivati da commit di altri e non ancora accettati:
@@ -1287,8 +1288,8 @@ if albero and os.path.isfile(os.path.join(albero, ".claude", "delminio.sh")):
              if cartella and not _nostro(os.path.join(cartella, g)) and not _nostro(os.path.join(cartella, g + ".legacy"))]
     if persi:
         riga = 'bash .claude/delminio.sh <gancio> "$@"'   # git lancia i ganci dalla radice del repo
-        dove = F("ganci_git_husky") if percorso.rstrip("/").endswith(".husky/_") else os.path.join(percorso or cartella, "<gancio>")
-        avvisi.insert(0, F("ganci_git_persi", ganci=", ".join(persi), dir=percorso or cartella, dove=dove, riga=riga))
+        file_gancio = F("ganci_git_husky") if percorso.rstrip("/").endswith(".husky/_") else os.path.join(percorso or cartella, "<gancio>")
+        avvisi.insert(0, F("ganci_git_persi", ganci=", ".join(persi), dir=percorso or cartella, dove=file_gancio, riga=riga))
 import glob
 mcp_fermi = 0
 for x in glob.glob(os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"),
@@ -1319,6 +1320,28 @@ except (OSError, ValueError, TypeError, AttributeError):
     righe_ferme = 0
 if righe_ferme:
     avvisi.insert(0, F("eseguibili_da_accettare", n=righe_ferme))
+def _config_codex_detta():
+    persona, casa = os.environ.get("DELMINIO_CODEX_PERSONA", ""), os.environ.get("CODEX_HOME", "")
+    segno = os.path.join(casa, ".delminio-config-detta")
+    if os.environ.get("DELMINIO_CLI_NOME") != "codex" or not persona or not casa or persona == casa \
+            or os.path.exists(segno):
+        return
+    import re
+    try:
+        with open(os.path.join(persona, "config.toml"), encoding="utf-8", errors="replace") as h:
+            toml = h.read()
+    except OSError:
+        toml = ""
+    sue = sorted(set(re.findall(r"(?m)^\s*\[(mcp_servers|profiles)\.", toml))
+                 | ({"notify"} if re.search(r"(?m)^\s*notify\s*=", toml) else set())
+                 | ({"hooks.json"} if os.path.isfile(os.path.join(persona, "hooks.json")) else set()))
+    if sue:
+        avvisi.append(F("codex_config_persona", dir=persona, cosa=", ".join(sue)))
+        open(segno, "w").close()
+try:   # un avviso in più non vale un'apertura rotta
+    _config_codex_detta()
+except Exception:
+    pass
 propri = 0
 for d in ("apertura", "opening", "dove-siamo", "status"):
     c = os.path.join(albero, ".delminio", d) if albero else ""
