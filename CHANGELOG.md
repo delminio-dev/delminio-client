@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.1.0 — 30 November 2026
+
+- **New**: the [vault](https://delminio.com/en/guide/vault) is in every space, in Delminio Cloud and in Delminio Enterprise, with no separate licence. It stays off until the admin turns it on. In Delminio Cloud it is turned on, created and granted only from the Delminio app for Android: from the browser the Vault tells you where to download it.
+- **Improved**: when the vault's terms change, the Vault shows them again at the top, and until the admin accepts them agents receive no credentials. Secrets and devices stay as they are.
+
 ### 2.0.16 — 30 November 2026
 
 - **Improved**: if a command that receives a secret from the vault prints it by mistake (a verbose log, an error that repeats it), the value reaches the agent covered by `***`: as it is, in URL form or in base64. It is a net against slips, not a guarantee: still ask the agent for commands that don't show it.
