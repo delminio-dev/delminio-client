@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.1.4 — 1 December 2026
+
+- **New**: every space has the memories' review by default, every seven days: the agent rereads only the memories, with a rule of its own on where to start, how to rewrite them and how to check nothing was lost. The admin changes its threshold or removes it in [Settings](https://delminio.com/en/guide/settings), like the other reviews.
+- **Improved**: `delminio review` checks the files the memories cite against the repository on the computer where you run it, in Delminio Cloud too: a renamed or missing file shows up, and the memory gets fixed. Only the file names leave, for that check, and they are not kept.
+
 ### 2.1.3 — 1 December 2026
 
 - **Improved**: memories take the right shape even when the agent hasn't opened the rule. If a memory read in pieces goes over the threshold without a map at the top, or opens a section of work to do, Delminio tells the agent while it saves it, and the memories to tidy up show it.

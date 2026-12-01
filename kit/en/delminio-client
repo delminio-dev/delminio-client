@@ -234,6 +234,10 @@ M_accetta_file_assente='
   its check uses {file}, which isn'"'"'t in this repository: here it would always fail, so I'"'"'m not asking you to accept it. If the decision belongs to another repository, the administrator limits it from Decisions → “Change what it applies to” → “Applies only in these repositories”.
 '
 M_sessione_non_viva='❌ {nome} isn'"'"'t an open session: nothing written. Your name is in the opening.'
+M_memorie_citati_pulita='✅ memories: every file they cite is in the repo (memories checked: {n})'
+M_memorie_citati_finding='❌ “{memoria}”: {cosa} is not in the repo'
+M_memorie_citati_come='   Reread the memory against the code and fix the name (“Memory review” § Reviewing a memory). If the file lives in another repository of the space, the memory names it next to the path, and the check stays quiet.'
+M_memorie_citati_cieca='⚠️ memories were not checked against the repo: Delminio does not answer ({perche}). It does not mean they are fine.'
 M_skill_nomi_pulita='✅ team skills: every path they name is in the repo (pieces checked: {n})'
 M_skill_nomi_finding='❌ {pezzo} ({file}): “{nome}” is not in the repo'
 M_skill_nomi_voluti='   A skill naming a file that no longer exists needs fixing (Skills view). If the name is meant — a file that will come later, or in another repo —, write it in .delminio/skill-nomi-voluti.txt, one per line.'
@@ -567,6 +571,36 @@ sys.exit(1)'
 cartella_backup() {
   cat "$(git rev-parse --git-common-dir 2>/dev/null)/delminio-backup" 2>/dev/null || true
 }
+PY_CITATI_CORPO='
+import json, os, subprocess, sys
+radice = sys.argv[1]
+def git(*a):
+    return subprocess.run(["git", "-C", radice, *a], capture_output=True, text=True).stdout
+file = [f for f in git("ls-files", "-co", "--exclude-standard", "-z").split("\0")
+        if f and os.path.lexists(os.path.join(radice, f))]
+ignorati = [f for f in git("ls-files", "-oi", "--exclude-standard", "--directory", "-z").split("\0") if f]
+per = {}
+for f in ignorati:
+    if not f.endswith("/"):
+        per.setdefault(os.path.dirname(f), []).append(f)
+molti = {d for d, v in per.items() if d and len(v) >= 20}
+ignorati = [f for f in ignorati if f.endswith("/") or os.path.dirname(f) not in molti] + [d + "/" for d in sorted(molti)]
+print(json.dumps({"file": file, "ignorati": ignorati, "remoto": git("remote", "get-url", "origin").strip()}))
+'
+PY_CITATI_RIGHE='
+import json, subprocess, sys
+r = json.load(sys.stdin)
+righe = [(m["name"], c) for m in r.get("memorie") or [] for c in (m.get("percorsi") or []) + (m.get("file") or [])]
+nudi = sorted({c.strip("`") for _, c in righe})
+p = subprocess.run(["git", "-C", sys.argv[1], "check-ignore", "--no-index", "--stdin", "-z"],
+                   input="\0".join(nudi) + "\0", capture_output=True, text=True) if nudi else None
+fuori = set(p.stdout.split("\0")) if p is not None and p.returncode in (0, 1) else set()
+righe = [(n, c) for n, c in righe if c.strip("`") not in fuori]
+for nome, cosa in righe:
+    print("F\t" + nome.replace("\t", " ") + "\t" + cosa)
+if not righe:
+    print("OK\t" + str(r.get("guardate", 0)))
+'
 PY_SKILL_NOMI='
 import json, os, re, subprocess, sys
 radice = sys.argv[1]
@@ -2473,6 +2507,19 @@ if r.get("ferma"):
       esac
     else
       _f "$M_skill_nomi_cieca" perche "$(perche_no)"
+    fi
+    if corpo=$(python3 -c "$PY_CITATI_CORPO" "$radice") \
+        && r=$(CHIEDI_TEMPO=60 chiedi POST /api/memories/citati "$corpo"); then
+      citati=$(printf '%s' "$r" | python3 -c "$PY_CITATI_RIGHE" "$radice")
+      while IFS=$'\t' read -r k a b; do
+        [ "$k" = F ] && _f "$M_memorie_citati_finding" memoria "$a" cosa "$b"
+      done <<<"$citati"
+      case "$citati" in
+        OK*) _f "$M_memorie_citati_pulita" n "${citati#OK$'\t'}" ;;
+        *) echo "$M_memorie_citati_come" ;;
+      esac
+    else
+      _f "$M_memorie_citati_cieca" perche "$(perche_no)"
     fi
     if [ ! -d "$cartella" ] || [ -z "$(ls -A "$cartella" 2>/dev/null)" ]; then
       echo "$M_nessuna_track_misurata"
