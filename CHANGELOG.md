@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.1.5 — 1 December 2026
+
+- **New**: the agent writes the other reviews itself, with the admin's approval: decided together at first start or when you go over the defaults, there is no need to fill them in by hand in [Settings](https://delminio.com/en/guide/settings) any more. They stay there to see and change.
+- **Improved**: the first start no longer asks “who do we work for”: on a project for your own company it said nothing. The agent offers the project's why when it comes up while working, and it is always optional.
+- **Fixed**: the Decisions view no longer redraws itself every few seconds: the exceptions tab, which arrives with its own call, made it flicker and hard to use. The same in the signatures view, where there is one.
+- **Fixed**: on the Dashboard and in the Files view the sessions at work are in the order they started, newest on top: with two agents at once they swapped places at every refresh.
+- **Improved**: the memories to tidy up now include those citing a name in the code that changed after they were last reread, with the name next to it, and those worth rewriting because they are more story than directions.
+- **Fixed**: on a phone, Backlog items show their number next to the title again, without overlapping it, and the priority at the right size. On the Dashboard a label next to an item's title moves below instead of squeezing it, and the title of something that opens stays to the right of the circle when it wraps.
+
 ### 2.1.4 — 1 December 2026
 
 - **New**: every space has the memories' review by default, every seven days: the agent rereads only the memories, with a rule of its own on where to start, how to rewrite them and how to check nothing was lost. The admin changes its threshold or removes it in [Settings](https://delminio.com/en/guide/settings), like the other reviews.
