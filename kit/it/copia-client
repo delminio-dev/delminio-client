@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
-"""La copia di sicurezza di ciò che c'era prima del collegamento (F777)."""
+"""La copia di sicurezza di ciò che c'era prima del collegamento."""
 import hashlib, json, os, re, shutil, sys, time
 exec(__import__('os').environ['DELMINIO_F_PY'])
 modo, radice, memoria, comune, url, gitdir = sys.argv[1:7]

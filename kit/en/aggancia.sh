@@ -168,7 +168,7 @@ M_senza_client_plugin='Delminio doesn'"'"'t provide the package client for the C
 M_senza_client_squadra='Delminio does not serve the team client ({indirizzo})'
 M_kit_non_firmato='{file} from {url} doesn'"'"'t carry Delminio'"'"'s release signature, or isn'"'"'t the signed file: not installing it. If this Delminio is a development build and you know it, run again with DELMINIO_KIT_SENZA_FIRMA=1.'
 : '⟦fine frasi⟧'
-export ${!M_@}   # anche ai python (F, fra gli aiutanti qui sotto)
+export ${!M_@}
 
 
 PORTABILI=$(cat <<'PORTABILI'
@@ -393,7 +393,7 @@ cli_presente() {
 }
 senza_cli=""
 cli_presente claude || cli_presente codex || cli_presente qwen || cli_presente opencode || senza_cli=1
-chiedi_una_riga() {  # chiedi_una_riga <domanda> → la risposta, richiesta finché è vuota (tre volte)
+chiedi_una_riga() {
   local r="" giri=0
   while [ -z "$r" ] && [ $giri -lt 3 ]; do read -rp "$1" r </dev/tty; giri=$((giri + 1)); done
   printf '%s' "$r"
@@ -614,7 +614,7 @@ if [ "$emb" != di_delminio ]; then
   fi
 fi
 
-scarica_client() {  # nome, destinazione, errore già composto nella lingua dello spazio
+scarica_client() {
   local nuovo indirizzo="$URL/static/kit/$1"
   case $1 in *.*) ;; *) indirizzo+=-client ;; esac
   nuovo=$(mktemp "$2.XXXXXX") || muori "$3"
@@ -656,7 +656,7 @@ rm -rf "$cartella_copia"
 
 
 mkdir -p .claude
-rm -f .claude/mneme.sh   # il client di prima della rinomina (0cfdde7): i suoi hook li toglie il passo 2
+rm -f .claude/mneme.sh
 cartella_token="${XDG_CONFIG_HOME:-$HOME/.config}/delminio"
 mkdir -p "$cartella_token" && chmod 700 "$cartella_token"
 file_token="$cartella_token/$(printf '%s' "$radice" | _sha16).token"
@@ -664,7 +664,7 @@ file_token="$cartella_token/$(printf '%s' "$radice" | _sha16).token"
 
 scarica_client plugin .claude/plugin.py "$(_f "$M_senza_client_plugin" indirizzo "$URL/static/kit/plugin-client")"
 scarica_client squadra .claude/squadra.py "$(_f "$M_senza_client_squadra" indirizzo "$URL/static/kit/squadra-client")"
-mcp_locali() {  # mcp_locali togli|da-parte
+mcp_locali() {
   python3 - "$1" "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" "$radice" "$URL" \
     "$(_assoluto "$(git rev-parse --git-common-dir)")/delminio-backup" <<'MCP_LOCALI' || true
 import glob, json, os, subprocess, sys
@@ -966,7 +966,7 @@ else:
 if s or p.exists():
     p.write_text(json.dumps(s, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 CODEX
-rmdir .codex 2>/dev/null || true   # vuota: non era dell'umano, e il plugin non la usa
+rmdir .codex 2>/dev/null || true
 fi
 
 qwen_senza_plugin=${DELMINIO_SENZA_PLUGIN:-}
@@ -1058,7 +1058,7 @@ COMANDO
     cat <<'COMANDO'
   exit 1
 fi
-# Tutto al client, anche il Backlog: i nomi dei comandi in ogni lingua li sa lui (F666).
+# Tutto al client, anche il Backlog: i nomi dei comandi in ogni lingua li sa lui.
 exec bash "$r/.claude/delminio.sh" "$@"
 COMANDO
   } > "$comando_delminio.nuovo" && chmod 755 "$comando_delminio.nuovo" && mv -f "$comando_delminio.nuovo" "$comando_delminio"

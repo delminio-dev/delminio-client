@@ -19,14 +19,14 @@ services:
     # ⚠️ Senza, gira come root: un volume nato così resta di root, e passarlo a un
     # altro utente dopo ferma Delminio (il database non è più suo).
     user: "${DELMINIO_UID:-0}:${DELMINIO_GID:-0}"
-    # Nessun potere oltre il suo utente (F553): Delminio non ha bisogno di
+    # Nessun potere oltre il suo utente: Delminio non ha bisogno di
     # nessuna capability (porta alta, /etc/passwd scrivibile nell'immagine), e
     # niente dentro può guadagnarne con un setuid.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports:
       - "${DELMINIO_ASCOLTA:-0.0.0.0}:${DELMINIO_PORTA:-8002}:8002"
-      # L'HTTPS col certificato locale, per l'app sul telefono (F573): risponde
+      # L'HTTPS col certificato locale, per l'app sul telefono: risponde
       # quando l'amministratore la accende dalle Impostazioni. Una porta poco
       # comune, accanto alla sua: installa.sh ne sceglie una libera se è occupata.
       - "${DELMINIO_ASCOLTA:-0.0.0.0}:${DELMINIO_HTTPS_PORTA:-8402}:8443"
@@ -41,7 +41,7 @@ services:
       DATA_DIR: /data
       DB_PATH: /data/delminio.db
       MEMORY_DIR: /data/memory
-      # Gli spazi in più (F660): ognuno con le sue memorie, il suo Backlog e i suoi
+      # Gli spazi in più: ognuno con le sue memorie, il suo Backlog e i suoi
       # account, nello stesso volume; il primo è questo, il «principale».
       DELMINIO_SPAZI_DIR: /data/spazi
       # La stessa cartella vista dall'host: la guardia del client ci ferma i

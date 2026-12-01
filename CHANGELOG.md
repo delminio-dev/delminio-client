@@ -5,6 +5,17 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.1.3 — 1 December 2026
+
+- **Improved**: memories take the right shape even when the agent hasn't opened the rule. If a memory read in pieces goes over the threshold without a map at the top, or opens a section of work to do, Delminio tells the agent while it saves it, and the memories to tidy up show it.
+- **Improved**: “Memory review” now carries in full how a memory is reviewed: when to rewrite it and when to split it, the measure that tells whether it was really rewritten, the cross-check. “How to write a memory” points to “The shape of a memory” before creating one.
+- **Improved**: the Delminio faults an agent reads in the space's health now say when the last one happened, on which version and with which reference, so you can see whether they concern the current version.
+- **Improved**: a commit reference written in a memory's text is flagged as history: the commit lives in git.
+- **Improved**: the first-startup question “Why the project exists” asks who you work for and where a mistake of yours would cost them the most, and tells the user what the agent needs it for.
+- **Improved**: the Delminio app for Android goes from the icon to the first page without half a second of black screen.
+- **Fixed**: the Delminio Cloud sign-in pages send the password only in the body of the request. Submitting the form before the page finished loading could put the password in the address.
+- **Fixed**: in the Dashboard, the size of a memory with a raised limit showed “KB(exception)” without the space.
+
 ### 2.1.2 — 30 November 2026
 
 - **Fixed**: a Codex agent's notice about the personal settings that don't apply there arrived cut short, without saying where MCP servers go.

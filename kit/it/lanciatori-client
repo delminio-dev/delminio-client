@@ -14,7 +14,7 @@ except (OSError, subprocess.TimeoutExpired):
     print('non_verificata')
 CODEX_SONDA
 }
-porta_del_lancio() {  # porta_del_lancio <rotta> <frase per chi resta senza agente>
+porta_del_lancio() {
   local v p
   f="$STATO/sistema-$$.txt"
   codice=$( (umask 077; curl -sS -m 30 -G -o "$f" -w '%{http_code}' -K <(_chiave "$TOKEN") \

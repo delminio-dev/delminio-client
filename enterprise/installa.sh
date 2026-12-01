@@ -118,7 +118,7 @@ _l=${DELMINIO_LINGUA:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}; _l=${_l%%[.@]*}; _l
 for _c in "$_l" "${_l%%-*}"; do
   if [ -n "$_c" ] && [ -f "frasi.$_c.sh" ]; then . "./frasi.$_c.sh"; LINGUA=$_c; break; fi
 done
-_f() {  # _f "$M_<chiave>" [segnaposto valore]... → la frase coi {segnaposto} riempiti
+_f() {
   local t=$1 k v fuori
   shift
   while [ $# -ge 2 ]; do
@@ -174,7 +174,7 @@ if [ "${1:-}" != indietro ] && [ "${1:-}" != via ] && ! grep -q '^DELMINIO_LICEN
 fi
 
 leggi_env() { grep -m1 "^$1=" .env | cut -d= -f2- || true; }
-scrivi_env() {  # sostituisce la riga, o la aggiunge
+scrivi_env() {
   if grep -q "^$1=" .env; then
     python3 - "$1" "$2" <<'EOF' 2>/dev/null || sed -i "s|^$1=.*|$1=$2|" .env
 import sys, pathlib

@@ -310,8 +310,7 @@ def di_chi(albero, f):
 def da_fidarsi(albero, f, gia):
     return di_chi(albero, f) is None or impronta_script(albero, f) in gia
 def lascito_del_progetto(albero):
-    """F903 — .delminio/lascito.sh gira alla morte della CLI: come gli altri script
-    del progetto, solo se è di chi lavora qui o una persona l'ha accettato."""
+    ""
     f = _os.path.join(albero, ".delminio", "lascito.sh") if albero else ""
     return [f] if f and _os.path.isfile(f) and _os.access(f, _os.X_OK) else []
 def script_del_progetto(albero, cartelle):
@@ -565,7 +564,7 @@ sys.exit(1)'
     _args "$1" | grep -qxE -- '-p|--print'
   fi
 }
-cartella_backup() {  # dove sta la copia di sicurezza di questo clone (F777): la scrive il collegamento in .git
+cartella_backup() {
   cat "$(git rev-parse --git-common-dir 2>/dev/null)/delminio-backup" 2>/dev/null || true
 }
 PY_SKILL_NOMI='
@@ -578,7 +577,7 @@ if not pezzi:
     print("NESSUNA"); sys.exit(0)
 fatti = subprocess.run(["git", "-C", radice, "ls-files", "-co", "--exclude-standard"],
                        capture_output=True, text=True).stdout.split("\n")
-fatti = {f for f in fatti if f and os.path.lexists(os.path.join(radice, f))}   # tolto dal disco e ancora fra i file di git: non conta
+fatti = {f for f in fatti if f and os.path.lexists(os.path.join(radice, f))}
 cartelle = {os.path.dirname(f) for f in fatti}
 while any("/" in c and os.path.dirname(c) not in cartelle for c in cartelle):
     cartelle |= {os.path.dirname(c) for c in cartelle}
@@ -627,7 +626,7 @@ if trovati:
     sys.exit(1)
 print("OK\t" + str(len(pezzi)))
 '
-chiedi() {  # chiedi GET|POST <percorso> [json] → corpo; esce 1 se Delminio non risponde 200
+chiedi() {
   local r c
   local h=(-H "Content-Type: application/json")
   [ -n "${CHIEDI_SESSIONE:-}" ] && h+=(-H "X-Delminio-Sessione: $CHIEDI_SESSIONE")
@@ -647,7 +646,7 @@ chiedi() {  # chiedi GET|POST <percorso> [json] → corpo; esce 1 se Delminio no
   printf '%s' "${r%$'\n'*}"
 }
 
-carta_richiesta() {  # stdin: l'evento della CLI · $1 la sessione
+carta_richiesta() {
   local f; f="$(cd "$(dirname "$0")" && pwd)/firme.py"
   [ -f "$f" ] || return 0
   DELMINIO_URL="$URL" DELMINIO_TOKEN="$TOKEN" DELMINIO_STATO="$STATO" python3 "$f" _richiesta "$1" 2>/dev/null || true
@@ -686,12 +685,12 @@ for k in r.get("cure") or []:
         continue
     full = git("rev-parse", "-q", "--verify", h + "^{commit}").strip()
     if not full:
-        continue                      # quel close non sta in questo repo
+        continue
     testa, _, msg = git("cat-file", "commit", full).partition("\n\n")
     sogg = msg.split("\n", 1)[0]
     if not re.match(r"^(?:%s) S%d\b" % (os.environ["P_CLOSE"], n), sogg):
-        continue                      # non è il close di quel numero: non si tocca
-    vive.add(full)                    # viva anche se qui sotto qualcosa cade: non esce dal git per un giro
+        continue
+    vive.add(full)
     trailer = git("interpret-trailers", "--parse", inp=msg).strip()
     corpo = (sogg + "\n\n" + str(k.get("intestazione") or "").strip() + "\n\n" + str(k.get("testo") or "").strip()
              + "\n" + ("\n" + trailer + "\n" if trailer else ""))
@@ -700,7 +699,7 @@ for k in r.get("cure") or []:
         continue
     if git("rev-parse", "-q", "--verify", "refs/replace/" + full).strip() != nuovo:
         git("replace", "-f", full, nuovo, vero=True)
-for orig in messe - vive:             # tolta nel motore: esce, ma solo se è nostra
+for orig in messe - vive:
     git("replace", "-d", orig, vero=True)
 with open(messe_file + ".nuovo", "w", encoding="utf-8") as f:
     f.write("\n".join(sorted(vive)) + ("\n" if vive else ""))
@@ -746,7 +745,7 @@ _senza_alias() {
 }
 _urlenc() { python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1"; }
 REPO_NO="${XDG_CONFIG_HOME:-$HOME/.config}/delminio/repo-no.json"
-repo_no_qui() {  # → la lista JSON dei «no» di questo collegamento
+repo_no_qui() {
   DELMINIO_CHI="${FILE_TOKEN##*/}" python3 - "$REPO_NO" <<'REPO_NO' 2>/dev/null || printf '[]'
 import json, os, sys
 try:
@@ -757,7 +756,7 @@ v = d.get(os.environ["DELMINIO_CHI"]) if isinstance(d, dict) else None
 print(json.dumps([str(x) for x in v] if isinstance(v, list) else []))
 REPO_NO
 }
-_collega_clone() {  # _collega_clone <nome> <cartella>: il clone si collega allo spazio, col token di qui
+_collega_clone() {
   local log="$STATO/collega-$$.log" errore_log
   if ( cd "$2" && f=$(mktemp) && curl -fsS "$URL/aggancia.sh?segnaposto=1" -o "$f" \
          && { _firmato "$URL" aggancia.sh "$f" || { _f "$M_riaggancio_non_firmato" url "$URL" > "$log"; rm -f "$f"; exit 1; }; } \
@@ -770,7 +769,7 @@ _collega_clone() {  # _collega_clone <nome> <cartella>: il clone si collega allo
 }
 
 _segno_pubblico() { local d; d=$(git rev-parse --git-common-dir 2>/dev/null) || return 1; printf '%s/delminio-pubblico' "$(_assoluto "$d")"; }
-pubblico_segna() {  # pubblico_segna <json con «pubblico»>: il file segue il motore
+pubblico_segna() {
   local f v
   f=$(_segno_pubblico) || return 0
   v=$(printf '%s' "$1" | python3 -c 'import json,sys
@@ -780,7 +779,7 @@ d = d.get("repo", d) if isinstance(d, dict) else {}
 print("si" if d.get("pubblico") else "no" if "pubblico" in d else "")' 2>/dev/null)
   case "$v" in si) : > "$f" ;; no) rm -f "$f" ;; esac
 }
-repo_stato() {  # nel cuore: chi cambia l'interruttore lo vede qui entro un giro
+repo_stato() {
   local remoto r
   remoto=$(_remoto) || return 0
   [ -n "$remoto" ] || return 0
@@ -802,14 +801,14 @@ testi, peso = [], 0
 for c in (json.load(sys.stdin).get("chiusure") or [])[:50]:
     h, n = str(c.get("hash") or ""), int(c.get("numero") or 0)
     if not n or not re.fullmatch(r"[0-9a-f]{7,40}", h) or not git("rev-parse", "-q", "--verify", h + "^{commit}").strip():
-        continue                      # non sta in questo git: lo porterà chi lo ha
+        continue
     testo = git("log", "-1", "--format=%B", h)
     if not re.match(r"^(?:%s) S%d\b" % (os.environ["P_CLOSE"], n), testo):
         continue
     voce = {"numero": n, "hash": h, "testo": testo}
     p = len(json.dumps(voce, ensure_ascii=False).encode())
     if p > 100_000:
-        continue                      # da solo non passerebbe mai: resta da leggere nel git
+        continue
     if peso + p > 100_000:
         break
     testi.append(voce)
@@ -820,7 +819,7 @@ print(json.dumps({"testi": testi}, ensure_ascii=False) if testi else "")
   chiedi POST /api/chiusure/testi "$corpo" >/dev/null || true
 }
 
-perche_no() {  # la frase vera dopo un chiedi fallito
+perche_no() {
   local c="" e=""
   IFS=$'\t' read -r c e < "$STATO/no-$$" 2>/dev/null || true
   rm -f "$STATO/no-$$"
@@ -846,13 +845,13 @@ albero_di() {
     /^worktree /{w=substr($0, 10)} /^branch /{b=$2; sub(".*/", "", b); if (b == n) {print w; exit}}' \
     || true
 }
-avvia_ritiro() {  # avvia_ritiro <sessione> <albero>
+avvia_ritiro() {
   local l="$STATO/ritiro-$1" v
   v=$(cat "$l" 2>/dev/null || true)
   [ -n "$v" ] && kill -0 "$v" 2>/dev/null && return 0
   _staccato bash "$0" ritira-file "$1" "$2" >/dev/null 2>&1 < /dev/null &
 }
-ritira_file() {  # ritira_file <sessione> <albero>
+ritira_file() {
   local nome=$1 albero=$2 r dir ex id nm dest tmp
   [ -n "$albero" ] && [ -d "$albero" ] || return 1
   r=$(chiedi GET "/api/file/in-arrivo?sessione=$(_urlenc "$nome")") || return 1
@@ -886,7 +885,7 @@ chiave_in_uso() {
   [ -e "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ] && return 0
   printf '%s' "$ANTHROPIC_API_KEY" | sha256sum | cut -c1-16
 }
-fatti_codex() {  # cli, evento, fatti JSON
+fatti_codex() {
   [ "$1" = codex ] || { printf '%s' "$3"; return; }
   local programma
   IFS= read -r -d '' programma <<'CODEX_FATTI' || true
@@ -924,7 +923,7 @@ comando = t.get("command") if isinstance(t.get("command"), str) else ""
 base = e.get("cwd") or os.getcwd()
 
 def stringa(s, i):
-    """Il letterale JS che comincia in s[i] → (valore o None se ha ${…}, fine)."""
+    ""
     q, j, out = s[i], i + 1, []
     while j < len(s) and s[j] != q:
         if s[j] == "\\" and j + 1 < len(s):
@@ -938,7 +937,7 @@ def stringa(s, i):
     return "".join(out), j + 1
 
 def salta(js, i):
-    """Se in js[i] comincia un commento o una stringa, dove finisce; se no None."""
+    ""
     if js.startswith("//", i):
         j = js.find("\n", i); return len(js) if j < 0 else j
     if js.startswith("/*", i):
@@ -948,18 +947,14 @@ def salta(js, i):
     return None
 
 def in_chiave(js, i):
-    """js[i] sta dove comincia una chiave: dopo «{» o «,»."""
+    ""
     j = i - 1
     while j >= 0 and js[j].isspace():
         j -= 1
     return j >= 0 and js[j] in "{,"
 
 def chiamate_js(js):
-    """Le exec_command({…}) del CODICE (non di un commento o di una stringa):
-    (cmd, workdir), dove None = non letterale e "" = workdir assente.
-    ⚠️ Ogni altro modo di arrivarci è una chiamata muta (None, None): l'alias
-    (const f = tools.exec_command, tools["exec_command"]), che altrimenti spariva
-    dietro una chiamata letterale con lo stesso cmd scritta lì per finta."""
+    ""
     i = 0
     while i < len(js):
         if js[i] in "\"'`":
@@ -976,7 +971,7 @@ def chiamate_js(js):
                 yield None, None
                 i += 12; continue
             i += 1; continue
-        if not m.group(1):  # exec_command(args): una variabile, non si legge
+        if not m.group(1):
             yield None, None
             i += m.end(); continue
         i, prof, chiavi = i + m.end(), 1, {}
@@ -1011,9 +1006,7 @@ def chiamate_js(js):
         yield chiavi.get("cmd"), chiavi.get("workdir", "")
 
 def ultime_chiamate(percorso):
-    """Le chiamate dell'ultima risposta del modello, dalla coda del rollout. None se
-    il rollout non si legge o non mostra ancora la chiamata in corso (l'ultima cosa
-    scritta è un'uscita): mai le chiamate di prima al posto di questa."""
+    ""
     try:
         with open(percorso, "rb") as f:
             f.seek(max(0, os.path.getsize(percorso) - 524288))
@@ -1051,9 +1044,7 @@ def ultime_chiamate(percorso):
     return viste if voci else None
 
 def cd_letterale(testo):
-    """Un cd iniziale riuscito solo con &&, senza espansioni indovinate.
-    Restituisce destinazione e resto; la stessa prova assolve il rollout assente.
-    """
+    ""
     m = re.match(r"""\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*&&""", testo)
     if not m:
         return None, testo
@@ -1111,18 +1102,18 @@ print(json.dumps(e))
 DOVE
   python3 -c "$programma"
 }
-segna_informativa_codex() {  # risposta del motore; solo dopo una consegna riuscita a una CLI vera
+segna_informativa_codex() {
   local programma
   IFS= read -r -d '' programma <<'CODEX_VISTA' || true
 import json, os, sys, tempfile
 from pathlib import Path
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 v = json.load(sys.stdin).get('informativa_codex')
 if not isinstance(v, int) or isinstance(v, bool) or v < 1:
     sys.exit(0)
 casa = os.environ.get('CODEX_HOME')
 if not casa:
-    sys.exit(0)  # un Codex nudo non autorizza scritture nella casa personale
+    sys.exit(0)
 casa = Path(casa)
 segno = casa / 'delminio-informativa-permessi'
 try:
@@ -1162,7 +1153,7 @@ accettate_file() {
   fi
   printf '%s' "$c"
 }
-modello_dal_transcript() {  # modello_dal_transcript <pid> <sessione> <evento json>
+modello_dal_transcript() {
   [ -z "${DELMINIO_MODELLO:-}" ] || return 0
   local m
   m=$(printf '%s' "$3" | _tempo 2 python3 -c '
@@ -1197,10 +1188,10 @@ for r in reversed(righe):
     && printf '%s' "$m" > "$STATO/modello-$1"
   return 0
 }
-consumi_dal_transcript() {  # consumi_dal_transcript <file di stato> <evento json>
+consumi_dal_transcript() {
   printf '%s' "$2" | _tempo 5 python3 "$(dirname "$0")/consumi.py" "$1" 2>/dev/null || true
 }
-totale_cli_qwen() {  # totale_cli_qwen <evento json>
+totale_cli_qwen() {
   [ -n "${QWEN_HOME:-}" ] || return 0
   printf '%s' "$1" | _tempo 7 python3 -c '
 import json, os, sys, time
@@ -1213,7 +1204,7 @@ if e.get("hook_event_name") != "SessionEnd" or not sid:
     sys.exit(0)
 f = os.path.join(os.environ["QWEN_HOME"], "usage_record.jsonl")
 riga = None
-for _ in range(25):                      # la CLI lo scrive mentre si spegne
+for _ in range(25):
     try:
         with open(f, encoding="utf-8") as h:
             for r in h:
@@ -1238,13 +1229,13 @@ for m in (riga.get("models") or {}).values():
 print(json.dumps({"conversazione": sid[:80], "cli": "qwen", "totale_cli": t}))
 ' 2>/dev/null || true
 }
-fatti_nascita() {  # fatti_nascita <pid> <evento json> [si = al primo messaggio]
+fatti_nascita() {
   local cli senza="" base programma; cli=$(cli_di "$1"); [ "$cli" = claude ] || senza=1
   IFS= read -r -d '' programma <<'FATTI' || true
 import json, os, subprocess, sys
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 processo, albero, agente, dove, memoria, primo, remoto = sys.argv[1:8]
-def chiavi(var):   # i nomi di un trailer in ogni lingua (F665), come li vuole git
+def chiavi(var):
     return ",".join("key=" + k for k in os.environ[var].split("|"))
 try:
     conversazione = str(json.loads(sys.stdin.read() or "{}").get("session_id") or "")
@@ -1287,7 +1278,7 @@ if albero and os.path.isfile(os.path.join(albero, ".claude", "delminio.sh")):
     persi = [g for g in ("commit-msg", "post-commit", "post-rewrite")
              if cartella and not _nostro(os.path.join(cartella, g)) and not _nostro(os.path.join(cartella, g + ".legacy"))]
     if persi:
-        riga = 'bash .claude/delminio.sh <gancio> "$@"'   # git lancia i ganci dalla radice del repo
+        riga = 'bash .claude/delminio.sh <gancio> "$@"'
         file_gancio = F("ganci_git_husky") if percorso.rstrip("/").endswith(".husky/_") else os.path.join(percorso or cartella, "<gancio>")
         avvisi.insert(0, F("ganci_git_persi", ganci=", ".join(persi), dir=percorso or cartella, dove=file_gancio, riga=riga))
 import glob
@@ -1338,7 +1329,7 @@ def _config_codex_detta():
     if sue:
         avvisi.append(F("codex_config_persona", dir=persona, cosa=", ".join(sue)))
         open(segno, "w").close()
-try:   # un avviso in più non vale un'apertura rotta
+try:
     _config_codex_detta()
 except Exception:
     pass
@@ -1380,7 +1371,7 @@ FATTI
   ) || return
   fatti_codex "$cli" "$2" "$base"
 }
-eseguibili_indietro() {  # eseguibili_indietro <impronta voluta> [giorno] → 0 se va riallineato
+eseguibili_indietro() {
   [ -z "${DELMINIO_PROVA:-}" ] && [ "${DELMINIO_ESEGUIBILE:-}" = si ] && [ -f "$(dirname "$0")/eseguibili.py" ] || return 1
   python3 -c 'import json,os,sys,time
 try: r = json.load(open(os.path.expanduser(os.environ.get("DELMINIO_ESEGUIBILI") or "~/.config/delminio/eseguibili.json")))
@@ -1406,12 +1397,12 @@ riaggancia() {
        DELMINIO_URL="$0" bash "$f"; r=$?; rm -f "$f"; exit $r' \
       "$URL" "$(_f "$M_riaggancio_non_firmato" url "$URL")" > "$ra.log" 2>&1 < /dev/null & )
 }
-fratelli_indietro() {
+cloni_indietro() {
   [ -z "${DELMINIO_PROVA:-}" ] && [ -n "$1" ] || return 0
-  s="$STATO/fratelli.verso"
+  s="$STATO/cloni.verso"
   if [ "$(cat "$s" 2>/dev/null)" = "$1" ] && [ $(( $(date +%s) - $(_mtime "$s") )) -lt 3600 ]; then return 0; fi
   printf '%s' "$1" > "$s"
-  ( _staccato bash "$0" riaggancia-fratelli "$1" > "$STATO/fratelli.log" 2>&1 < /dev/null & )
+  ( _staccato bash "$0" riaggancia-cloni "$1" > "$STATO/cloni.log" 2>&1 < /dev/null & )
 }
 allinea_staccato() {
   _staccato python3 "$(dirname "$0")/eseguibili.py" --url "$URL" --token-file "$FILE_TOKEN" --modo kit allinea \
@@ -1534,7 +1525,7 @@ case "${1:-}" in condiviso|gesto|guardia|tocco)
   fi ;;
 esac
 
-parte() {  # parte <file accanto al client>
+parte() {
   [ -f "$(dirname "$0")/$1" ] && return 0
   _f "$M_parte_manca" file "$(dirname "$0")/$1" >&2
   exit 1
@@ -1598,7 +1589,7 @@ case "${1:-}" in
         indietro=$(_f "$M_client_fermo" kit "${KIT:-?}" serve "$serve" errore "$(grep -v '^[[:space:]]*$' "$ra.log" | tail -1 | cut -c1-200)")
       fi
       riaggancia "$serve" "$(git rev-parse --show-toplevel 2>/dev/null)"
-      fratelli_indietro "$serve"
+      cloni_indietro "$serve"
       voluto=$(printf '%s' "$r" | campo eseguibili)
       eseguibili_indietro "$voluto" giorno && allinea_staccato
       skill_staccato
@@ -1741,7 +1732,7 @@ sys.exit(0 if da_fidarsi(a, f, accettati(a)) else 1)' "$albero" "$albero/.delmin
   segreto)
     python3 -c '
 import json, re, sys
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client
 try:
     p = json.load(sys.stdin).get("prompt") or ""
 except Exception:
@@ -2127,7 +2118,7 @@ if d and sys.argv[3]:
     d["repo"] = sys.argv[3]
 
 def fotografia():
-    """Alias e funzioni dall'ultima fotografia della shell di Claude Code."""
+    ""
     import glob
     base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     foto = glob.glob(os.path.join(base, "shell-snapshots", "snapshot-*.sh"))
@@ -2163,10 +2154,7 @@ GIT = set("add am apply archive bisect blame branch bundle checkout cherry-pick 
           "submodule switch tag worktree".split())
 
 def dalla_shell():
-    """Gli alias della shell della persona quando Claude Code non ha ancora la sua
-    fotografia (la scrive al primo comando, dopo i ganci): chiesti una volta alla shell
-    interattiva e ricordati in $STATO finché i suoi file non cambiano. ⚠️ Visto sul banco:
-    il primo comando di ogni sessione passava accanto all'alias."""
+    ""
     import subprocess
     shell = os.environ.get("SHELL") or "/bin/bash"
     casa = os.path.expanduser("~")
@@ -2203,7 +2191,7 @@ def espansioni(c, dove):
     git = None
     fuori, viste = [], {c.strip()}
     pezzi = [p.strip() for p in re.split(r"&&|\|\||[;|\n]", c) if p.strip()]
-    for _ in range(3):   # un alias che chiama un alias
+    for _ in range(3):
         nuovi = []
         for p in pezzi:
             p = re.sub(r"^(?:[A-Za-z_]\w*=\S*\s+)+", "", p)
@@ -2215,7 +2203,7 @@ def espansioni(c, dove):
                 w, resto = parole[1], " ".join(parole[2:])
             if w in alias:
                 nuovi.append((alias[w] + " " + resto).strip())
-            elif w in funz and w != "git":   # git() { command git "$@"; } avvolge, non cambia
+            elif w in funz and w != "git":
                 nuovi += [x.strip() for x in re.split(r"&&|\|\||[;|\n]", funz[w]) if x.strip()]
             elif w == "git":
                 i = 1
@@ -2255,14 +2243,14 @@ CORPO
     fi
     read -r -d '' _gesto_py <<'GESTO' || true
 import hashlib, json, os, subprocess, sys
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 detti_f = sys.argv[1]
 try:
     detti = set(open(detti_f, encoding="utf-8").read().split()) if detti_f else set()
 except OSError:
     detti = set()
 lock = json.loads(os.environ["DELMINIO_LOCK"]).get("lock") or []
-ATTESA_DI_SERIE = 5   # B938: come lock.ATTESA_DI_SERIE nel motore
+ATTESA_DI_SERIE = 5
 evento = sys.stdin.read()
 try:
     accettate = set(open(os.environ.get("DELMINIO_ACCETTATE") or "", encoding="utf-8").read().split())
@@ -2278,9 +2266,7 @@ def una_volta(segno, testo):
 
 
 def cieco(l, motivo, secondi):
-    """B938 — il controllo non ha detto niente: si conta sempre. In una decisione che
-    blocca, se non parte (o è lento e la decisione lo vuole) il comando si ferma come per
-    una violazione: decide il motore (l'amministratore passa con un avviso). Se no passa."""
+    ""
     cmd = l["comando_gesto"]
     print("cieco", l["codice"], motivo)
     if l.get("duro") and (motivo == "non_parte" or l.get("se_lento")):
@@ -2299,8 +2285,7 @@ def cieco(l, motivo, secondi):
 
 
 def prova(l):
-    """Il controllo di una decisione prima del comando: (gridato, uscita) o None se
-    non ha potuto dire niente — e allora l'ha già detto, o l'ha passato a ``cieco``."""
+    ""
     cmd = l["comando_gesto"]
     impronta = hashlib.sha256(("gesto\0" + l["codice"] + "\0" + cmd).encode()).hexdigest()
     if impronta not in accettate:
@@ -2536,9 +2521,9 @@ if r.get("ferma"):
 import json, os, subprocess, sys
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
-def chiavi(var):   # i nomi di un trailer in ogni lingua (F665), come li vuole git
+def chiavi(var):
     return ",".join("key=" + k for k in os.environ[var].split("|"))
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 commit = git("log", "-200", "--format=%h%x1f%s%x1f"
              "%(trailers:" + chiavi("P_TRAILER_TORNATA") + ",valueonly,separator=%x20)%x1f"
              "%(trailers:" + chiavi("P_TRAILER_AUDIT") + ",valueonly,separator=%x20)").splitlines()
@@ -2612,7 +2597,7 @@ CHIUSURA
       exit 1
     fi
     printf '%s' "$r" | python3 -c 'import json,sys
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client
 r = json.load(sys.stdin)
 if not r.get("ok"):
     print(F("chiusura_rifiutata"), file=sys.stderr)
@@ -2696,7 +2681,7 @@ print(json.dumps(a))' "$r" "$uno" 2>/dev/null || printf '%s' "$r")
     pid=$(cli_pid || true); detti="${pid:+$STATO/lock-detti-$pid}"
     DELMINIO_LOCK="$r" DELMINIO_ALTRO="$altro" DELMINIO_CIMA="$cima" DELMINIO_PERCORSI="${con_lock:-$percorso}" python3 - "$detti" "$percorso" <<'TOCCO'
 import json, os, sys
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 detti_f, percorso = sys.argv[1], sys.argv[2]
 try:
     detti = set(open(detti_f, encoding="utf-8").read().split()) if detti_f else set()
@@ -2844,7 +2829,7 @@ for c in (pathlib.Path(".codex/hooks.json"), pathlib.Path(".qwen/settings.json")
         else:
             c.unlink()
             try:
-                c.parent.rmdir()   # solo se vuota: il resto di .codex e di .qwen è dell'umano
+                c.parent.rmdir()
             except OSError:
                 pass
 for rel in (f for f in os.environ["DELMINIO_KIT_FILE"].split() if "/commands/" in f):
@@ -2854,7 +2839,7 @@ for rel in (f for f in os.environ["DELMINIO_KIT_FILE"].split() if "/commands/" i
     elif os.path.isfile(rel) and ("Delminio" if rel.startswith(".qwen/") else "delminio.sh") in open(rel, encoding="utf-8").read():
         os.unlink(rel)
 STACCA
-    mcp_claude_nostro() {  # mcp_claude_nostro <nome>: il server locale di questo repo è il nostro (punta qui)
+    mcp_claude_nostro() {
       python3 -c 'import json, os, sys
 f = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
 try:
@@ -2946,7 +2931,7 @@ except Exception:
     { exec 3</dev/tty; } 2>/dev/null || { echo "$M_accetta_lancia_terminale" >&2; exit 1; }
     DELMINIO_ALBERO="$(git rev-parse --show-toplevel)" python3 - <<'SCRIPT'
 import os
-exec(os.environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(os.environ["DELMINIO_F_PY"])
 exec(os.environ["DELMINIO_FIDATI_PY"])
 albero = os.environ["DELMINIO_ALBERO"]
 gia = accettati(albero)
@@ -2984,16 +2969,16 @@ SCRIPT
     tutti=$(chiedi GET "/api/lock?repo=$(_urlenc "$(_remoto)")") || { echo "❌ $(perche_no)" >&2; exit 1; }
     DELMINIO_LOCK="$tutti" DELMINIO_ACCETTATE="$(accettate_file)" python3 - <<'ACCETTA'
 import hashlib, json, os
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 tutti = json.loads(os.environ["DELMINIO_LOCK"]).get("lock") or []
 lock = [l for l in tutti if (l.get("duro") or l.get("firme")) and l.get("comando")]
-prima = [l for l in tutti if l.get("comando_gesto")]   # su comandi e strumenti (F903)
+prima = [l for l in tutti if l.get("comando_gesto")]
 f = os.environ["DELMINIO_ACCETTATE"]
 try:
     accettate = set(open(f, encoding="utf-8").read().split())
 except OSError:
     accettate = set()
-tty_in, tty = open("/dev/tty"), open("/dev/tty", "w")   # r+ vuole un seek, e un terminale non lo ha
+tty_in, tty = open("/dev/tty"), open("/dev/tty", "w")
 nuove = 0
 import shlex, subprocess
 radice = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or "."
@@ -3109,19 +3094,18 @@ def apri():
 
 
 def chiedi(metodo, params, tentativi):
-    """La domanda al motore; a un errore riapre la sessione e riprova (il motore
-    riavviato non conosce più la sessione di prima)."""
+    ""
     for n in range(tentativi):
         try:
             if stato["sessione"] is None:
                 apri()
             d, _ = manda({"jsonrpc": "2.0", "id": "p", "method": metodo, "params": params})
-            return d   # anche un errore JSON-RPC: è del motore, non della sessione
+            return d
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 return {"result": {"content": [{"type": "text", "text": RIFIUTO.replace("{codice}", str(e.code))}],
                                    "isError": True}}
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         stato["sessione"] = None
         time.sleep(min(2 * (n + 1), 6))
@@ -3134,7 +3118,7 @@ for n in range(8):
         inizio = apri()
         tools = manda({"jsonrpc": "2.0", "id": "t", "method": "tools/list", "params": {}})[0]["result"]["tools"]
         break
-    except Exception:  # noqa: BLE001
+    except Exception:
         time.sleep(1)
 inizio = inizio or {"serverInfo": {"name": "Delminio", "version": "?"}}
 VUOTI = {"prompts/list": "prompts", "resources/list": "resources",
@@ -3146,7 +3130,7 @@ for riga in sys.stdin:
     except ValueError:
         continue
     if "id" not in m:
-        continue   # le notifiche di Qwen non servono al motore
+        continue
     metodo, rid = m.get("method"), m["id"]
     if metodo == "initialize":
         res = {"protocolVersion": m.get("params", {}).get("protocolVersion", stato["versione"]),
@@ -3175,10 +3159,10 @@ PONTE
     DELMINIO_PONTE_MUTO="$M_ponte_muto" DELMINIO_PONTE_RIFIUTO="$(_f "$M_perche_token" url "${2:-$URL}" codice "{codice}")" \
       exec python3 -c "$programma" "${2:-$URL}"
     ;;
-  riaggancia-fratelli)
+  riaggancia-cloni)
     serve=${2:-}; [ -n "$serve" ] || exit 0
     qui=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd -P)
-    python3 - "$qui" "$URL" "$serve" "${DELMINIO_CERCA_IN:-}" <<'FRATELLI' | while IFS=$'\t' read -r dove tf suo; do
+    python3 - "$qui" "$URL" "$serve" "${DELMINIO_CERCA_IN:-}" <<'CLONI' | while IFS=$'\t' read -r dove tf suo; do
 import os, shlex, sys
 qui, url, serve = sys.argv[1:4]
 radici = [os.path.dirname(qui), os.path.expanduser("~")] + [x for x in sys.argv[4].split(":") if x]
@@ -3200,7 +3184,7 @@ for radice in radici:
             if testa.get("URL", "").rstrip("/") == url.rstrip("/") and testa.get("KIT") != serve and testa.get("FILE_TOKEN"):
                 print(os.path.realpath(d) + "\t" + testa["FILE_TOKEN"] + "\t" + testa.get("KIT", ""))
         sotto[:] = [x for x in sotto if not x.startswith(".") and x != "node_modules"] if livello < 2 else []
-FRATELLI
+CLONI
       [ -r "$tf" ] || continue
       TOKEN=$(cat "$tf") KIT="${suo:-?}" riaggancia "$serve" "$dove" presto
       echo "$dove"
@@ -3245,7 +3229,7 @@ REPO_NO_SCRIVI
 import sys
 PUBBLICI = {"github.com", "gitlab.com", "codeberg.org", "bitbucket.org", "gitea.com", "git.sr.ht"}
 def parti(u):
-    """(host, percorso, come si rifà l'indirizzo con un altro percorso)"""
+    ""
     if "://" in u:
         schema, resto = u.split("://", 1)
         autorita, _, percorso = resto.partition("/")
@@ -3293,12 +3277,12 @@ visti, cloni = set(), []
 for radice in radici:
     for d, sotto, _ in os.walk(radice):
         livello = d[len(radice):].count(os.sep)
-        if ".git" in sotto and os.path.isdir(os.path.join(d, ".git")):   # un clone, non un worktree
+        if ".git" in sotto and os.path.isdir(os.path.join(d, ".git")):
             p = os.path.realpath(d)
             if p not in visti:
                 visti.add(p)
                 r = subprocess.run(["git", "-C", d, "remote", "get-url", "origin"], capture_output=True, text=True)
-                if r.returncode != 0:   # B965 — un clone col remoto chiamato in un altro modo
+                if r.returncode != 0:
                     nomi = subprocess.run(["git", "-C", d, "remote"], capture_output=True, text=True).stdout.split()
                     if len(nomi) == 1:
                         r = subprocess.run(["git", "-C", d, "remote", "get-url", nomi[0]], capture_output=True, text=True)
@@ -3338,7 +3322,7 @@ for x in json.load(sys.stdin)["repo"]:
     case "$dove" in *:[0-9]*) ;; *) echo "$M_uso_bash_claude" >&2; exit 2 ;; esac
     DELMINIO_U="$URL" DELMINIO_T="$TOKEN" python3 - "$dove" <<'PERCHE'
 import json, os, shlex, subprocess, sys, urllib.parse, urllib.request
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 f, _, riga = sys.argv[1].rpartition(":")
 q = shlex.quote
 

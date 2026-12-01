@@ -15,7 +15,7 @@ case "${1:-}" in
       DELMINIO_DURI="$duri" DELMINIO_U="$URL" DELMINIO_T="$TOKEN" DELMINIO_ACCETTATE="$(accettate_file)" \
         DELMINIO_CONTROLLI_F="$controlli_f" python3 - "$nome" <<'DURI' || exit 1
 import hashlib, json, os, subprocess, sys, urllib.error, urllib.request
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 duri = json.loads(os.environ["DELMINIO_DURI"]).get("duri") or []
 radice = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or "."
 try:
@@ -23,8 +23,8 @@ try:
 except OSError:
     accettate = set()
 fermo = False
-fatti = []   # B923: il comando e la sua uscita, le prove nella carta del commit
-GUARDIA_SECONDI = 120   # il controllo del commit ha il suo tempo: ci girano anche i test
+fatti = []
+GUARDIA_SECONDI = 120
 
 
 def manda(percorso, dati):
@@ -35,13 +35,12 @@ def manda(percorso, dati):
 
 
 def cieco(lk, motivo):
-    """B938 — il controllo non ha detto niente: si conta, e il commit si ferma come per una
-    violazione (le guardie del commit sono tutte di decisioni che bloccano)."""
+    ""
     try:
         manda("/api/lock/cieco", {"codice": lk["codice"], "motivo": motivo, "sessione": sys.argv[1],
                                   "comando": lk["comando"]})
     except Exception:
-        pass   # un conto non ferma un commit
+        pass
 for lk in duri:
     impronta = hashlib.sha256((lk["codice"] + "\0" + lk["comando"]).encode()).hexdigest()
     if impronta not in accettate:
@@ -117,7 +116,7 @@ GIUDIZIO
     fi
     DELMINIO_VERDETTO="$r" python3 - "$file" <<'VERDETTO'
 import json, os, subprocess, sys
-exec(__import__("os").environ["DELMINIO_F_PY"])   # F(): le frasi del client (F665)
+exec(__import__("os").environ["DELMINIO_F_PY"])
 r = json.loads(os.environ["DELMINIO_VERDETTO"])
 if not r.get("ok", True):
     print(F("chiusura_rifiutata"), file=sys.stderr)
@@ -177,7 +176,7 @@ if os.environ.get("DELMINIO_CARTA"):
 if d.get("sessione") and os.environ.get("DELMINIO_RIGHE") and os.environ.get("DELMINIO_NOMI_PY"):
     import subprocess
     exec(os.environ["DELMINIO_NOMI_PY"])
-    try:   # un commit enorme non toglie al motore il resto del commit
+    try:
         diff = subprocess.run(["git", "show", "-U0", "--format=", "HEAD"], capture_output=True, text=True,
                               errors="replace", timeout=20).stdout
         d["nomi"] = nomi_che_contano(saldo_dei_nomi(diff), secondi=3)
@@ -195,7 +194,7 @@ print(json.dumps(d))' \
 import json, os, subprocess, sys
 def g(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
-def chiavi(var):   # i nomi di un trailer in ogni lingua (F665), come li vuole git
+def chiavi(var):
     return ",".join("key=" + k for k in os.environ[var].split("|"))
 remoto = sys.argv[2]
 repo = os.path.basename(remoto.rstrip("/"))[:-4] if remoto.rstrip("/").endswith(".git") \

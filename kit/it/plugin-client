@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
-"""Il pacchetto di Delminio per le CLI degli agenti (F776): i ganci, /apertura e"""
+"""Il pacchetto di Delminio per le CLI degli agenti: gli hook, /apertura e"""
 from __future__ import annotations
 import hashlib
 import json

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
-"""I token di una conversazione, letti dalla CLI e mai il testo (F868)."""
+"""I token di una conversazione, letti dalla CLI e mai il testo."""
 import glob, json, os, re, sys
 POSTA = re.compile('^  \\S+ → \\S+  \\d\\d:\\d\\d UTC$', re.M)
 stato_f = sys.argv[1]
