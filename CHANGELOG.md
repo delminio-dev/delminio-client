@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.2.1 — 2 December 2026
+
+- **Improved**: a whole folder of the repo can be marked as staying, for example the one with downloaded articles: what sits below it is no longer asked about as memory.
+
+### 2.2.0 — 1 December 2026
+
+- **New**: when an agent grows a file in the repo that acts as memory (a README, notes, a `docs/` folder, a `CLAUDE.md` beyond a few lines), Delminio has it ask whether to bring it into memories, where the search finds it. If it has to stay where it is, the agent marks it with the admin's approval and it is no longer asked. The [memory review](https://delminio.com/en/guide/memory-review) lists these files.
+- **Fixed**: among the memories to tidy up, the code's changed names no longer count words that are not names: verbs like `POST`, SQL and Dockerfile words, the names a language gives by default, codes with a number. They flagged memories that were right.
+
 ### 2.1.5 — 1 December 2026
 
 - **New**: the agent writes the other reviews itself, with the admin's approval: decided together at first start or when you go over the defaults, there is no need to fill them in by hand in [Settings](https://delminio.com/en/guide/settings) any more. They stay there to see and change.

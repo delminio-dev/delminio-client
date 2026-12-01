@@ -282,6 +282,10 @@ M_gesto_controllo_lento_passa='⚠️  the check for {codice} did not answer wit
 M_gesto_controllo_non_parte_passa='⚠️  the check for {codice} does not start ({comando}). The command goes through: this decision warns and does not block. The check needs fixing: make sure the command exists and is executable.'
 M_controllo_non_parte_breve='the check does not start ({comando}): make sure the command exists and is executable.'
 M_controllo_lento_breve='the check did not answer within {secondi} seconds ({comando}).'
+M_tocco_file_memoria='📝 {file} acts as memory in the repository ({kb} KB): what must last lives in the memories, and Delminio'"'"'s search does not see a file. Before making it grow, ask the user whether you bring it into memories, one per fact (“What was there before” § 2), or whether it stays where it is: then the admin marks it (file_resta) and it is no longer asked.'
+M_memorie_file_finding='📝 {file} ({kb} KB) acts as memory in the repository: ask the user whether it goes into memories, or stays (file_resta)'
+M_memorie_file_pulita='✅ the repository'"'"'s files: none acts as memory outside Delminio ({tenuti} marked “stays”)'
+M_memorie_file_cieca='⚠️ the repository'"'"'s files that act as memory were not checked: Delminio does not answer ({perche}).'
 : '⟦fine frasi⟧'
 export ${!M_@}
 IFS= read -r -d '' DELMINIO_FIDATI_PY <<'FIDATI' || true
@@ -331,6 +335,7 @@ export DELMINIO_FIDATI_PY
 IFS= read -r -d '' DELMINIO_NOMI_PY <<'NOMI' || true
 import re as _re, subprocess as _spn, time as _tn
 NOMI_COMUNI = 100
+_DI_SERIE = frozenset(vars(__import__("builtins")))
 def saldo_dei_nomi(diff):
     saldo = {}
     for l in diff.splitlines():
@@ -338,7 +343,7 @@ def saldo_dei_nomi(diff):
             continue
         segno = 1 if l[0] == "+" else -1
         for n in _re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", l[1:]):
-            if "_" in n.strip("_") or _re.search(r"[a-z][A-Z]", n) or (n.isupper() and len(n) >= 4):
+            if ("_" in n.strip("_") or _re.search(r"[a-z][A-Z]", n)) and n not in _DI_SERIE:
                 saldo[n] = saldo.get(n, 0) + segno
     return saldo
 def nomi_che_contano(saldo, secondi=10, quanti=150):
@@ -600,6 +605,26 @@ for nome, cosa in righe:
     print("F\t" + nome.replace("\t", " ") + "\t" + cosa)
 if not righe:
     print("OK\t" + str(r.get("guardate", 0)))
+'
+PY_FILE_MEMORIA_CORPO='
+import json, os, subprocess, sys
+radice = sys.argv[1]
+def git(*a):
+    return subprocess.run(["git", "-C", radice, *a], capture_output=True, text=True).stdout
+file = []
+for f in git("ls-files", "-co", "--exclude-standard", "-z").split("\0"):
+    p = os.path.join(radice, f)
+    if f.lower().endswith(".md") and os.path.isfile(p):
+        file.append([f, os.path.getsize(p)])
+print(json.dumps({"file": file, "repo": git("remote", "get-url", "origin").strip()}))
+'
+PY_FILE_MEMORIA_RIGHE='
+import json, sys
+r = json.load(sys.stdin)
+for x in r.get("da_chiedere") or []:
+    print("F\t" + x["file"] + "\t" + str((int(x.get("byte") or 0) + 1023) // 1024))
+if not r.get("da_chiedere"):
+    print("OK\t" + str(r.get("tenuti", 0)))
 '
 PY_SKILL_NOMI='
 import json, os, re, subprocess, sys
@@ -2521,6 +2546,16 @@ if r.get("ferma"):
     else
       _f "$M_memorie_citati_cieca" perche "$(perche_no)"
     fi
+    if corpo=$(python3 -c "$PY_FILE_MEMORIA_CORPO" "$radice") \
+        && r=$(chiedi POST /api/file-memoria/elenco "$corpo"); then
+      fm=$(printf '%s' "$r" | python3 -c "$PY_FILE_MEMORIA_RIGHE")
+      while IFS=$'\t' read -r k a b; do
+        [ "$k" = F ] && _f "$M_memorie_file_finding" file "$a" kb "$b"
+      done <<<"$fm"
+      case "$fm" in OK*) _f "$M_memorie_file_pulita" tenuti "${fm#OK$'\t'}" ;; esac
+    else
+      _f "$M_memorie_file_cieca" perche "$(perche_no)"
+    fi
     if [ ! -d "$cartella" ] || [ -z "$(ls -A "$cartella" 2>/dev/null)" ]; then
       echo "$M_nessuna_track_misurata"
       echo "$M_revisione_memoria_meta"
@@ -2678,17 +2713,31 @@ elif c.get("testo"):
     printf '%s\n%s\n' "$testo" "$fine"
     ;;
   tocco)
-    percorsi=$(python3 -c 'import json,os,re,sys
+    pesati=$(python3 -c 'import json,os,re,sys
 try:
     e = json.load(sys.stdin); t = e.get("tool_input") or {}
 except Exception:
     sys.exit(0)
+def ora(f):
+    try:
+        return os.path.getsize(f)
+    except OSError:
+        return 0
 if e.get("tool_name") == "apply_patch":
     patch = t.get("command") or t.get("input") or t.get("patch") or ""
     for f in re.findall(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$", patch, re.M):
-        print(os.path.join(e.get("cwd") or os.getcwd(), f.strip()))
+        f = os.path.join(e.get("cwd") or os.getcwd(), f.strip())
+        print(f + "\t" + str(ora(f)))
 else:
-    print(t.get("file_path") or t.get("notebook_path") or "")')
+    f = t.get("file_path") or t.get("notebook_path") or ""
+    if "content" in t:
+        peso = len(str(t.get("content") or "").encode())
+    else:
+        pezzi = t.get("edits") if isinstance(t.get("edits"), list) else [t]
+        peso = ora(f) + sum(len(str(x.get("new_string") or "").encode()) - len(str(x.get("old_string") or "").encode())
+                            for x in pezzi if isinstance(x, dict))
+    print(f + "\t" + str(max(peso, 0)))')
+    percorsi=$(printf '%s\n' "$pesati" | cut -f1)
     percorso=$(printf '%s\n' "$percorsi" | head -1)
     [ -n "$percorso" ] || exit 0
     altro=""
@@ -2725,8 +2774,17 @@ a["lock"] = (a.get("lock") or []) + [l for l in b.get("lock") or [] if (l.get("s
 a.update({k: b[k] for k in ("condiviso_da", "altro_spazio") if b.get(k)})
 print(json.dumps(a))' "$r" "$uno" 2>/dev/null || printf '%s' "$r")
     done <<< "$percorsi"
+    memorie_file=""
+    while IFS=$'\t' read -r x b; do
+      case "$x" in *.[mM][dD]) ;; *) continue ;; esac   # non ${x,,}: il bash del Mac è il 3.2
+      [ -n "$cima" ] || continue
+      rel=${x#"$cima"/}
+      g=$(chiedi GET "/api/file-memoria?file=$(_quota "$rel" /)&byte=${b:-0}$qrepo") || continue
+      printf '%s' "$g" | grep -q '"chiedi": *true' && memorie_file="$memorie_file$rel"$'\t'"$(( (${b:-0} + 1023) / 1024 ))"$'\n'
+    done <<< "$pesati"
     pid=$(cli_pid || true); detti="${pid:+$STATO/lock-detti-$pid}"
-    DELMINIO_LOCK="$r" DELMINIO_ALTRO="$altro" DELMINIO_CIMA="$cima" DELMINIO_PERCORSI="${con_lock:-$percorso}" python3 - "$detti" "$percorso" <<'TOCCO'
+    DELMINIO_LOCK="$r" DELMINIO_ALTRO="$altro" DELMINIO_CIMA="$cima" DELMINIO_PERCORSI="${con_lock:-$percorso}" \
+      DELMINIO_FILE_MEMORIA="$memorie_file" python3 - "$detti" "$percorso" <<'TOCCO'
 import json, os, sys
 exec(__import__("os").environ["DELMINIO_F_PY"])
 detti_f, percorso = sys.argv[1], sys.argv[2]
@@ -2751,6 +2809,11 @@ elif risposta.get("altro_spazio") and ("spazio:" + cima) not in detti:
     di = risposta["altro_spazio"]
     segni.append("spazio:" + cima)
     righe.append(F("tocco_non_condiviso", repo=nome_cima, di=di))
+for riga in os.environ.get("DELMINIO_FILE_MEMORIA", "").split("\n"):
+    if "\t" in riga and ("memoria:" + cima + "/" + riga.split("\t")[0]) not in detti:
+        f, kb = riga.split("\t", 1)
+        segni.append("memoria:" + cima + "/" + f)
+        righe.append(F("tocco_file_memoria", file=f, kb=kb))
 nuovi = [l for l in risposta.get("lock") or []
          if (l["codice"] if not l.get("spazio") else l["spazio"] + ":" + l["codice"]) not in detti]
 segni += [l["codice"] if not l.get("spazio") else l["spazio"] + ":" + l["codice"] for l in nuovi]
