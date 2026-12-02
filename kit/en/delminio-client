@@ -334,7 +334,6 @@ FIDATI
 export DELMINIO_FIDATI_PY
 IFS= read -r -d '' DELMINIO_NOMI_PY <<'NOMI' || true
 import re as _re, subprocess as _spn, time as _tn
-NOMI_COMUNI = 100
 _DI_SERIE = frozenset(vars(__import__("builtins")))
 def saldo_dei_nomi(diff):
     saldo = {}
@@ -348,11 +347,10 @@ def saldo_dei_nomi(diff):
     return saldo
 def nomi_che_contano(saldo, secondi=10, quanti=150):
     fuori, inizio = [], _tn.time()
-    for n in sorted((n for n, v in saldo.items() if v), key=lambda n: -abs(saldo[n]))[:quanti]:
+    for n in sorted((n for n, v in saldo.items() if v < 0), key=lambda n: saldo[n])[:quanti]:
         if _tn.time() - inizio > secondi:
             break
-        r = _spn.run(["git", "grep", "-lwF", "-e", n, "--", "."], capture_output=True, text=True, errors="replace")
-        if len(r.stdout.splitlines()) <= NOMI_COMUNI:
+        if _spn.run(["git", "grep", "-qwF", "-e", n, "--", "."], capture_output=True).returncode == 1:
             fuori.append(n)
     return fuori
 NOMI

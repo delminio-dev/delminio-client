@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.0 — 2 December 2026
+
+- **New**: when closing, the agent looks at the session's subjects: the tasks it touched and the memories that tell them, written or opened while working. It updates each one, or rereads it and marks it still true, before the handoff goes through; the handoff says how many were updated and how many were still true. Your memories stay true without you asking at every closing.
+- **Fixed**: the memories to reread at closing and to tidy up no longer include those citing a code name still used elsewhere: only a name removed or renamed counts. They made agents reread memories that were right.
+
 ### 2.2.2 — 2 December 2026
 
 - **Fixed**: a repository that changes address, for example renamed on your git server, no longer restarts its reviews' count from zero: the code changed before still counts, and a review already done on that repository still holds under its previous name.
