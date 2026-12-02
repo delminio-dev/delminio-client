@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.2.2 — 2 December 2026
+
+- **Fixed**: a repository that changes address, for example renamed on your git server, no longer restarts its reviews' count from zero: the code changed before still counts, and a review already done on that repository still holds under its previous name.
+
 ### 2.2.1 — 2 December 2026
 
 - **Improved**: a whole folder of the repo can be marked as staying, for example the one with downloaded articles: what sits below it is no longer asked about as memory.
