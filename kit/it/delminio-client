@@ -706,7 +706,8 @@ chiedi() {
 carta_richiesta() {
   local f; f="$(cd "$(dirname "$0")" && pwd)/firme.py"
   [ -f "$f" ] || return 0
-  DELMINIO_URL="$URL" DELMINIO_TOKEN="$TOKEN" DELMINIO_STATO="$STATO" python3 "$f" _richiesta "$1" 2>/dev/null || true
+  DELMINIO_URL="$URL" DELMINIO_TOKEN="$TOKEN" DELMINIO_STATO="$STATO" DELMINIO_REMOTO="$(_remoto)" \
+    python3 "$f" _richiesta "$1" 2>/dev/null || true
 }
 
 cure() {
@@ -3423,7 +3424,7 @@ for x in json.load(sys.stdin)["repo"]:
     shift
     pid=$(cli_pid || true); sess=""; [ -n "$pid" ] && sess=$(mia_sessione "$pid")
     DELMINIO_URL="$URL" DELMINIO_TOKEN="$TOKEN" DELMINIO_SESSIONE="$sess" DELMINIO_STATO="$STATO" \
-      python3 "$(cd "$(dirname "$0")" && pwd)/firme.py" "$@"
+      DELMINIO_REMOTO="$(_remoto)" python3 "$(cd "$(dirname "$0")" && pwd)/firme.py" "$@"
     ;;
   perche)
     dove="${2:-}"

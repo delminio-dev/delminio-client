@@ -529,6 +529,7 @@ VELO_MIN = 6
 _RUN_BASE64 = re.compile(b'[A-Za-z0-9+/_-]{8,}={0,2}')
 
 def forme(valori) -> tuple:
+    valori = [*valori, *(r.strip() for v in valori if '\n' in v for r in v.splitlines())]
     grezzi = sorted({v.encode() for v in valori if len(v) >= VELO_MIN}, key=len, reverse=True)
     tutte = set()
     for v in valori:

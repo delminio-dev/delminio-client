@@ -20,6 +20,7 @@ TOKEN = os.environ.get('DELMINIO_TOKEN', '')
 STATO = os.environ.get('DELMINIO_STATO', '')
 MASSIMO = 20000
 COMMIT_MAX = 500
+FILE_ZONE_MAX = 20000
 RAMO_MAX = 200
 APP_ANDROID = ('jG9UXQXhlWwgZvpNwGNDmhcDbR_94LnCQOAcyOOgJqg',)
 PROVE_TEMPO = 900
@@ -295,7 +296,7 @@ def _ramo(h: str, nome: str='') -> dict | None:
 
 def _file(h: str) -> list:
     file = git('diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--root', h).split('\x00')
-    return [f for f in file if f.strip()][:400]
+    return [f for f in file if f.strip()][:FILE_ZONE_MAX]
 
 def segni(h: str) -> dict:
     gen = _genitori(h)
@@ -355,9 +356,10 @@ def leggi(intervallo: str, promuovi: bool=False) -> list:
     r = subprocess.run(['git', 'rev-list', '--reverse', intervallo], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         raise Rifiuto(F('intervallo_illeggibile', intervallo=intervallo, errore=(r.stderr.strip().splitlines() or ['?'])[0][:200]))
-    voluti = r.stdout.split()[-COMMIT_MAX:]
-    if not voluti:
-        return []
+    tutti = r.stdout.split()
+    return [c for i in range(0, len(tutti), COMMIT_MAX) for c in _leggi_blocco(tutti[i:i + COMMIT_MAX], promuovi)]
+
+def _leggi_blocco(voluti: list, promuovi: bool) -> list:
     remoto = _remoto()
     puliti = {h for h in voluti if _merge_pulito(h)}
     da_chiedere = [h for h in voluti if h not in puliti]
@@ -448,12 +450,14 @@ def controlla(a: list) -> int:
         print(F('nessun_commit', intervallo=intervallo))
         return 0
     conti = {'firmate': 0, 'da_firmare': 0, 'libere': 0, 'senza': 0, 'rotte': 0, 'urgenti': 0}
+    fermi = 0
     for c in commit:
         for rid, perche in _parole_rotte(c['hash'], c['msg'], c['carta']):
             print(_dice_rotta(c['hash'], rid, perche))
             conti['rotte'] += 1
         st, riga = esito(c)
         print(riga)
+        fermi += st not in PASSANO
         if st in ('firmata', 'unita'):
             conti['firmate'] += 1
         elif st in ('libera', 'pulito'):
@@ -465,11 +469,21 @@ def controlla(a: list) -> int:
         else:
             conti['da_firmare'] += 1
     print(F('esito', **conti))
-    return 1 if conti['da_firmare'] or conti['rotte'] or conti['senza'] else 0
+    return 1 if fermi or conti['rotte'] else 0
 
 def _remoto() -> str:
-    remoto = os.environ.get('DELMINIO_FIRME_REPO', '').strip() or git('remote', 'get-url', 'origin')
+    remoto = os.environ.get('DELMINIO_FIRME_REPO', '').strip() or os.environ.get('DELMINIO_REMOTO', '').strip() or _indirizzo_del_remoto()
     return re.sub('^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@', '\\1', remoto)
+
+def _indirizzo_del_remoto() -> str:
+    if (u := git('remote', 'get-url', 'origin')):
+        return u
+    ramo = git('symbolic-ref', '-q', '--short', 'HEAD')
+    nome = git('config', f'branch.{ramo}.remote') if ramo else ''
+    if not nome or nome == '.':
+        tutti = git('remote').split()
+        nome = tutti[0] if len(tutti) == 1 else ''
+    return git('remote', 'get-url', nome) if nome else ''
 
 def _quando(iso: str) -> str:
     return (iso or '')[:16].replace('T', ' ') + ' UTC' if iso else ''
@@ -981,7 +995,7 @@ def revisione(a: list) -> int:
         raise Rifiuto(F('revisione_senza_sessione', cmd=CMD))
     rilievi = int(a[2]) if len(a) > 2 and a[2].isdigit() else 0
     voluti = git('rev-list', '--no-merges', '--reverse', a[0]).split() if '..' in a[0] else [git('rev-parse', a[0]) or a[0]]
-    for h in voluti[-COMMIT_MAX:]:
+    for h in voluti:
         try:
             r = chiedi('POST', '/api/carta/revisione', {'hash': h, 'esito': a[1], 'rilievi': rilievi, 'sessione': sess})
         except Rifiuto as e:
@@ -1134,7 +1148,7 @@ def _commit(a: list) -> int:
         controlli = [x for x in controlli if x.get('codice') not in gia] + fatte
     dette = list(_parole_nel_messaggio(git('log', '-1', '--format=%B', 'HEAD'))[0])
     richieste = list(dict.fromkeys([str(x) for x in d.get('richieste') or []] + dette))
-    print(json.dumps({'file': file[:400], 'richieste': [int(x) for x in richieste if x.isdigit()], 'controlli': controlli}))
+    print(json.dumps({'file': file[:FILE_ZONE_MAX], 'richieste': [int(x) for x in richieste if x.isdigit()], 'controlli': controlli}))
     scritte = set(d.get('impronte') or [])
     if scritte and sess:
         p = _stato(f'carta-{sess}.jsonl')
@@ -1159,7 +1173,7 @@ def _prove_chieste(h: str, file: list) -> list:
     if not file or not URL or (not TOKEN):
         return []
     try:
-        r = chiedi('POST', '/api/lock/commit', {'staged': file, 'sessione': '', 'remoto': os.environ.get('DELMINIO_REMOTO') or _remoto()}, attesa=8)
+        r = chiedi('POST', '/api/lock/commit', {'staged': file, 'sessione': '', 'remoto': _remoto()}, attesa=8)
     except Rifiuto:
         return []
     return (r.get('carta') or {}).get('prove') or []

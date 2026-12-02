@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.3 — 2 December 2026
+
+- **Fixed**: the [change sign-off](https://delminio.com/en/guide/change-sign-off) check (`delminio signoffs check`, and the CI one) looks at every commit in the range and every file of each commit. Before, it only looked at the last 500 commits, and at the first 400 files of a large commit: a signed-off file further down could pass without sign-off.
+- **Fixed**: sign-off also applies to repositories whose remote is not called `origin`, such as `upstream`, or reached through an SSH alias. Before, those repositories were left out of sign-off.
+- **Fixed**: the words of a sign-off or of a dismissal have their limit again, and a very long request, which the client shortens, is no longer refused.
+- **Fixed**: when a command run with a [vault](https://delminio.com/en/guide/vault) secret prints it, a secret spanning several lines (a private key, a service account file) is covered line by line. Before, its text came out.
+- **Fixed**: the number on the Vault menu is the same one you see inside: for the administrator it also counts delegates' devices awaiting approval, for a delegate the requests of their agents. And the Sign-off one only counts the changes really waiting for your signature.
+- **Fixed**: the notification of a new passkey opens the Vault when change sign-off is turned off.
+
 ### 2.3.2 — 2 December 2026
 
 - **Fixed**: in [Decisions](https://delminio.com/en/guide/protected-decisions), “Go and decide” under “Waiting for you” and the notification of a request take you to the request to decide, even when it is a proposed change on a decision's card. Before, they only opened Decisions, and the request had to be looked for.

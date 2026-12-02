@@ -90,7 +90,7 @@ DURI
         *'"carta":{'*)
           : > "$STATO/carta"; rm -f "$STATO/carta-no"
           [ -f "$(dirname "$0")/firme.py" ] && DELMINIO_DURI="$duri" DELMINIO_STATO="$STATO" \
-            python3 "$(dirname "$0")/firme.py" _messaggio "$file" "$sess" "$controlli_f" || true ;;
+            DELMINIO_REMOTO="$(_remoto)" python3 "$(dirname "$0")/firme.py" _messaggio "$file" "$sess" "$controlli_f" || true ;;
       esac
       rm -f "$controlli_f"
     else
