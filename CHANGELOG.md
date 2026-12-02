@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.2 — 2 December 2026
+
+- **Fixed**: in [Decisions](https://delminio.com/en/guide/protected-decisions), “Go and decide” under “Waiting for you” and the notification of a request take you to the request to decide, even when it is a proposed change on a decision's card. Before, they only opened Decisions, and the request had to be looked for.
+- **Fixed**: the “Waiting for you” card said requests are decided from the Backlog; they are decided in Decisions.
+
 ### 2.3.1 — 2 December 2026
 
 - **Fixed**: a repository just added to the space connects with `delminio connect-all` even when the computer cloned it through another address of the same server, such as an SSH alias or the IP. It showed as “not cloned here” and had to be connected by hand.
