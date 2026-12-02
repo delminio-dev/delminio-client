@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.1 — 2 December 2026
+
+- **Fixed**: a repository just added to the space connects with `delminio connect-all` even when the computer cloned it through another address of the same server, such as an SSH alias or the IP. It showed as “not cloned here” and had to be connected by hand.
+
 ### 2.3.0 — 2 December 2026
 
 - **New**: when closing, the agent looks at the session's subjects: the tasks it touched and the memories that tell them, written or opened while working. It updates each one, or rereads it and marks it still true, before the handoff goes through; the handoff says how many were updated and how many were still true. Your memories stay true without you asking at every closing.
