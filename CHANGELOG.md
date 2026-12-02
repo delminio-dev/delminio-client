@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.4 — 2 December 2026
+
+- **New**: anyone who installs Delminio can give it its secrets in a file instead of the environment: `NAME_FILE=/path` next to `NAME`, like the official Postgres images. It works for the session secret (`JWT_SECRET`, and the previous one during a change), the embedder key and Delminio's other secrets. This way the secret does not appear in the container configuration, nor in the log of the tool that starts it. If the file cannot be read, Delminio does not start and says which one.
+- **Fixed**: when the daily contact with the licence service fails, Delminio's log calls it by its name, "licence service".
+
 ### 2.3.3 — 2 December 2026
 
 - **Fixed**: the [change sign-off](https://delminio.com/en/guide/change-sign-off) check (`delminio signoffs check`, and the CI one) looks at every commit in the range and every file of each commit. Before, it only looked at the last 500 commits, and at the first 400 files of a large commit: a signed-off file further down could pass without sign-off.
