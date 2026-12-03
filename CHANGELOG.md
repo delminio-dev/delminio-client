@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.6 — 3 December 2026
+
+- **Fixed**: Delminio's rules on reviewing memories, and the one on what was there before, no longer start with an “If you're about to… | Go to” table, as the shape of memories asks since 2.3.5.
+
 ### 2.3.5 — 3 December 2026
 
 - **Improved**: memories no longer ask for an “If you're looking for… | Go to” table at the top. Measured on real use, one agent in twenty saw it and it didn't change where they went: the shape now focuses on what agents actually read, the hook (which they see at startup, and from which they open almost every memory) and the section titles, from which they pick the piece. Delminio no longer reminds you of it when a memory is saved, nor among the memories to tidy up; those that have one can drop it at their next review.
