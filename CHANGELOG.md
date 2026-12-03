@@ -5,6 +5,17 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.4.0 — 3 December 2026
+
+- **New**: the answers from Delminio's makers to what you reported can be read again whenever needed: your agent asks for them with `delminio(operation="segnalazioni")`, its own and, for the admin, all of the space's. Before, they arrived only once, to the first agent that started, and the agents that came after never saw them.
+- **Improved**: `delminio review` looks for the files that memories cite in every repository of the space on that computer, and in those other spaces share with it, on every branch. Before, it only looked at the repository you ran it from, and said “is not in the repo” for files that lived in another repository, on another branch or in a folder git excludes.
+- **Improved**: under a search in the memories, the passages of past handoffs that answer the question come up more often.
+- **Improved**: on phones and tablets text is one step larger. The sizes were made for the computer, and the smallest ones couldn't be read in the hand; nothing changes on the computer.
+- **Improved**: the [Files](https://delminio.com/en/guide/files) entry has its own number in the menu, how many files your agents sent you that you haven't opened yet, and on the phone the three lines of the menu show a dot when an entry has its number. Before, the only number you saw was the Backlog's.
+- **Fixed**: an image opened from [Files](https://delminio.com/en/guide/files) is shown inside Delminio, and closes with the back button or the ✕. Before, it opened outside, and on the phone the back button closed Delminio.
+- **Fixed**: in Delminio installed from the browser on a phone, the back button goes to the previous screen. Before, it closed Delminio from any screen.
+- **Fixed**: in the notes of a Backlog item the session mark no longer appears twice (“[S8] [S8]”) when the agent had already written it.
+
 ### 2.3.6 — 3 December 2026
 
 - **Fixed**: Delminio's rules on reviewing memories, and the one on what was there before, no longer start with an “If you're about to… | Go to” table, as the shape of memories asks since 2.3.5.

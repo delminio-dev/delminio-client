@@ -236,7 +236,8 @@ M_accetta_file_assente='
 M_sessione_non_viva='❌ {nome} isn'"'"'t an open session: nothing written. Your name is in the opening.'
 M_memorie_citati_pulita='✅ memories: every file they cite is in the repo (memories checked: {n})'
 M_memorie_citati_finding='❌ “{memoria}”: {cosa} is not in the repo'
-M_memorie_citati_come='   Reread the memory against the code and fix the name (“Memory review” § Reviewing a memory). If the file lives in another repository of the space, the memory names it next to the path, and the check stays quiet.'
+M_memorie_citati_come='   Reread the memory against the code and fix the name (“Memory review” § Reviewing a memory). Every repository of the space on this computer is checked, on every branch; if the file lives in one that is not here, the memory names it next to the path, and the check stays quiet.'
+M_memorie_citati_altri='   also checked, with their branches: {nomi}'
 M_memorie_citati_cieca='⚠️ memories were not checked against the repo: Delminio does not answer ({perche}). It does not mean they are fine.'
 M_skill_nomi_pulita='✅ team skills: every path they name is in the repo (pieces checked: {n})'
 M_skill_nomi_finding='❌ {pezzo} ({file}): “{nome}” is not in the repo'
@@ -574,22 +575,71 @@ sys.exit(1)'
 cartella_backup() {
   cat "$(git rev-parse --git-common-dir 2>/dev/null)/delminio-backup" 2>/dev/null || true
 }
+PY_CLONI_QUI='
+import json, os, subprocess, sys
+qui, altre = sys.argv[1], [x for x in sys.argv[2].split(":") if x]
+radici = [os.path.dirname(qui), os.path.expanduser("~")] + altre
+visti, cloni = set(), []
+for radice in radici:
+    for d, sotto, _ in os.walk(radice):
+        livello = d[len(radice):].count(os.sep)
+        if ".git" in sotto and os.path.isdir(os.path.join(d, ".git")):   # un clone, non un worktree
+            p = os.path.realpath(d)
+            if p not in visti:
+                visti.add(p)
+                r = subprocess.run(["git", "-C", d, "remote", "get-url", "origin"], capture_output=True, text=True)
+                if r.returncode != 0:
+                    nomi = subprocess.run(["git", "-C", d, "remote"], capture_output=True, text=True).stdout.split()
+                    if len(nomi) == 1:
+                        r = subprocess.run(["git", "-C", d, "remote", "get-url", nomi[0]], capture_output=True, text=True)
+                if r.returncode == 0 and r.stdout.strip():
+                    cloni.append((p, r.stdout.strip()))
+        sotto[:] = [x for x in sotto if not x.startswith(".") and x != "node_modules"] if livello < 2 else []
+print(json.dumps({"cloni": cloni}))
+'
+PY_CLONI_REMOTI='import json,re,sys
+c = json.load(sys.stdin)["cloni"]
+print(json.dumps({"remoti": [re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@", r"\1", r) for _, r in c]}))'
 PY_CITATI_CORPO='
 import json, os, subprocess, sys
-radice = sys.argv[1]
-def git(*a):
+radici = sys.argv[1:]
+def git(radice, *a):
     return subprocess.run(["git", "-C", radice, *a], capture_output=True, text=True).stdout
-file = [f for f in git("ls-files", "-co", "--exclude-standard", "-z").split("\0")
-        if f and os.path.lexists(os.path.join(radice, f))]
-ignorati = [f for f in git("ls-files", "-oi", "--exclude-standard", "--directory", "-z").split("\0") if f]
-per = {}
-for f in ignorati:
-    if not f.endswith("/"):
-        per.setdefault(os.path.dirname(f), []).append(f)
-molti = {d for d, v in per.items() if d and len(v) >= 20}
-ignorati = [f for f in ignorati if f.endswith("/") or os.path.dirname(f) not in molti] + [d + "/" for d in sorted(molti)]
-print(json.dumps({"file": file, "ignorati": ignorati, "remoto": git("remote", "get-url", "origin").strip()}))
+file, ignorati = set(), set()
+for radice in radici:
+    file.update(f for f in git(radice, "ls-files", "-co", "--exclude-standard", "-z").split("\0")
+                if f and os.path.lexists(os.path.join(radice, f)))
+    for ref in git(radice, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split():
+        if not ref.endswith("/HEAD"):
+            file.update(f for f in git(radice, "ls-tree", "-r", "-z", "--name-only", ref).split("\0") if f)
+    sue = [f for f in git(radice, "ls-files", "-oi", "--exclude-standard", "--directory", "-z").split("\0") if f]
+    cartelle = [f for f in sue if f.endswith("/")]
+    if cartelle:
+        p = subprocess.run(["git", "-C", radice, "check-ignore", "-z", "--stdin"],
+                           input="\0".join(cartelle) + "\0", capture_output=True, text=True)
+        davvero = set(p.stdout.split("\0")) if p.returncode in (0, 1) else set(cartelle)
+        for c in cartelle:
+            if c not in davvero:
+                sue.remove(c)
+                dentro = [f for f in git(radice, "ls-files", "-oi", "--exclude-standard", "-z", "--", c).split("\0") if f]
+                sue += dentro + sorted({os.path.dirname(f) + "/" for f in dentro if len(os.path.dirname(f)) >= len(c)})
+    per = {}
+    for f in sue:
+        if not f.endswith("/"):
+            per.setdefault(os.path.dirname(f), []).append(f)
+    molti = {d for d, v in per.items() if d and len(v) >= 20}
+    ignorati.update([f for f in sue if f.endswith("/") or os.path.dirname(f) not in molti] + [d + "/" for d in molti])
+print(json.dumps({"file": sorted(file), "ignorati": sorted(ignorati),
+                  "remoto": git(radici[0], "remote", "get-url", "origin").strip()}))
 '
+PY_CLONI_DELLO_SPAZIO='import json,os,sys
+cloni = json.loads(os.environ["DELMINIO_CLONI"])["cloni"]
+qui = os.path.realpath(sys.argv[1])
+r = json.load(sys.stdin)
+for x in (r.get("repo") or []) + (r.get("ricevuti") or []):
+    for i in x.get("trovati") or []:
+        if 0 <= i < len(cloni) and cloni[i][0] != qui:
+            print(cloni[i][0])'
 PY_CITATI_RIGHE='
 import json, subprocess, sys
 r = json.load(sys.stdin)
@@ -2532,7 +2582,16 @@ if r.get("ferma"):
     else
       _f "$M_skill_nomi_cieca" perche "$(perche_no)"
     fi
-    if corpo=$(python3 -c "$PY_CITATI_CORPO" "$radice") \
+    altri_qui=()
+    if cloni=$(python3 -c "$PY_CLONI_QUI" "$radice" "${DELMINIO_CERCA_IN:-}" 2>/dev/null) \
+        && ric=$(printf '%s' "$cloni" | python3 -c "$PY_CLONI_REMOTI") \
+        && ric=$(chiedi POST /api/repo/riconosci "$ric"); then
+      mapfile -t altri_qui < <(printf '%s' "$ric" | DELMINIO_CLONI="$cloni" python3 -c "$PY_CLONI_DELLO_SPAZIO" "$radice")
+    fi
+    if [ "${#altri_qui[@]}" -gt 0 ]; then
+      _f "$M_memorie_citati_altri" nomi "$(for d in "${altri_qui[@]}"; do basename "$d"; done | paste -sd, - | sed 's/,/, /g')"
+    fi
+    if corpo=$(python3 -c "$PY_CITATI_CORPO" "$radice" "${altri_qui[@]}") \
         && r=$(CHIEDI_TEMPO=60 chiedi POST /api/memories/citati "$corpo"); then
       citati=$(printf '%s' "$r" | python3 -c "$PY_CITATI_RIGHE" "$radice")
       while IFS=$'\t' read -r k a b; do
@@ -3378,32 +3437,8 @@ sys.exit(0 if any(x.get("chiave") == sys.argv[1] and x.get("trovati") for x in j
     ;;
   agganciali)
     qui=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "$M_lancialo_dentro_repo" >&2; exit 1; }
-    trovati=$(python3 - "$qui" "${DELMINIO_CERCA_IN:-}" <<'CERCA'
-import json, os, subprocess, sys
-qui, altre = sys.argv[1], [x for x in sys.argv[2].split(":") if x]
-radici = [os.path.dirname(qui), os.path.expanduser("~")] + altre
-visti, cloni = set(), []
-for radice in radici:
-    for d, sotto, _ in os.walk(radice):
-        livello = d[len(radice):].count(os.sep)
-        if ".git" in sotto and os.path.isdir(os.path.join(d, ".git")):
-            p = os.path.realpath(d)
-            if p not in visti:
-                visti.add(p)
-                r = subprocess.run(["git", "-C", d, "remote", "get-url", "origin"], capture_output=True, text=True)
-                if r.returncode != 0:
-                    nomi = subprocess.run(["git", "-C", d, "remote"], capture_output=True, text=True).stdout.split()
-                    if len(nomi) == 1:
-                        r = subprocess.run(["git", "-C", d, "remote", "get-url", nomi[0]], capture_output=True, text=True)
-                if r.returncode == 0 and r.stdout.strip():
-                    cloni.append((p, r.stdout.strip()))
-        sotto[:] = [x for x in sotto if not x.startswith(".") and x != "node_modules"] if livello < 2 else []
-print(json.dumps({"cloni": cloni}))
-CERCA
-)
-    corpo=$(printf '%s' "$trovati" | python3 -c 'import json,re,sys
-c = json.load(sys.stdin)["cloni"]
-print(json.dumps({"remoti": [re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@", r"\1", r) for _, r in c]}))')
+    trovati=$(python3 -c "$PY_CLONI_QUI" "$qui" "${DELMINIO_CERCA_IN:-}")
+    corpo=$(printf '%s' "$trovati" | python3 -c "$PY_CLONI_REMOTI")
     r=$(chiedi POST /api/repo/riconosci "$corpo") || { echo "❌ $(perche_no)" >&2; exit 1; }
     elenco=$(DELMINIO_CLONI="$trovati" python3 -c 'import json,os,sys
 cloni = json.loads(os.environ["DELMINIO_CLONI"])["cloni"]
