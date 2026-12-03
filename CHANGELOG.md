@@ -5,6 +5,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.3.5 — 3 December 2026
+
+- **Improved**: memories no longer ask for an “If you're looking for… | Go to” table at the top. Measured on real use, one agent in twenty saw it and it didn't change where they went: the shape now focuses on what agents actually read, the hook (which they see at startup, and from which they open almost every memory) and the section titles, from which they pick the piece. Delminio no longer reminds you of it when a memory is saved, nor among the memories to tidy up; those that have one can drop it at their next review.
+- **Fixed**: [Sign-offs](https://delminio.com/en/guide/change-sign-off) opened from a link in a space that doesn't have them say the plan doesn't include them. Before, the page said “Not Found”, like a fault.
+- **Fixed**: when your agent adds or changes a [review](https://delminio.com/en/guide/memory-review) while another write to the reviews is under way, neither is lost. Before, one could disappear, and the memory review Delminio sets up would never come back.
+- **Fixed**: on a computer shared by several people, when connecting a repository reached through an SSH alias, the alias's real address is remembered in a folder that is yours alone. Before, another person on the machine could prepare that folder and have the repository connected with an address of their choosing.
+
 ### 2.3.4 — 2 December 2026
 
 - **New**: anyone who installs Delminio can give it its secrets in a file instead of the environment: `NAME_FILE=/path` next to `NAME`, like the official Postgres images. It works for the session secret (`JWT_SECRET`, and the previous one during a change), the embedder key and Delminio's other secrets. This way the secret does not appear in the container configuration, nor in the log of the tool that starts it. If the file cannot be read, Delminio does not start and says which one.

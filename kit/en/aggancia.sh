@@ -424,6 +424,11 @@ cd "$radice"
 avvisa() { printf '⚠️  %s\n' "$*" >&2; }
 senza_credenziali() { sed -E 's#([A-Za-z][A-Za-z0-9+.-]*://)[^/[:space:]]*@#\1#g'; }
 STATO="${TMPDIR:-/tmp}/delminio-$(id -u)"
+mkdir -p "$STATO" 2>/dev/null; chmod 700 "$STATO" 2>/dev/null
+if [ -L "$STATO" ] || [ ! -O "$STATO" ]; then
+  STATO="${XDG_CACHE_HOME:-$HOME/.cache}/delminio-stato"
+  mkdir -p "$STATO" && chmod 700 "$STATO"
+fi
 _nome_remoto() {
   git ${1:+-C "$1"} remote get-url origin >/dev/null 2>&1 && { echo origin; return 0; }
   local r
