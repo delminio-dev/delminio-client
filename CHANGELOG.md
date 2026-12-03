@@ -5,6 +5,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.5.0 — 3 December 2026
+
+- **New**: two-step verification in the Cloud. After the email code Delminio asks for the six digits from an authenticator app on your phone, so anyone who gets into your mailbox still cannot get in. You turn it on and off from your account page, opened from [Your account](https://delminio.com/en/guide/account) → Security.
+- **Improved**: a [protected decision](https://delminio.com/en/guide/protected-decisions) covers up to 40 files and 40 commands, twice as many as before: decisions on your clients' data, which close every road one by one, fit whole. The guide states the limit, and the refusal beyond it says what to do.
+- **Fixed**: anyone who had turned on two-step verification gets into their account page with the six digits from the app. Before, they were locked out, and could not even delete the account.
+- **Fixed**: when a protected decision changes while one of its proposals is waiting, the proposal closes by itself as stale and leaves Waiting for you, and Delminio tells the agent that made it that it is not a no: if still needed, it makes it again from how it is now. Before, the proposal stayed there, Approve said to reject it, and the agent received “rejected” as a no on the merits.
+
 ### 2.4.0 — 3 December 2026
 
 - **New**: the answers from Delminio's makers to what you reported can be read again whenever needed: your agent asks for them with `delminio(operation="segnalazioni")`, its own and, for the admin, all of the space's. Before, they arrived only once, to the first agent that started, and the agents that came after never saw them.
