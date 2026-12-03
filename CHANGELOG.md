@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.5.1 — 4 December 2026
+
+- **Improved**: when you start an agent from a terminal and it first has to download the new version of its CLI, the terminal shows a bar with the percentage and the megabytes, even when another session on the same computer is doing the download. Before, it showed only “⏳” for up to a couple of minutes without saying how far it had got.
+- **Fixed**: when Delminio cannot reach the server, it says so on opening (“Can't reach …”) and retries by itself; **Try again** does it at once. Before, the screen stayed blank without a word.
+- **Fixed**: the [Vault](https://delminio.com/en/guide/vault) and [Change sign-off](https://delminio.com/en/guide/change-sign-off) items stay in the menu even on a network that drops requests, and are there right after signing in with a password. Before, they came and went, and after signing in they were missing until the page was reloaded.
+
 ### 2.5.0 — 3 December 2026
 
 - **New**: two-step verification in the Cloud. After the email code Delminio asks for the six digits from an authenticator app on your phone, so anyone who gets into your mailbox still cannot get in. You turn it on and off from your account page, opened from [Your account](https://delminio.com/en/guide/account) → Security.

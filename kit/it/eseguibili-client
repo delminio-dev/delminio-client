@@ -3511,6 +3511,90 @@ def prova_qwen(riga, dal_motore=''):
         note.append(F('prova_cache_muta'))
     esito = 'non_va' if not tool or (contesto is not None and contesto < PROVA_CONTESTO_MIN) else 'va' if letti else 'senza_cache'
     return {'esito': esito, 'tool': tool, 'cache': {'letti': letti, 'totale': totale}, 'contesto': contesto, 'nota': '; '.join(note)}
+_BARRA = {'su': 0, 'detta': None}
+
+def _file_lavoro(registro):
+    return registro + '.lavoro'
+
+def lavoro_scrivi(registro, percento, passo):
+    try:
+        with open(_file_lavoro(registro) + '.nuovo', 'w', encoding='utf-8') as f:
+            json.dump({'percento': percento, 'passo': passo}, f)
+        os.replace(_file_lavoro(registro) + '.nuovo', _file_lavoro(registro))
+    except OSError:
+        pass
+
+def lavoro_via(registro):
+    try:
+        os.remove(_file_lavoro(registro))
+    except OSError:
+        pass
+
+def lavoro_leggi(registro):
+    try:
+        with open(_file_lavoro(registro), encoding='utf-8') as f:
+            d = json.load(f)
+        return (float(d['percento']), str(d['passo']))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+class _DopoLaBarra:
+
+    def __init__(self, vero, errori):
+        self._vero, self._errori = (vero, errori)
+
+    def write(self, s):
+        if s:
+            _barra_cancella(self._errori)
+        return self._vero.write(s)
+
+    def __getattr__(self, nome):
+        return getattr(self._vero, nome)
+
+def barra_accendi():
+    if not sys.stderr.isatty() or isinstance(sys.stderr, _DopoLaBarra):
+        return False
+    errori = sys.stderr
+    sys.stdout, sys.stderr = (_DopoLaBarra(sys.stdout, errori), _DopoLaBarra(errori, errori))
+    _BARRA['errori'] = errori
+    return True
+
+def _barra_cancella(errori):
+    if _BARRA['su']:
+        errori.write('\r' + ('\x1b[%dA' % (_BARRA['su'] - 1) if _BARRA['su'] > 1 else '') + '\x1b[J')
+        _BARRA['su'] = 0
+
+def barra(percento, passo):
+    errori = _BARRA.get('errori')
+    if errori is None or (percento, passo) == _BARRA['detta']:
+        return
+    _BARRA['detta'] = (percento, passo)
+    n = max(0, min(100, int(percento)))
+    pieni = n // 10
+    riga = f"[{'█' * pieni}{'░' * (10 - pieni)}] {n:3d}%  {passo}"
+    colonne = max(20, shutil.get_terminal_size((80, 24)).columns)
+    _barra_cancella(errori)
+    errori.write(riga)
+    errori.flush()
+    _BARRA['su'] = -(-len(riga) // colonne)
+
+def barra_via():
+    errori = _BARRA.get('errori')
+    if errori is not None and _BARRA['su']:
+        _barra_cancella(errori)
+        errori.flush()
+
+def aspetta_il_lucchetto(lucchetto, registro):
+    while True:
+        try:
+            fcntl.flock(lucchetto, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            punto = lavoro_leggi(registro)
+            if punto:
+                barra(*punto)
+            time.sleep(0.5)
+    barra_via()
 
 def comando_prova(a, righe, dati, base, token):
     riga = next((r for r in righe if a.nomi and r.get('nome') == a.nomi[0]), None)
@@ -3725,6 +3809,8 @@ def main():
         return 3 if os.environ.get('DELMINIO_AL_LANCIO_ATTESO') else 0
     if al_lancio and (not os.environ.get('DELMINIO_AL_LANCIO_ATTESO')):
         print(F('al_lancio'), file=sys.stderr)
+    if al_lancio:
+        barra_accendi()
     if a.comando == 'prova':
         return comando_prova(a, righe, dati, base, token)
     if a.comando == 'rinomina':
@@ -3742,12 +3828,13 @@ def main():
                 print(F('allinea_in_corso'))
                 return 0
             print(F('al_lancio_attesa'), file=sys.stderr)
-            fcntl.flock(lucchetto, fcntl.LOCK_EX)
+            aspetta_il_lucchetto(lucchetto, registro)
             lucchetto.close()
             os.environ['DELMINIO_AL_LANCIO_ATTESO'] = '1'
             sys.stderr.flush()
             os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
         else:
+            lavoro_via(registro)
             if _del_file(registro) != letto and (not os.environ.get('DELMINIO_RILETTO')):
                 lucchetto.close()
                 os.environ['DELMINIO_RILETTO'] = '1'
@@ -3759,7 +3846,10 @@ def main():
     senza_cli = set()
     detto = [0.0]
 
-    def avanza(percento, passo, subito=False):
+    def avanza(percento, passo, subito=False, parte=None):
+        punto = 100.0 * parte if parte is not None else percento
+        lavoro_scrivi(registro, punto, passo)
+        barra(punto, passo)
         if not subito and time.time() - detto[0] < 2:
             return
         detto[0] = time.time()
@@ -3789,7 +3879,7 @@ def main():
         try:
             voluta = versione_voluta(r, canali)
             avanza(quota, F('passo_controllo', nome=r['nome'], cli=nome_cli, versione=voluta), subito=True)
-            su = lambda f, t, q=quota, n=nome_cli, vv=voluta, nn=r['nome']: avanza(q + 90.0 / quante * (f / t if t else 0), F('passo_scarico', nome=nn, cli=n, versione=vv, mb=f // 1000000) + (F('passo_di', mb=t // 1000000) if t else ''))
+            su = lambda f, t, q=quota, n=nome_cli, vv=voluta, nn=r['nome']: avanza(q + 90.0 / quante * (f / t if t else 0), F('passo_scarico', nome=nn, cli=n, versione=vv, mb=f // 1000000) + (F('passo_di', mb=t // 1000000) if t else ''), parte=f / t if t else None)
             cli = assicura_codex(voluta, os.path.expanduser(a.versioni_codex), prova, su=su) if r.get('cli') == 'codex' else assicura_qwen(voluta, os.path.expanduser(a.versioni_qwen), prova, su=su) if r.get('cli') == 'qwen' else assicura_opencode(voluta, os.path.expanduser(a.versioni_opencode), prova, su=su) if r.get('cli') == 'opencode' else assicura_cli(voluta, versioni, prova, su=su)
             if personaggio(r) and r.get('cli') in ('claude', 'qwen'):
                 assicura_canale(a.url, token, r['porta'])
@@ -3884,6 +3974,8 @@ def main():
     sp['registro'], sp['quando'] = (dati.get('impronta', ''), int(time.time()))
     sp['skill_scelte'] = dati.get('skill_scelte') or []
     _scrivi(registro, mio)
+    lavoro_via(registro)
+    barra_via()
     if esito == 0 and righe and (not prova):
         pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode)], nudo(bin_dir, versioni))
     r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli)
