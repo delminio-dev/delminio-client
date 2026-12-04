@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.6.1 — 4 December 2026
+
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), under the agent of a running role, the tokens of its current conversation, as for sessions. Before, its row only said who it was and since when.
+
 ### 2.6.0 — 4 December 2026
 
 - **New**: the agents of the [roles](https://delminio.com/en/guide/agent-roles) that are running — an advisor, for example — appear in the [Dashboard](https://delminio.com/en/guide/dashboard) beside the sessions, and from [Files](https://delminio.com/en/guide/files) you can send them a file: it arrives in their working folder, and the agent receives the path and your note. Before, they weren't in the Dashboard, and a file could only go to a session.

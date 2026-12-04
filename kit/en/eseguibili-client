@@ -1063,6 +1063,7 @@ def posta_ruolo(argv):
     if momento == 'volo' and evento.get('agent_id'):
         return 0
     if momento == 'fine':
+        _consumi_del_ruolo(base, token, evento, radice_di(canale, evento))
         try:
             _get(f'{base}/api/canale/ruolo?momento=fine', token, timeout=5)
         except (OSError, ValueError, urllib.error.URLError):
@@ -1071,9 +1072,7 @@ def posta_ruolo(argv):
     casa = evento.get('cwd') or os.getcwd()
     cli = _pid_della_cli()
     sid = re.sub('[^A-Za-z0-9_-]', '', str(evento.get('session_id') or cli))[:64]
-    stato = os.path.join(os.path.dirname(canale), 'posta')
-    os.makedirs(stato, mode=448, exist_ok=True)
-    radice = os.path.join(stato, os.path.splitext(os.path.basename(canale))[0] + '-' + sid)
+    radice = radice_di(canale, evento, sid)
     if momento == 'volo':
         try:
             if time.time() - os.path.getmtime(radice + '.volo') < 10:
@@ -1091,7 +1090,7 @@ def posta_ruolo(argv):
                     dopo = f.read().strip()
             except OSError:
                 dopo = ''
-            q = urllib.parse.urlencode({'dopo': dopo, 'momento': momento})
+            q = urllib.parse.urlencode({'dopo': dopo, 'momento': momento, 'conversazione': sid})
             try:
                 r = json.loads(_get(f'{base}/api/canale/ruolo?{q}', token, timeout=10))
             except urllib.error.HTTPError as e:
@@ -1130,6 +1129,7 @@ def posta_ruolo(argv):
         nulla = os.open(os.devnull, os.O_RDWR)
         for fd in (0, 1, 2):
             os.dup2(nulla, fd)
+    _consumi_del_ruolo(base, token, evento, radice)
     with open(radice + '.attesa', 'w', encoding='utf-8') as f:
         f.write(str(os.getpid()))
     giri = 0
@@ -1212,6 +1212,29 @@ def _ritira_file_del_ruolo(base, token, casa):
             _get(f'{base}/api/canale/ruolo/file/{fid}/ritirato', token, timeout=10, metodo='POST', corpo={'percorso': dest})
         except (OSError, ValueError, urllib.error.URLError):
             pass
+
+def radice_di(canale, evento, sid=None):
+    if sid is None:
+        sid = re.sub('[^A-Za-z0-9_-]', '', str(evento.get('session_id') or _pid_della_cli()))[:64]
+    stato = os.path.join(os.path.dirname(canale), 'posta')
+    os.makedirs(stato, mode=448, exist_ok=True)
+    return os.path.join(stato, os.path.splitext(os.path.basename(canale))[0] + '-' + sid)
+
+def _consumi_del_ruolo(base, token, evento, radice):
+    lettore = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'consumi.py')
+    if not evento or not os.path.isfile(lettore):
+        return
+    try:
+        r = subprocess.run([sys.executable, lettore, radice + '.consumi'], input=json.dumps(evento), capture_output=True, text=True, timeout=5)
+        dati = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return
+    if not dati:
+        return
+    try:
+        _get(f'{base}/api/canale/ruolo', token, timeout=5, metodo='POST', corpo={'consumi': dati})
+    except (OSError, ValueError, urllib.error.URLError):
+        pass
 GIORNI_DOPO_UN_CRASH = 3
 CONVERSAZIONI = ('subito', 'fine_sessione')
 
