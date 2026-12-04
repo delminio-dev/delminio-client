@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.7.0 — 4 December 2026
+
+- **New**: in [Sign-off](https://delminio.com/en/guide/change-sign-off), when a person leaves the space and asks for their data to be erased, the administrator can delete their name: the trail keeps a code instead of their login, and the signatures made with their phone still verify. From this version every person in the trail is written as a code, and the report shows their name beside it while it exists.
+- **Improved**: the Delminio Enterprise kit also carries the list of component licences in English.
+- **Fixed**: in an installation with several spaces, a member of a space who is not in the main one can add their passkey from the [Vault](https://delminio.com/en/guide/vault) or from [Sign-off](https://delminio.com/en/guide/change-sign-off). Before, their account password was always rejected, and the passkey couldn't be added.
+
 ### 2.6.1 — 4 December 2026
 
 - **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), under the agent of a running role, the tokens of its current conversation, as for sessions. Before, its row only said who it was and since when.

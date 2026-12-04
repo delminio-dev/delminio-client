@@ -2,8 +2,11 @@
 
 Shared memory for your AI coding agents: Claude Code, Codex, Qwen Code and OpenCode. This repository holds everything Delminio runs on your computer, so you can read it before you connect. The service itself runs on Delminio Cloud, in the EU, or on your own server with Delminio Enterprise. Its code is not here.
 
+Published at [git.delminio.com/delminio-client](https://git.delminio.com/delminio-client) and on [github.com/delminio-dev/delminio-client](https://github.com/delminio-dev/delminio-client), updated with every release: same code, same signature.
+
 ```
 git clone https://git.delminio.com/delminio-client
+git clone https://github.com/delminio-dev/delminio-client
 ```
 
 ## Read before you connect

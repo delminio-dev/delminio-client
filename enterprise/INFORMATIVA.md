@@ -1,7 +1,7 @@
 # Delminio — Informativa sul contatto giornaliero e sulle segnalazioni
 
 _Ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 («GDPR»). Versione
-1.7 del 9 novembre 2026._
+1.8 del 4 dicembre 2026._
 
 ## Che cosa riguarda
 
@@ -10,7 +10,8 @@ le memorie, i messaggi, gli account né alcun altro contenuto scritto dagli
 utenti**, salvo le segnalazioni che un utente decide di mandarci. Questa
 informativa riguarda il controllo della licenza — una volta al giorno
 l'installazione chiama il servizio di licenze del Licenziante per sapere se la
-chiave è ancora valida — e le segnalazioni (in fondo).
+chiave è ancora valida —, lo scaricamento del Software dal registro del
+Licenziante e le segnalazioni (in fondo).
 
 ## Titolare del trattamento
 
@@ -30,6 +31,10 @@ Ad ogni contatto il servizio riceve:
 
 Nient'altro: né i nomi degli account, né le memorie, né i loro titoli.
 
+Quando il Software si scarica dal registro, il registro annota l'ora, l'indirizzo
+IP, la versione richiesta, l'esito e la versione del programma che scarica, con il
+sistema operativo della macchina. Il nome utente del registro non viene annotato.
+
 Questi dati, di norma, riguardano un'azienda e non una persona. Possono
 diventare dati personali quando il Licenziatario è una persona fisica (per
 esempio un professionista) o quando l'indirizzo IP è riconducibile a una
@@ -44,6 +49,7 @@ persona.
 | sapere quali versioni sono in uso, per gli aggiornamenti e l'assistenza | legittimo interesse a mantenere il Software (art. 6.1.f) |
 | accertare l'uso oltre i posti o la durata acquistati, o con una chiave revocata | legittimo interesse a tutelare i propri diritti (art. 6.1.f) |
 | limitare le chiamate eccessive al servizio (l'indirizzo IP, tenuto in memoria per non più di dieci minuti) | legittimo interesse alla sicurezza del servizio (art. 6.1.f) |
+| consegnare il Software e i suoi aggiornamenti solo a chi ha una licenza | esecuzione del contratto di licenza (art. 6.1.b) |
 
 Il conferimento è necessario: senza il contatto, dopo quindici giorni il
 Software passa in sola lettura.
@@ -55,7 +61,8 @@ Software passa in sola lettura.
   dopo la sua cessazione, poi vengono cancellati;
 - gli indirizzi IP: in memoria per non più di dieci minuti per il limite alle chiamate; nei
   registri tecnici del servizio solo quando una richiesta va in errore, per un mese,
-  poi si cancellano da soli.
+  poi si cancellano da soli;
+- i dati degli scaricamenti: un mese, poi si cancellano da soli.
 
 ## Chi li vede
 

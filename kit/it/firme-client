@@ -200,6 +200,7 @@ FRASI = {
     "gov_persona_entrata": "{quando} \u2014 {persona} entra nello spazio come {ruolo}, invitata da {chi}",
     "gov_persona_spenta": "{quando} \u2014 {persona} esce dallo spazio (account spento)",
     "gov_persona_riaccesa": "{quando} \u2014 {persona} torna nello spazio (account riacceso)",
+    "gov_persona_sciolta": "{quando} \u2014 {persona}: il legame col nome \xe8 sciolto, nelle firme resta il codice (deciso da {chi})",
     "gov_passkey_nuova": "{quando} \u2014 {persona} aggiunge la passkey \xab{nome}\xbb per {rp}, confermata con {come}",
     "gov_passkey_revocata": "{quando} \u2014 {chi} revoca la passkey \xab{nome}\xbb di {persona}",
     "perche_chiave": "la passkey non \xe8 nella catena, o non \xe8 di chi firma",
@@ -387,6 +388,7 @@ def _mancano(k: dict) -> str:
     nomi = {'prove': F('manca_prove'), 'autore': F('manca_autore'), 'persone': F('manca_firma_revisore') if k.get('rivista') else F('manca_persone')}
     return ', '.join((nomi.get(m, m) for m in k.get('mancano') or []))
 MOSTRATI: dict = {}
+PASSKEY: dict = {}
 
 def nome(login: str) -> str:
     return MOSTRATI.get(login) or login
@@ -690,7 +692,7 @@ def _dispositivo(f: dict, k: dict, fatti: dict) -> tuple:
     if perche:
         return (F('res_passkey_non_torna', perche=perche, persona=nome(persona)), False)
     come = F('res_passkey_mail') if chiave.get('provata') == 'mail' else F('res_passkey_password')
-    return (F('res_passkey', nome=chiave.get('nome') or '—', persona=nome(persona), quando=_quando(chiave.get('quando')), come=come), True)
+    return (F('res_passkey', nome=chiave.get('nome') or PASSKEY.get(chiave.get('id')) or '—', persona=nome(persona), quando=_quando(chiave.get('quando')), come=come), True)
 
 def _chi_e_entrato(persona: str, fatti: dict) -> str:
     e = fatti['persone'].get(persona) or {}
@@ -728,12 +730,14 @@ def _governo(g: dict) -> str:
             return F('gov_persona_entrata', quando=quando, persona=detto(g.get('persona') or '?'), ruolo=g.get('ruolo') or '?', chi=detto(g.get('invitata_da') or '?'))
         if g.get('gesto') == 'spenta':
             return F('gov_persona_spenta', quando=quando, persona=detto(g.get('persona') or '?'))
+        if g.get('gesto') == 'sciolta':
+            return F('gov_persona_sciolta', quando=quando, persona=detto(g.get('persona') or '?'), chi=chi)
         return F('gov_persona_riaccesa', quando=quando, persona=detto(g.get('persona') or '?'))
     if g['tipo'] == 'chiave':
         if g.get('creata'):
             come = F('res_passkey_mail') if g.get('provata') == 'mail' else F('res_passkey_password')
-            return F('gov_passkey_nuova', quando=quando, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or '—', rp=g.get('rp') or '?', come=come)
-        return F('gov_passkey_revocata', quando=quando, chi=chi, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or '—')
+            return F('gov_passkey_nuova', quando=quando, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or PASSKEY.get(g.get('id')) or '—', rp=g.get('rp') or '?', come=come)
+        return F('gov_passkey_revocata', quando=quando, chi=chi, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or PASSKEY.get(g.get('id')) or '—')
     if g['tipo'] == 'urgenza':
         return F('gov_urgenza', quando=quando, chi=chi, commit=(g.get('hash') or '?')[:10], repo=g.get('remoto') or '?', perche=g.get('perche') or '')
     if g['tipo'] == 'lettore':
@@ -770,6 +774,7 @@ def resoconto(a: list) -> int:
     d = chiedi('GET', '/api/carta/catena?repo=' + urllib.parse.quote(_remoto(), safe=''))
     anelli = d.get('anelli') or []
     MOSTRATI.update(d.get('mostrati') or {})
+    PASSKEY.update(d.get('passkey') or {})
     verdetto, ok = _verifica(anelli)
     fatti = _dalla_catena(anelli)
     altrove = set(d.get('altrove') or [])
