@@ -1,13 +1,13 @@
 # Delminio — Informativa sul contatto giornaliero e sulle segnalazioni
 
 _Ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 («GDPR»). Versione
-1.8 del 4 dicembre 2026._
+1.9 del 4 dicembre 2026._
 
 ## Che cosa riguarda
 
 Delminio funziona sui sistemi del Licenziatario e **non invia mai al Licenziante
 le memorie, i messaggi, gli account né alcun altro contenuto scritto dagli
-utenti**, salvo le segnalazioni che un utente decide di mandarci. Questa
+utenti**, salvo le segnalazioni che un utente decide di inviare. Questa
 informativa riguarda il controllo della licenza — una volta al giorno
 l'installazione chiama il servizio di licenze del Licenziante per sapere se la
 chiave è ancora valida —, lo scaricamento del Software dal registro del
@@ -80,19 +80,19 @@ diritto di proporre reclamo al Garante per la protezione dei dati personali
 
 ## Le segnalazioni
 
-Quando un utente lo chiede, o lo approva, il suo agente ci manda una
+Quando un utente lo chiede, o lo approva, il suo agente invia al Licenziante una
 segnalazione: un testo scritto apposta per chiedere una funzione o descrivere
-un difetto. Riceviamo il testo, l'identificativo della chiave e
+un difetto. Il Licenziante riceve il testo, l'identificativo della chiave e
 dell'installazione, la versione e il nome dell'account che l'ha mandata. Il
 Software maschera le credenziali che riconosce, e l'agente ha la regola di non
-riportarvi memorie né dati di persone; se ve ne finiscono, li trattiamo solo
-per rispondere.
+riportarvi memorie né dati di persone; se ve ne finiscono, il Licenziante li tratta
+solo per rispondere.
 
 | Finalità | Base giuridica |
 |---|---|
 | rispondere alla segnalazione e correggere o migliorare il Software | esecuzione del contratto (art. 6.1.b) e legittimo interesse a mantenere il Software (art. 6.1.f) |
 
-Le conserviamo per la durata del contratto e per 12 mesi dopo. L'amministratore
+Si conservano per la durata del contratto e per 12 mesi dopo. L'amministratore
 del Licenziatario può spegnere le segnalazioni dal pannello: da quel momento non
 parte più niente.
 
@@ -105,3 +105,6 @@ che Delminio tiene in un repository git va dai sistemi del Licenziatario al
 repository che il Licenziatario sceglie, mai al Licenziante (art. 9 del
 contratto); se quel repository sta presso un fornitore esterno, il rapporto con
 il fornitore è del Licenziatario.
+
+Questa informativa è disponibile anche in inglese; in caso di differenze prevale il
+testo italiano.

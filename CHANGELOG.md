@@ -5,6 +5,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.7.2 — 4 December 2026
+
+- **Improved**: the Delminio Enterprise kit carries the licence (1.7) and the privacy notice (1.9) in English too, and the installer shows them in English to anyone using it in English. The Italian text prevails, and both say so.
+
+### 2.7.1 — 4 December 2026
+
+- **Improved**: in the Cloud the Terms for personal use move to version 1.5 and the Privacy notice for people to 0.10, which also covers [Sign-off](https://delminio.com/en/guide/change-sign-off): at your next sign-in Delminio asks you to accept them. The Sign-off terms change too (the name of a person who leaves can become a code), and so does the opening of the [Vault](https://delminio.com/en/guide/vault) terms: anyone who accepted them accepts them again when opening it.
+
 ### 2.7.0 — 4 December 2026
 
 - **New**: in [Sign-off](https://delminio.com/en/guide/change-sign-off), when a person leaves the space and asks for their data to be erased, the administrator can delete their name: the trail keeps a code instead of their login, and the signatures made with their phone still verify. From this version every person in the trail is written as a code, and the report shows their name beside it while it exists.

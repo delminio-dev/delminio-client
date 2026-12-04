@@ -1,6 +1,6 @@
 # Delminio — Contratto di licenza d'uso
 
-_Versione 1.6 del 26 novembre 2026._
+_Versione 1.7 del 4 dicembre 2026._
 
 **Fra** Luigi Casini, con sede in Località Tregozzano 45, 52100 Arezzo (AR),
 P. IVA 02356410510, PEC casini.luigi@pec.it (il «**Licenziante**»)
@@ -254,7 +254,8 @@ competente in via esclusiva il Foro di Firenze.
 
 Il contratto, con l'Ordine, è l'intero accordo fra le parti sul suo oggetto.
 Le modifiche valgono solo se scritte e accettate da entrambe. Se una clausola
-risulta invalida, le altre restano efficaci.
+risulta invalida, le altre restano efficaci. Il contratto è redatto in italiano; se è
+fornito anche in un'altra lingua, prevale il testo italiano.
 
 ---
 
