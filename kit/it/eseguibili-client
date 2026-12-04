@@ -22,6 +22,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -686,7 +687,7 @@ def ganci_della_posta(canale):
     def cmd(momento):
         return f'python3 "$DELMINIO_POSTA_CLIENT" posta-ruolo {_q(canale)} {momento}'
     pulizia = {'type': 'command', 'command': 'python3 "$DELMINIO_POSTA_CLIENT" pulizia', 'timeout': 10}
-    return {'UserPromptSubmit': [{'hooks': [{'type': 'command', 'command': cmd('umano'), 'timeout': 30}]}], 'PostToolUse': [{'hooks': [{'type': 'command', 'command': cmd('volo'), 'timeout': 10}]}], 'Stop': [{'hooks': [{'type': 'command', 'command': cmd('attesa'), 'timeout': 43200, 'asyncRewake': True}, dict(pulizia)]}], 'SessionEnd': [{'hooks': [dict(pulizia)]}]}
+    return {'UserPromptSubmit': [{'hooks': [{'type': 'command', 'command': cmd('umano'), 'timeout': 30}]}], 'PostToolUse': [{'hooks': [{'type': 'command', 'command': cmd('volo'), 'timeout': 10}]}], 'Stop': [{'hooks': [{'type': 'command', 'command': cmd('attesa'), 'timeout': 43200, 'asyncRewake': True}, dict(pulizia)]}], 'SessionEnd': [{'hooks': [{'type': 'command', 'command': cmd('fine'), 'timeout': 10}, dict(pulizia)]}]}
 
 def con_i_ganci(args, ganci):
     return con_le_impostazioni(args, {'hooks': ganci}, F('cosa_posta_ruolo'))
@@ -822,7 +823,7 @@ def _rito_del_messaggio(base, token, radice, evento):
     except (OSError, ValueError, urllib.error.URLError):
         return F('rito_muto', parola=parola) if parola else ''
 CHIUDI_SH = '\n'.join(['#!/bin/bash', *_commento(F('chiudi_commento')), 'CASA="$(cd "$(dirname "$0")" && pwd)"\ncd "$CASA" || exit 1\n[ -f "$CASA/prima-di-chiudere.sh" ] && bash "$CASA/prima-di-chiudere.sh"\ngit add -A\nif git diff --cached --quiet; then', '  echo ' + _sh(F('chiudi_niente')), 'else\n  file=$(git diff --cached --name-only | head -8 | tr \'\\n\' \' \')\n  git commit -q -m "$(git config user.name): $(date \'+%d/%m %H:%M\') — $file" \\', '    && echo ' + _sh(F('chiudi_nella_storia', commit='{commit}'), commit="$(git log -1 --format='%h %s')"), 'fi\nif ! git remote get-url origin >/dev/null 2>&1; then', '  echo ' + _sh(F('chiudi_senza_repo')), 'elif out=$(git push -q origin HEAD 2>&1); then echo ' + _sh(F('chiudi_mandata')), 'else echo ' + _sh(F('chiudi_push_fallito', errore='{errore}'), errore='$out') + '; fi', ''])
-_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*')
+_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/')
 
 def _riga_exec(*pezzi):
     return 'exec ' + ' '.join((p for p in pezzi if p))
@@ -1042,7 +1043,7 @@ def casa(argv):
     return 0
 
 def posta_ruolo(argv):
-    if len(argv) != 2 or argv[1] not in ('umano', 'volo', 'attesa'):
+    if len(argv) != 2 or argv[1] not in ('umano', 'volo', 'attesa', 'fine'):
         return 0
     canale, momento = argv
     try:
@@ -1061,6 +1062,13 @@ def posta_ruolo(argv):
             pass
     if momento == 'volo' and evento.get('agent_id'):
         return 0
+    if momento == 'fine':
+        try:
+            _get(f'{base}/api/canale/ruolo?momento=fine', token, timeout=5)
+        except (OSError, ValueError, urllib.error.URLError):
+            pass
+        return 0
+    casa = evento.get('cwd') or os.getcwd()
     cli = _pid_della_cli()
     sid = re.sub('[^A-Za-z0-9_-]', '', str(evento.get('session_id') or cli))[:64]
     stato = os.path.join(os.path.dirname(canale), 'posta')
@@ -1098,6 +1106,8 @@ def posta_ruolo(argv):
             if segna and r.get('ultimo') and (r['ultimo'] != dopo):
                 with open(radice + '.visto', 'w', encoding='utf-8') as f:
                     f.write(r['ultimo'])
+            if r.get('file') and momento != 'volo':
+                _ritira_file_del_ruolo(base, token, casa)
             if not segna and r.get('testo'):
                 return r.get('ultimo') or ''
             return r.get('testo') or ''
@@ -1160,6 +1170,48 @@ def posta_ruolo(argv):
             return 0
         giri += 1
         time.sleep(3 if giri < 40 else 15 if giri < 80 else 30)
+
+def _ritira_file_del_ruolo(base, token, casa):
+    try:
+        elenco = json.loads(_get(f'{base}/api/canale/ruolo/file', token, timeout=10)).get('file') or []
+    except (OSError, ValueError, urllib.error.URLError):
+        return
+    cartella = os.path.join(casa, 'file')
+    try:
+        os.makedirs(cartella, mode=448, exist_ok=True)
+        ignorati = os.path.join(casa, '.gitignore')
+        righe = open(ignorati, encoding='utf-8').read().splitlines() if os.path.exists(ignorati) else []
+        if '/file/' not in righe and os.path.isdir(os.path.join(casa, '.git')):
+            with open(ignorati, 'a', encoding='utf-8') as f:
+                f.write(('\n' if righe and righe[-1] else '') + '/file/\n')
+    except OSError:
+        return
+    for f in elenco:
+        n = re.split('[\\\\/]', str(f.get('nome') or ''))[-1]
+        n = ''.join((c for c in n if not unicodedata.category(c).startswith('C'))).strip().lstrip('.-').strip() or 'file'
+        b, e = os.path.splitext(n)
+        k, dest = (1, os.path.join(cartella, n))
+        while os.path.lexists(dest):
+            k += 1
+            dest = os.path.join(cartella, f'{b} ({k}){e}')
+        fid = urllib.parse.quote(str(f.get('id') or ''), safe='')
+        tmp = os.path.join(cartella, '.in-arrivo-' + fid)
+        try:
+            dati = _get(f'{base}/api/canale/ruolo/file/{fid}', token, timeout=900)
+            with open(tmp, 'wb') as fh:
+                fh.write(dati)
+            os.chmod(tmp, 384)
+            os.replace(tmp, dest)
+        except (OSError, ValueError, urllib.error.URLError):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            continue
+        try:
+            _get(f'{base}/api/canale/ruolo/file/{fid}/ritirato', token, timeout=10, metodo='POST', corpo={'percorso': dest})
+        except (OSError, ValueError, urllib.error.URLError):
+            pass
 GIORNI_DOPO_UN_CRASH = 3
 CONVERSAZIONI = ('subito', 'fine_sessione')
 

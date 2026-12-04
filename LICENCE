@@ -1,6 +1,6 @@
 # Licence — Delminio client
 
-Version 1.0 of 26 November 2026.
+Version 1.1 of 4 December 2026.
 
 **Licensor:** the provider of the Delminio service («Delminio»), identified in the legal notice at delminio.com/en/legal. Contact: info@delminio.com.
 
@@ -14,7 +14,8 @@ You may:
 (a) view, download and clone the Code;
 (b) read it, compare it with the files installed on your computer, and check its signatures and checksums;
 (c) run it, or a modified copy of it, on your own systems, only to verify its behaviour or to look for security vulnerabilities that you report as described in `SECURITY.md`;
-(d) quote short extracts of it in a report, a review or a security disclosure, citing this repository.
+(d) quote short extracts of it in a report, a review or a security disclosure, citing this repository;
+(e) fork this repository within GitHub, as GitHub's Terms of Service allow for public repositories; a fork remains subject to this licence.
 
 ## 3. What you may not do
 

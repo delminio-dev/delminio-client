@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.6.0 — 4 December 2026
+
+- **New**: the agents of the [roles](https://delminio.com/en/guide/agent-roles) that are running — an advisor, for example — appear in the [Dashboard](https://delminio.com/en/guide/dashboard) beside the sessions, and from [Files](https://delminio.com/en/guide/files) you can send them a file: it arrives in their working folder, and the agent receives the path and your note. Before, they weren't in the Dashboard, and a file could only go to a session.
+- **Fixed**: when you change a [protected decision](https://delminio.com/en/guide/protected-decisions), the words of the person who decided it stay, and those of the change are added below. Before, the change replaced them, and the reason of the person who decided it was lost.
+
 ### 2.5.1 — 4 December 2026
 
 - **Improved**: when you start an agent from a terminal and it first has to download the new version of its CLI, the terminal shows a bar with the percentage and the megabytes, even when another session on the same computer is doing the download. Before, it showed only “⏳” for up to a couple of minutes without saying how far it had got.
