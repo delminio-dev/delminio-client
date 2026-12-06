@@ -8,13 +8,13 @@ M_kit_incompleto='{file} is missing: the installation kit isn'"'"'t complete, ex
 M_leggi_licenza='Before installing, read {licenza} (what you can do with Delminio) and
    {informativa} (what goes out to us: the licence check, and the reports you send).'
 M_li_accetti='Have you read them and do you accept them? [y/N]'
-M_senza_licenza='without accepting the licence nothing is installed (or pass DELMINIO_ACCETTO=si)'
+M_senza_licenza='without accepting the licence nothing is installed (or pass DELMINIO_ACCEPT=yes)'
 M_clausole='{licenza}, at the end (“Specific approval”), lists the clauses that are
    approved separately: restrictions, read-only, limits of warranty and liability,
    termination, jurisdiction.'
 M_approva_chi='To approve them write your first and last name and on whose behalf (e.g. “John Smith for Acme Ltd”):'
-M_senza_approvazione='without the specific approval of the clauses nothing is installed: the first and last name of the person approving, and on whose behalf, are needed (DELMINIO_APPROVO="John Smith for Acme Ltd")'
-M_indietro_senza_env='there'"'"'s no installation here (.env is missing): “indietro” is run from Delminio'"'"'s folder'
+M_senza_approvazione='without the specific approval of the clauses nothing is installed: the first and last name of the person approving, and on whose behalf, are needed (DELMINIO_APPROVE="John Smith for Acme Ltd")'
+M_indietro_senza_env='there'"'"'s no installation here (.env is missing): “rollback” is run from Delminio'"'"'s folder'
 M_indietro_senza_versione='there'"'"'s no installation here to roll back (DELMINIO_VERSIONE is missing from the .env)'
 M_copie_illeggibili='I can'"'"'t read the copies in the volume {volume} with the image {immagine}'
 M_nessun_prima='in the volume {volume} there'"'"'s no copy of the DB made when leaving another version: there'"'"'s no “before” to go back to'
@@ -24,7 +24,7 @@ M_db_torna='the DB goes back to the copy {copia}; the current one stays among th
 M_db_non_tornato='the DB didn'"'"'t go back: Delminio is stopped, the copies are in /data/copie of the volume {volume}'
 M_non_risponde_indietro='Delminio isn'"'"'t responding on port {porta} after 40 seconds: docker logs {container}'
 M_tornato='✅ Delminio is back to {prima}, with the DB from before the update. The installation kit here is still the one from {ora}: “bash installa.sh” updates again.'
-M_via_senza_env='there'"'"'s no installation here (.env is missing): “via” is run from Delminio'"'"'s folder'
+M_via_senza_env='there'"'"'s no installation here (.env is missing): “remove” is run from Delminio'"'"'s folder'
 M_passo_via='Delminio is leaving this machine'
 M_via_spiega='Before this, on every machine where an agent works: delminio disconnect
    (inside the connected repository): everyone gets their personal memories and their token is switched off.
@@ -76,7 +76,7 @@ M_creata='created {cartella}'
 M_memoria_non_vuota='{cartella} isn'"'"'t empty and isn'"'"'t a git repository: move it, or clone the memory repository into it'
 M_repo_tuo='Memories live in a repository of yours: create it empty on your GitHub, Forgejo or Gitea.'
 M_indirizzo_clone='The address to clone it (ssh or https):'
-M_serve_repo='the memory repository is needed: pass DELMINIO_MEMORIA_REMOTO=<address of a repository of yours, empty>'
+M_serve_repo='the memory repository is needed: pass DELMINIO_MEMORY_REMOTE=<address of a repository of yours, empty>'
 M_clone_fallito='I can'"'"'t clone {remoto}: check the address and git'"'"'s credentials on this machine'
 M_clone_di='{cartella} is the clone of {remoto}'
 M_chmod_fallito='I can'"'"'t close {cartella} to the machine'"'"'s other users'

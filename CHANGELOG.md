@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.7.7 — 6 December 2026
+
+- **Improved**: in an English installation, commands, addresses and variables have English names: the first-steps command `connect.sh` with `--agent`, `--install` in “Connect another computer”, the approval address `?connect=`, the texts for the agent `/connect.md`, `/disconnect.md` and `/install.md`, the variables `DELMINIO_SAME_PROJECT`, `DELMINIO_OWN_MEMORY`, `DELMINIO_ALSO_COPY` and `DELMINIO_MEMORY_REMOTE`, and in Enterprise `installa.sh remove` and `rollback`. The old names and addresses keep working.
+- **Improved**: your agent gets whole answers from the guide, up to 1,600 characters per paragraph; feature pages say which plan includes them, and when a feature would help you, the agent suggests it, at most once per session.
+- **Improved**: in Memories, a word that isn't in any title starts a semantic search on its own, and says so. Before, the list stayed empty unless you typed “/” first.
+- **Fixed**: at startup the agent calls you by your name. Before, it used the account's login.
+- **Fixed**: in English the base role is called “main” in the first-steps choices too. Before, it read “principale”.
+- **Fixed**: in the menu, under your name, the role and the space each sit on their own line.
+
 ### 2.7.6 — 6 December 2026
 
 - **Fixed**: `delminio disconnect` removes from the project everything the connection had put there. Before, some parts of the client stayed in the `.claude` folder and, in Claude Code's settings, the skill choices and the confirmation before another agent.

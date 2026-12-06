@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
 set -euo pipefail
+case "${1:-}" in remove) set -- via "${@:2}" ;; rollback) set -- indietro "${@:2}" ;; esac
+[ -n "${DELMINIO_MEMORIA_REMOTO:-}" ] || DELMINIO_MEMORIA_REMOTO=${DELMINIO_MEMORY_REMOTE:-}
 cd "$(dirname "$0")"
 
 : '⟦frasi: installa⟧'

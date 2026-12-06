@@ -81,7 +81,7 @@ If it answers with a permissions error, the git credentials on this machine aren
 
 With their words on the licence, their name for the clauses and the repository's address, from the installation folder:
 
-    DELMINIO_LANGUAGE=en DELMINIO_ACCEPT=yes DELMINIO_APPROVE="<name> for <whom>" DELMINIO_MEMORIA_REMOTO=<address> bash installa.sh
+    DELMINIO_LANGUAGE=en DELMINIO_ACCEPT=yes DELMINIO_APPROVE="<name> for <whom>" DELMINIO_MEMORY_REMOTE=<address> bash installa.sh
 
 It writes the `.env`, clones the memories into `memoria/`, tests the push, starts Delminio and waits for it to respond. `DELMINIO_LANGUAGE=en` makes the installer speak English and records the language with their acceptance; the space's language is chosen in the interface (step 6). At the end it prints the address and the **code for the first sign-in**. Report both to the user. If they want Delminio as an app on their phone, they switch it on themselves from Settings → Installation → “The app on your phone”, which tells them the rest.
 
@@ -162,7 +162,7 @@ If the user asks you to update a Delminio that's already there:
 If the user wants to uninstall Delminio from this machine:
 
 1. **First, on every machine where an agent works**, inside the connected repository and from a terminal of their own: `delminio disconnect`. With Delminio still running: it leaves them their personal memories (they aren't in git), revokes the token, and puts the CLI back as it was.
-2. From the installation folder: `bash installa.sh via`. It copies the database next to the `.env`, stops and removes the container and the image. `memoria/` and the volume stay.
+2. From the installation folder: `bash installa.sh remove`. It copies the database next to the `.env`, stops and removes the container and the image. `memoria/` and the volume stay.
 3. Tell them clearly: **nothing is deleted**. The memories are in their memory repository; deleting the rest (`docker volume rm`, the folder) is their own action, and you don't do it.
 
 ## Going back
@@ -172,7 +172,7 @@ If after an update something isn't right and the user wants the previous version
 1. **With all sessions closed**, as for updating.
 2. From the installation folder, with the **current** kit (the old one doesn't know this command):
 
-       bash installa.sh indietro
+       bash installa.sh rollback
 
    It puts back the previous image and the **database as it was before the update** (the copy Delminio makes on its own before migrating); the current one stays among the copies. If the previous image is no longer on the machine, it downloads it again from the registry; if the registry doesn't give it, it says so.
 3. Tell them clearly: **whatever was written after the update isn't in the previous database**. The memories from that period aren't lost — their `.md` files stay in `memoria/`, uncommitted (`git -C memoria status`) — and you decide with them which ones to save again. The previous Delminio also rewrites `MEMORY.md` and Delminio's rules as they were.

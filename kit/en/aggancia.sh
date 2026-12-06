@@ -24,8 +24,8 @@ M_agente_opencode_nessuno='no free OpenCode model answers right now: run this co
 M_agente_opencode_chiave_no='the key was not added: run this command again, or choose the free models'
 M_agente_opencode_senza_terminale='   OpenCode is installed. To start it needs a terminal: run this command again from there, and choose the key or the free models.'
 M_agente_non_installato='{cli} did not install (the reason is in the lines above): run this command again, and if it stops again show those lines to the person who gave you Delminio'
-M_agente_quale='“--agente” wants claude, codex, qwen or opencode and the version (you wrote “{cli} {versione}”)'
-M_agente_frase='Read {url}/aggancia.en.md with curl -fsSL and follow that text word for word.'
+M_agente_quale='“--agent” wants claude, codex, qwen or opencode and the version (you wrote “{cli} {versione}”)'
+M_agente_frase='Read {url}/connect.md with curl -fsSL and follow that text word for word.'
 M_agente_entra_account='the first time it asks you to sign in with your account (the browser opens) and whether to trust this folder: say yes.'
 M_agente_entra_qwen='the first time it asks which model to connect to: a Qwen account, or a provider with its key (pick it from the list and paste the key). Then, if it asks, say you trust this folder.'
 M_agente_entra_opencode='with the key or the free model you chose.'
@@ -39,8 +39,8 @@ M_non_parte='“{c}” is there ({dove}) but does not run: {perche}. Fix it and 
 M_mac_strumenti='On this Mac git and python3 are Apple'"'"'s, and they only run with Apple'"'"'s command line tools (about 1 GB, one click).
    I asked the Mac to install them: in Apple'"'"'s window press “Install”, wait for it to finish and run this command again.
    If the window did not open, run: xcode-select --install'
-M_argomento_ignoto='I don'"'"'t know “{arg}”: the arguments are --installa claude, codex or qwen, and --agente claude, codex, qwen or opencode with the version'
-M_installa_quale='“--installa” wants claude, codex or qwen (you wrote “{cli}”)'
+M_argomento_ignoto='I don'"'"'t know “{arg}”: the arguments are --install claude, codex or qwen, and --agent claude, codex, qwen or opencode with the version'
+M_installa_quale='“--install” wants claude, codex or qwen (you wrote “{cli}”)'
 M_chi_sei_nome='git does not know who you are yet. The name that will sign your work (for example Mary Smith): '
 M_chi_sei_mail='Your email: '
 M_installo_cli='   Installing {cli} on this machine, at the version chosen in Delminio: a few minutes the first time.'
@@ -68,6 +68,7 @@ M_chi_sei='git doesn'"'"'t know who you are: git config --global user.name "Name
 M_senza_origin='this repository has no remote (no “origin”, no remote for the branch, not a single one): handoffs and merges stay on this machine, and anyone working from another one doesn'"'"'t see them'
 M_non_pusha='you can'"'"'t push to {origine} (git: {errore}): handoffs and merges will stay on this machine until you fix the credentials'
 M_codice_apri='  Open this address and press Approve:'
+M_codice_param=connect
 M_codice_oppure='  (or: Delminio → your account → Security, enter the code {codice} and press Approve)'
 M_codice_vale='  Valid for 10 minutes. This machine introduces itself as “{macchina}”.
   Waiting for approval…'
@@ -98,7 +99,7 @@ M_note_sue='📦 Your CLI keeps its notes in {cartella} (says {fonte}).
    outside the repo, the agent proposes the notes to you as memories, and with
    “delminio disconnect” everything goes back to how it was.'
 M_va_bene='   OK? [y/N] '
-M_memoria_sua_resta='not connected: your memory stays where it is. If it'"'"'s OK, run it again and answer yes (or DELMINIO_MEMORIA_SUA=si)'
+M_memoria_sua_resta='not connected: your memory stays where it is. If it'"'"'s OK, run it again and answer yes (or DELMINIO_OWN_MEMORY=yes)'
 M_prima_non_salva='I can'"'"'t back up what was there before: I haven'"'"'t touched anything'
 M_prima_copia_diversa='the copy of {file} doesn'"'"'t match the original: I'"'"'m stopping before touching anything'
 M_mcp_fallito='claude mcp add failed'
@@ -300,12 +301,20 @@ installa=""
 agente_cli=""; agente_versione=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --installa) installa=${2:-}; [ $# -ge 2 ] && shift; shift ;;
-    --agente) agente_cli=${2:-}; agente_versione=${3:-}; shift; [ $# -gt 0 ] && shift; [ $# -gt 0 ] && shift ;;
+    --installa|--install) installa=${2:-}; [ $# -ge 2 ] && shift; shift ;;
+    --agente|--agent) agente_cli=${2:-}; agente_versione=${3:-}; shift; [ $# -gt 0 ] && shift; [ $# -gt 0 ] && shift ;;
     *) muori "$(_f "$M_argomento_ignoto" arg "$1")" ;;
   esac
 done
 case "$installa" in ''|claude|codex|qwen) ;; *) muori "$(_f "$M_installa_quale" cli "$installa")" ;; esac
+[ -z "${DELMINIO_STESSA_STORIA:-}" ] && DELMINIO_STESSA_STORIA=${DELMINIO_SAME_PROJECT:-}
+[ -z "${DELMINIO_MEMORIA_SUA:-}" ] && DELMINIO_MEMORIA_SUA=${DELMINIO_OWN_MEMORY:-}
+[ -z "${DELMINIO_COPIA_ANCHE:-}" ] && DELMINIO_COPIA_ANCHE=${DELMINIO_ALSO_COPY:-}
+case "$DELMINIO_STESSA_STORIA" in yes|Yes|YES|y) DELMINIO_STESSA_STORIA=si ;; esac
+case "$DELMINIO_MEMORIA_SUA" in yes|Yes|YES|y) DELMINIO_MEMORIA_SUA=si ;; esac
+[ -n "$DELMINIO_STESSA_STORIA" ] && export DELMINIO_STESSA_STORIA
+[ -n "$DELMINIO_MEMORIA_SUA" ] && export DELMINIO_MEMORIA_SUA
+[ -n "$DELMINIO_COPIA_ANCHE" ] && export DELMINIO_COPIA_ANCHE
 if [ -n "$agente_cli" ]; then
   case "$agente_cli" in claude|codex|qwen|opencode) ;; *) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
   case "$agente_versione" in ''|*[!A-Za-z0-9.]*) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
@@ -489,7 +498,7 @@ aggancio_col_codice() {
     echo
     echo "$M_codice_apri"
     echo
-    echo "        $URL/?aggancio=$codice"
+    echo "        $URL/?$M_codice_param=$codice"
     echo
     _f "$M_codice_oppure" codice "$codice"
     echo

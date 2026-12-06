@@ -68,6 +68,7 @@ M_chi_sei='git non sa chi sei: git config --global user.name "Nome" && git confi
 M_senza_origin='questo repo non ha un remoto (né «origin», né quello del ramo, né uno solo): la chiusura e il merge restano su questa macchina, e chi lavora da un'"'"'altra non li vede'
 M_non_pusha='non puoi pushare su {origine} (git: {errore}): la chiusura e il merge resteranno su questa macchina finché non sistemi le credenziali'
 M_codice_apri='  Apri questo indirizzo e premi Approva:'
+M_codice_param=collega
 M_codice_oppure='  (oppure: Delminio → il tuo account → Sicurezza, scrivi il codice {codice} e premi Approva)'
 M_codice_vale='  Vale 10 minuti. Questa macchina si presenta come «{macchina}».
   Aspetto l'"'"'approvazione…'
@@ -300,12 +301,20 @@ installa=""
 agente_cli=""; agente_versione=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --installa) installa=${2:-}; [ $# -ge 2 ] && shift; shift ;;
-    --agente) agente_cli=${2:-}; agente_versione=${3:-}; shift; [ $# -gt 0 ] && shift; [ $# -gt 0 ] && shift ;;
+    --installa|--install) installa=${2:-}; [ $# -ge 2 ] && shift; shift ;;
+    --agente|--agent) agente_cli=${2:-}; agente_versione=${3:-}; shift; [ $# -gt 0 ] && shift; [ $# -gt 0 ] && shift ;;
     *) muori "$(_f "$M_argomento_ignoto" arg "$1")" ;;
   esac
 done
 case "$installa" in ''|claude|codex|qwen) ;; *) muori "$(_f "$M_installa_quale" cli "$installa")" ;; esac
+[ -z "${DELMINIO_STESSA_STORIA:-}" ] && DELMINIO_STESSA_STORIA=${DELMINIO_SAME_PROJECT:-}
+[ -z "${DELMINIO_MEMORIA_SUA:-}" ] && DELMINIO_MEMORIA_SUA=${DELMINIO_OWN_MEMORY:-}
+[ -z "${DELMINIO_COPIA_ANCHE:-}" ] && DELMINIO_COPIA_ANCHE=${DELMINIO_ALSO_COPY:-}
+case "$DELMINIO_STESSA_STORIA" in yes|Yes|YES|y) DELMINIO_STESSA_STORIA=si ;; esac
+case "$DELMINIO_MEMORIA_SUA" in yes|Yes|YES|y) DELMINIO_MEMORIA_SUA=si ;; esac
+[ -n "$DELMINIO_STESSA_STORIA" ] && export DELMINIO_STESSA_STORIA
+[ -n "$DELMINIO_MEMORIA_SUA" ] && export DELMINIO_MEMORIA_SUA
+[ -n "$DELMINIO_COPIA_ANCHE" ] && export DELMINIO_COPIA_ANCHE
 if [ -n "$agente_cli" ]; then
   case "$agente_cli" in claude|codex|qwen|opencode) ;; *) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
   case "$agente_versione" in ''|*[!A-Za-z0-9.]*) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
@@ -489,7 +498,7 @@ aggancio_col_codice() {
     echo
     echo "$M_codice_apri"
     echo
-    echo "        $URL/?aggancio=$codice"
+    echo "        $URL/?$M_codice_param=$codice"
     echo
     _f "$M_codice_oppure" codice "$codice"
     echo

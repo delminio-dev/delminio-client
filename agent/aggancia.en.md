@@ -2,7 +2,7 @@
 
 _You're the agent — Claude Code, Codex, Qwen Code or OpenCode — that the user has asked to connect their project to Delminio. Delminio is the project's memory: once it's connected, any agent that starts in that folder finds the rules, the memories and the work left by the sessions before it. Right now you can't see Delminio yet: this text takes you to the point where the agent starts again with Delminio inside. Everything you do is in this text, and nothing else is: the user can read it before you start._
 
-_⚠️ Follow this text **word for word**. If it reached you summarised (a tool that reads web pages and returns an extract), stop: download it in full with `curl -fsSL __DELMINIO_URL__/aggancia.en.md` and start again from there._
+_⚠️ Follow this text **word for word**. If it reached you summarised (a tool that reads web pages and returns an extract), stop: download it in full with `curl -fsSL __DELMINIO_URL__/connect.md` and start again from there._
 
 ## The three rules of the process
 
@@ -14,7 +14,7 @@ When a step fails: read the message (the scripts say why and what to do), explai
 
 ⚠️ **If you're Codex**: before step 0, read the last section, “If you're Codex”. It says what to explain to the user about the sandbox, and the test to run before connecting.
 
-⚠️ **If the user came in with an invitation**, into a space the admin has already set up: the “First steps” card is not there for them, and they copied the sentence from the Agents view (“Connect another computer”). The licence and the memory copy are not theirs: don't mention them, and in the map of step 0 only “Connect the computer” and “Start the agent” remain. Do steps 1 and 1b, then check that the clone is the space's repo: ask them the path the admin gave them (for example `team/project`) and compare it with `git remote -v`. The address can differ — an IP, another name of the same server, an alias in `~/.ssh/config` —, the path cannot: Delminio recognises the repo from it. In step 3, no `DELMINIO_STESSA_STORIA`: only the admin adds a new repo, and if the script refuses it the clone is of another repo. The user approves the code themselves, in the app. Then steps 4 and 5.
+⚠️ **If the user came in with an invitation**, into a space the admin has already set up: the “First steps” card is not there for them, and they copied the sentence from the Agents view (“Connect another computer”). The licence and the memory copy are not theirs: don't mention them, and in the map of step 0 only “Connect the computer” and “Start the agent” remain. Do steps 1 and 1b, then check that the clone is the space's repo: ask them the path the admin gave them (for example `team/project`) and compare it with `git remote -v`. The address can differ — an IP, another name of the same server, an alias in `~/.ssh/config` —, the path cannot: Delminio recognises the repo from it. In step 3, no `DELMINIO_SAME_PROJECT`: only the admin adds a new repo, and if the script refuses it the clone is of another repo. The user approves the code themselves, in the app. Then steps 4 and 5.
 
 ## 0. The map, for the user
 
@@ -133,11 +133,11 @@ If it answers with a permissions error, the user doesn't have an SSH key of thei
 
 Inside the project folder (if you started outside it, as when Delminio installed you: `cd <the project>` first, in the same command):
 
-    bash <(curl -fsS __DELMINIO_URL__/aggancia.en.sh)
+    bash <(curl -fsS __DELMINIO_URL__/connect.sh)
 
 If in step 1b the user chose some files to add to the backup, pass them in front, separated by colons and with paths relative to the project:
 
-    DELMINIO_COPIA_ANCHE="NOTES.md:docs/notes" bash <(curl -fsS __DELMINIO_URL__/aggancia.en.sh)
+    DELMINIO_ALSO_COPY="NOTES.md:docs/notes" bash <(curl -fsS __DELMINIO_URL__/connect.sh)
 
 **With Codex**: the sandbox test (section “If you're Codex”) has to be done before this command. **Use an interactive terminal**: `exec_command` with `tty=true`. After the approval in the browser, the script may ask whether the repository is the same project as the ones already connected, or for a confirmation about the previous settings. Without a terminal it would stop after having already created the key. Pass the question on to the user and wait for their answer before replying.
 
@@ -145,7 +145,7 @@ If in step 1b the user chose some files to add to the backup, pass them in front
 
 **Before running it, one question for the user** (with any CLI): are other repositories already connected to their Delminio? They can see them in the app, in the Git view. If there are and this one is **the same project** (the same work, the same team), run it with the answer already given, so the script doesn't stop after the approval and they don't have to approve twice:
 
-    DELMINIO_STESSA_STORIA=si bash <(curl -fsS __DELMINIO_URL__/aggancia.en.sh)
+    DELMINIO_SAME_PROJECT=yes bash <(curl -fsS __DELMINIO_URL__/connect.sh)
 
 If it's **another project**, don't run anything: it goes in another space (in the app, “Spaces”), and gets connected there. If they don't know, run the normal command: if the script asks, pass the question on to the user and run it again with their answer.
 
