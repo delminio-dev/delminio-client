@@ -30,6 +30,10 @@ services:
       # quando l'amministratore la accende dalle Impostazioni. Una porta poco
       # comune, accanto alla sua: installa.sh ne sceglie una libera se è occupata.
       - "${DELMINIO_ASCOLTA:-0.0.0.0}:${DELMINIO_HTTPS_PORTA:-8402}:8443"
+    # L'embedder sulla stessa macchina (Ollama): dal container «localhost» è il
+    # container, la macchina si chiama host.docker.internal.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - delminio-dati:/data
       # I .md delle memorie e MEMORY.md: il backup leggibile, da tenere sotto git.

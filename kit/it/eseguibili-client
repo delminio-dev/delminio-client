@@ -212,6 +212,7 @@ FRASI = {
     "modello_di_serie": "modello di default",
     "stato_rifiutato": "l'utente ha detto che non li vuole su questa macchina (allinea li scrive lo stesso)",
     "registro_vuoto": "il registro \xe8 vuoto: nessun eseguibile",
+    "registro_vuoto_scegli": "Nel registro non c'\xe8 ancora nessun agente. Sceglieteli nel Cruscotto, I primi passi \u2192 \xabI tuoi agenti\xbb, o nella vista Agenti, poi rilanciate questo comando.",
     "allinea_in_corso": "   un altro allineamento \xe8 in corso su questa macchina: lo lascio finire",
     "al_lancio": "\u23f3 nella vista Agenti \xe8 cambiato qualcosa: allineo i comandi prima di partire\u2026",
     "al_lancio_attesa": "\u23f3 un allineamento \xe8 gi\xe0 in corso su questa macchina: aspetto che finisca, poi parto sulla versione nuova\u2026",
@@ -3916,6 +3917,8 @@ def main():
                 sys.stdout.flush()
                 sys.stderr.flush()
                 os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
+    if not righe and (not al_lancio):
+        print(F('registro_vuoto_scegli'))
     os.makedirs(bin_dir, exist_ok=True)
     nomi = set()
     senza_cli = set()

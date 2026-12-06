@@ -61,7 +61,11 @@ Controlla e riporta in una riga per voce:
   si cercano per parole e non per senso: si può partire e impostarlo dopo.
   Se gira su Ollama, controllalo: `curl -s http://<la macchina>:11434/api/tags`
   deve elencare `bge-m3`. Se non c'è, diglielo e proponi `ollama pull bge-m3`
-  su quella macchina.
+  su quella macchina. Se Ollama gira su questa stessa macchina, di serie ascolta solo
+  sé stessa, e il container di Delminio non lo raggiunge: su questa macchina Ollama
+  vuole `OLLAMA_HOST=0.0.0.0`. Diglielo e proponi come impostarlo per il suo servizio
+  Ollama; decide lui. Così Ollama risponde anche dal resto della rete: se non lo
+  vuole, il suo firewall chiude la porta 11434 a tutto tranne questa macchina.
 
 ## 2. Prendere Delminio
 
@@ -180,7 +184,12 @@ poi, **I primi passi** del Cruscotto seguono lo stesso ordine.
 4. **L'embedder** (Impostazioni → Memorie → «L'embedder»): sceglie il suo,
    aggiunge la chiave se ne ha una, preme Prova. Deve dire che risponde. Va prima
    della prima sessione, così le prime memorie si cercano per significato fin dal
-   primo giorno.
+   primo giorno. Se Ollama gira su questa stessa macchina, preme «Ollama locale»:
+   l'indirizzo che mette, `http://host.docker.internal:11434/v1`, è quello giusto e
+   non va cambiato. Dentro il container `localhost` è il container stesso, e
+   `host.docker.internal` è il nome con cui il container vede questa macchina. Non
+   proporgli un altro indirizzo: se la Prova non risponde, è Ollama che ascolta
+   solo sé stesso (`OLLAMA_HOST`, § 1).
 5. **La copia delle memorie** (I primi passi, oppure Impostazioni → Questo spazio
    → «Le memorie su git»): copia la chiave che Delminio mostra e la aggiunge, sul
    suo git host, al repo delle memorie come **chiave di deploy con scrittura**
@@ -219,10 +228,10 @@ Se una voce non torna, non si chiude: si guarda insieme.
 
 ## 8. L'agente di Delminio, su questa macchina
 
-Un agente nasce meglio con le regole di Delminio **in cima**, nel system prompt,
+Un agente parte meglio con le regole di Delminio **in cima**, nel system prompt,
 invece che lette dopo: le porta lì un comando di questa macchina, scritto dal
-registro di Delminio (la vista Agenti: Delminio nasce con un agente per ogni modello che
-regge nella sua versione più nuova, per esempio `opus5.5` e `fable5.2` su Claude Code e `sol6.1` su
+registro di Delminio (la vista Agenti: gli agenti sono quelli scelti al passo «I tuoi
+agenti», ognuno col suo modello, per esempio `opus5.5` su Claude Code o `sol6.1` su
 Codex, tutti con le regole di Delminio in cima; su questa macchina si scrivono quelli
 la cui CLI c'è).
 Chiedigli se lo vuole, e come chiamarlo. Se sì, dentro il progetto — e solo se

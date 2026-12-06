@@ -403,8 +403,10 @@ def rimuovi(radice: str) -> int:
     for m in [m for m in mercati or {} if m == NOME] if isinstance(mercati, dict) else []:
         del mercati[m]
         cambiato = True
-    if isinstance(mercati, dict) and (not mercati):
-        del s['extraKnownMarketplaces']
+    for k in ('enabledPlugins', 'extraKnownMarketplaces'):
+        if s.get(k) == {}:
+            del s[k]
+            cambiato = True
     if cambiato:
         with open(p + '.nuovo', 'w', encoding='utf-8') as h:
             h.write(json.dumps(s, indent=2, ensure_ascii=False) + '\n')

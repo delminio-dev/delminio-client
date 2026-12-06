@@ -2953,7 +2953,7 @@ print(len(mie))' "$personali") || exit 1
     fi
     if [ -f .claude/plugin.py ]; then python3 .claude/plugin.py rimuovi "$radice" || true; fi
     DELMINIO_PRIMA="$prima" DELMINIO_KIT_FILE="$KIT_FILE $KIT_DI_PRIMA" python3 - <<'STACCA'
-import json, os, pathlib, shutil
+import json, os, pathlib, runpy, shutil
 exec(os.environ["DELMINIO_GANCI_PY"])
 prima = os.environ.get("DELMINIO_PRIMA", "").rstrip("/")
 try:
@@ -2964,12 +2964,42 @@ copie = set(fatti.get("copie") or [])
 p = pathlib.Path(".claude/settings.local.json")
 if p.exists():
     s = json.loads(p.read_text(encoding="utf-8") or "{}")
+    try:
+        orig = json.loads((pathlib.Path(prima) / ".claude/settings.local.json").read_text(encoding="utf-8") or "{}") \
+            if ".claude/settings.local.json" in copie else {}
+    except (OSError, ValueError):
+        orig = {}
+    try:
+        pacchetto = runpy.run_path(".claude/plugin.py")
+    except Exception:
+        pacchetto = {}
     togli_ganci(s)
-    allow = (s.get("permissions") or {}).get("allow")
+    permessi = s.get("permissions") if isinstance(s.get("permissions"), dict) else {}
+    permessi_prima = orig.get("permissions") if isinstance(orig.get("permissions"), dict) else {}
+    allow = permessi.get("allow")
     if allow is not None:
         nostri = ({f"mcp__{s}__{t}" for s in ("memoria", "delminio") for t in ("delminio", "delminio_write")}
                   | {f"mcp__plugin_delminio_{s}__{t}" for s in ("memoria", "delminio") for t in ("delminio", "delminio_write")})
         allow[:] = [a for a in allow if a not in nostri]
+    ask = permessi.get("ask")
+    if ask is not None:
+        sue = permessi_prima.get("ask") or []
+        ask[:] = [a for a in ask if a not in (pacchetto.get("CHIEDI_CLAUDE") or ("Agent", "Workflow")) or a in sue]
+    for k in ("allow", "ask"):
+        if k in permessi and not permessi[k] and k not in permessi_prima:
+            del permessi[k]
+    if "permissions" in s and not s["permissions"] and "permissions" not in orig:
+        del s["permissions"]
+    sk = s.get("skillOverrides")
+    if isinstance(sk, dict):
+        sk_prima = orig.get("skillOverrides") if isinstance(orig.get("skillOverrides"), dict) else {}
+        for n in {*(pacchetto.get("SKILL_CLAUDE") or {}), *(pacchetto.get("SKILL_CLAUDE_F811") or {})}:
+            if n in sk_prima:
+                sk[n] = sk_prima[n]
+            else:
+                sk.pop(n, None)
+        if not sk and "skillOverrides" not in orig:
+            del s["skillOverrides"]
     s.pop("autoMemoryDirectory", None)
     if (fatti.get("memoria") or {}).get("scelta_in") == ".claude/settings.local.json":
         s["autoMemoryDirectory"] = fatti["memoria"]["cartella"]
@@ -3080,9 +3110,13 @@ except Exception:
       echo "$M_pulito_ultimo"
     fi
     for f in $KIT_FILE $KIT_DI_PRIMA; do
-      case "$f" in .claude/*.py|.claude/rules/*) rm -f "$f" ;; esac   # il resto l'ha già rimesso il python
+      case "$f" in
+        .claude/delminio.sh) ;;
+        .claude/*.py|.claude/*.sh|.claude/*.js|.claude/rules/*|.opencode/plugins/*)
+          if [ -n "$prima" ] && [ -f "$prima/$f" ]; then cp -p "$prima/$f" "$f"; else rm -f "$f"; fi ;;
+      esac
     done
-    rmdir .claude/rules "$(dirname "$FILE_TOKEN")" 2>/dev/null || true
+    rmdir .claude/rules .claude/commands .qwen/commands .qwen .opencode/plugins .opencode "$(dirname "$FILE_TOKEN")" 2>/dev/null || true
     if [ -n "${CLONE:-}" ] && [ -d "$MEMORIA/.git" ]; then
       case "$MEMORIA" in "${XDG_DATA_HOME:-$HOME/.local/share}"/delminio/*/memoria) rm -rf "$(dirname "$MEMORIA")"
         echo "$M_tolto_clone_memorie" ;; esac
@@ -3093,6 +3127,7 @@ except Exception:
     [ -n "$personali" ] && _f "$M_tue_personali" personali "$personali"
     [ -n "$prima" ] && _f "$M_copia_prima_resta" prima "$prima"
     rm -f .claude/delminio.sh
+    rmdir .claude 2>/dev/null || true
     exit 0
     ;;
   accetta)

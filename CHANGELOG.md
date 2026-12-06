@@ -5,6 +5,19 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.7.6 — 6 December 2026
+
+- **Fixed**: `delminio disconnect` removes from the project everything the connection had put there. Before, some parts of the client stayed in the `.claude` folder and, in Claude Code's settings, the skill choices and the confirmation before another agent.
+- **Fixed**: in Your account → Plan, after a successful “Save” the card says “Saved.”. Before, the error from the previous attempt stayed on screen.
+- **Fixed**: the Delminio Enterprise installation text tells the agent that, with Ollama on the same machine, the right address is the one the Local Ollama button fills in. Before, the agent could suggest a different one, which doesn't answer from the container.
+
+### 2.7.5 — 6 December 2026
+
+- **Fixed**: in Your account → Plan, after “Save” with a valid licence, the card shows it straight away. Before, it stayed on “no licence” until the page was reloaded.
+- **Fixed**: the local Ollama button in the embedder suggests an address Delminio's container can reach, and the kit makes it reachable. Before, it suggested `localhost`, which doesn't answer from the container. The note reminds you that Ollama has to listen with `OLLAMA_HOST=0.0.0.0`.
+- **Fixed**: the values the button puts in the embedder form stay there. Before, they disappeared after a few dozen seconds.
+- **Fixed**: `delminio agents`, when the register is empty, tells you where to choose the agents. Before, it printed nothing.
+
 ### 2.7.4 — 6 December 2026
 
 - **New**: in Delminio Enterprise with several spaces, a session can write to the sessions of another space, to one (“S12@Backend”) or to all of them (“all@Backend”). Anyone who is admin of both spaces can do it. See [Several agents at once](https://delminio.com/en/guide/parallel-sessions).

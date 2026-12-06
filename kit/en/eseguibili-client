@@ -212,6 +212,7 @@ FRASI = {
     "modello_di_serie": "default model",
     "stato_rifiutato": "the user said they don't want them on this machine (allinea writes them anyway)",
     "registro_vuoto": "the register is empty: no commands",
+    "registro_vuoto_scegli": "No agents in the register yet. Choose them in the Dashboard, First steps \u2192 \u201cYour agents\u201d, or in the Agents view, then run this command again.",
     "allinea_in_corso": "   another sync is in progress on this machine: I'll let it finish",
     "al_lancio": "\u23f3 The Agents view has changed: updating the agent commands before starting\u2026",
     "al_lancio_attesa": "\u23f3 a sync is already running on this machine: waiting for it to finish, then starting on the new version\u2026",
@@ -3916,6 +3917,8 @@ def main():
                 sys.stdout.flush()
                 sys.stderr.flush()
                 os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
+    if not righe and (not al_lancio):
+        print(F('registro_vuoto_scegli'))
     os.makedirs(bin_dir, exist_ok=True)
     nomi = set()
     senza_cli = set()
