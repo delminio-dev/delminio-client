@@ -5,6 +5,18 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.7.4 — 6 December 2026
+
+- **New**: in Delminio Enterprise with several spaces, a session can write to the sessions of another space, to one (“S12@Backend”) or to all of them (“all@Backend”). Anyone who is admin of both spaces can do it. See [Several agents at once](https://delminio.com/en/guide/parallel-sessions).
+- **New**: the Delminio Enterprise installation text has a public address, https://app.delminio.com/installa.en.md (in Italian, installa.md), always for the current version. It's what you give your agent to install, and you can read it before the agent does, even before you write to us. Before, it was only inside the image, which opens after signing in to the registry.
+- **Improved**: in English, the Delminio Enterprise installation uses English names: `DELMINIO_ACCEPT`, `DELMINIO_APPROVE`, `DELMINIO_LANGUAGE` and `delminio opening`. The Italian names still work.
+- **Fixed**: the Delminio Enterprise installation text points to today's interface: the licence in Your account → Plan, the embedder in Settings → Memories, the project from Agents → Connect another computer. Before, it pointed to places that no longer exist.
+- **Improved**: the Delminio Enterprise installation also checks that the embedder responds, tells you to sign in to the registry from a separate terminal, and at the end gives the address with the machine's name, with the IP beside it in case the name doesn't open.
+- **Fixed**: an English installation starts in English even before the licence: the space, Delminio's rules and the first Backlog items. Before, it stayed in Italian, and the Dashboard announced four updates to an installation that had just been created.
+- **Fixed**: in English the main space is called “main”, as in the client. Before, it read “principale”.
+- **Fixed**: in the Dashboard's first steps, “The copy of the memories” is ticked when Delminio saves the memories with its own key. Before, it was ticked as soon as the installer pushed with the access of the person installing, before Delminio's key was on the git host.
+- **Fixed**: on a new installation, the Dashboard's first steps ask for the licence first and the agents after. Before, they asked for the agents first, but without a licence the choice couldn't be saved.
+
 ### 2.7.3 — 6 December 2026
 
 - **Improved**: in the Cloud the Terms for personal use move to version 1.6. They say how to report illegal content (at delminio.com/legale/segnalazioni), that if we remove content or suspend an account we tell you why by email, and that when the beta ends your space carries on with everything in it, once you accept the terms of the free plan. At your next sign-in Delminio asks you to accept them.

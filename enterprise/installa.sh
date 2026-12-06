@@ -102,8 +102,9 @@ M_cosa_regole='le regole di Delminio della versione {versione}'
 M_commit_cosa='Delminio: {cosa}'
 M_cosa_pushate='memorie: {cosa}, committate e pushate'
 M_cosa_non_entrate='{cosa} non sono entrate nel repo delle memorie: committale tu (git -C {cartella} status)'
-M_su='✅ Delminio è su:  {indirizzo}'
-M_app_telefono='l'"'"'app sul telefono si accende da Impostazioni → «L'"'"'app sul telefono»'
+M_su='✅ Delminio è su {indirizzo}'
+M_su_riserva='Se da un altro computer quell'"'"'indirizzo non si apre, usate {indirizzo}'
+M_app_telefono='l'"'"'app sul telefono si accende da Impostazioni → Installazione → «L'"'"'app sul telefono»'
 M_codice='Il primo accesso crea l'"'"'amministratore e vuole questo codice:  {codice}'
 M_codice_perso='(sparisce dopo; se lo perdi: docker exec {container} cat /data/codice_installazione)'
 M_si_ricollegano='I progetti collegati si ricollegano da soli alla prima apertura: non c'"'"'è altro da fare.'
@@ -114,7 +115,7 @@ M_poi_dalla_app='Poi, dall'"'"'app:
      dentro il clone del tuo repo, su questa macchina.'
 : '⟦fine frasi⟧'
 LINGUA=""
-_l=${DELMINIO_LINGUA:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}; _l=${_l%%[.@]*}; _l=${_l/_/-}
+_l=${DELMINIO_LINGUA:-${DELMINIO_LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}}; _l=${_l%%[.@]*}; _l=${_l/_/-}
 for _c in "$_l" "${_l%%-*}"; do
   if [ -n "$_c" ] && [ -f "frasi.$_c.sh" ]; then . "./frasi.$_c.sh"; LINGUA=$_c; break; fi
 done
@@ -154,7 +155,7 @@ if [ "${1:-}" != indietro ] && [ "${1:-}" != via ] && ! grep -q '^DELMINIO_LICEN
     [ -f "INFORMATIVA.$LINGUA.md" ] && inf=INFORMATIVA.$LINGUA.md
   fi
   echo "   $(_f "$M_leggi_licenza" licenza "$lic" informativa "$inf")"
-  risposta="${DELMINIO_ACCETTO:-}"
+  risposta="${DELMINIO_ACCETTO:-${DELMINIO_ACCEPT:-}}"
   if [ -z "$risposta" ] && ha_tty; then
     read -rp "   $M_li_accetti " risposta </dev/tty || true
   fi
@@ -163,7 +164,7 @@ if [ "${1:-}" != indietro ] && [ "${1:-}" != via ] && ! grep -q '^DELMINIO_LICEN
     *) muori "$M_senza_licenza" ;;
   esac
   echo "   $(_f "$M_clausole" licenza "$lic")"
-  approva="${DELMINIO_APPROVO:-}"
+  approva="${DELMINIO_APPROVO:-${DELMINIO_APPROVE:-}}"
   if [ -z "$approva" ] && ha_tty; then
     read -rp "   $M_approva_chi " approva </dev/tty || true
   fi
@@ -497,8 +498,19 @@ case "${ascolta:-0.0.0.0}" in
   *)       ip=$ascolta ;;
 esac
 codice=$(docker exec "$contenitore" cat /data/codice_installazione 2>/dev/null || true)
+nome_macchina=""
+if [ "${ascolta:-0.0.0.0}" = 0.0.0.0 ] && [ -n "${ip:-}" ]; then
+  nome_macchina=$(hostname -s 2>/dev/null || hostname 2>/dev/null || true)
+  nome_macchina=$(printf '%s' "$nome_macchina" | tr 'A-Z' 'a-z')
+  printf '%s' "$nome_macchina" | grep -qE '^[a-z0-9][a-z0-9-]*$' && [ "$nome_macchina" != localhost ] || nome_macchina=""
+fi
 echo
-echo "$(_f "$M_su" indirizzo "http://${ip:-localhost}:$porta")"
+if [ -n "$nome_macchina" ]; then
+  echo "$(_f "$M_su" indirizzo "http://$nome_macchina:$porta")"
+  echo "   $(_f "$M_su_riserva" indirizzo "http://$ip:$porta")"
+else
+  echo "$(_f "$M_su" indirizzo "http://${ip:-localhost}:$porta")"
+fi
 nh=$(leggi_env DELMINIO_HTTPS_NOMI)
 if [ -n "$nh" ] && [ "$nh" != no ]; then
   echo "   $M_app_telefono"

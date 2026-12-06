@@ -38,14 +38,14 @@ la sessione dell'agente sopravvive a una connessione che cade, e ci si
 rientra dove si era.
 
 **Più persone**: una persona = l'utente della sua macchina = un account di
-Delminio = il suo token, generato dall'amministratore in **Accesso** (`~/.config/delminio/`,
+Delminio = il suo token, generato in **Il tuo account → Sicurezza** (`~/.config/delminio/`,
 600). È tutto il riconoscimento: due persone sullo stesso utente Linux sono una
 persona sola per Delminio, e le loro memorie personali si mescolano. Chi lavora da
 più dispositivi ha **un token per dispositivo**, con la sua etichetta: perso il
 portatile, l'amministratore revoca quello. Ognuno ha il suo clone del progetto e le sue
 credenziali di git. Le memorie le committa e
 le pusha Delminio alla chiusura di ogni sessione, o poco dopo ogni scrittura se
-la consegna verificata è spenta (Impostazioni → «Le memorie su git»): nessun agente tocca la loro cartella, quindi ognuno può avere il suo
+la consegna verificata è spenta (Impostazioni → Questo spazio → «Le memorie su git»): nessun agente tocca la loro cartella, quindi ognuno può avere il suo
 account Linux, o lavorare da un'altra macchina della rete che raggiunge Delminio.
 ⚠️ Chi è nel gruppo `docker` della macchina di Delminio è di fatto root lì e
 legge il `.env` col segreto. Chi ha bisogno di container per il suo lavoro usa
@@ -61,7 +61,7 @@ E questo serve per lavorare bene, ma senza si parte lo stesso, e il collegamento
 - **il progetto su un git host su cui pushi** (clonato da lì, o un tuo fork):
   senza, la consegna e il merge restano su questa macchina;
 - **un embedder nella vostra rete**, configurato dall'amministratore in
-  Impostazioni → Embedder: per Delminio Enterprise è un requisito, perché il testo delle memorie non esca dalla vostra rete. Il consiglio è `bge-m3` con Ollama,
+  Impostazioni → Memorie → L'embedder: per Delminio Enterprise è un requisito, perché il testo delle memorie non esca dalla vostra rete. Il consiglio è `bge-m3` con Ollama,
   anche solo su CPU (il modello pesa 1,2 GB). Un servizio fuori, come `bge-m3`
   su Cloudflare Workers AI, solo se scegliete di far uscire il testo. Senza
   embedder si parte lo stesso, e le memorie si cercano per parole, senza la ricerca semantica.
@@ -77,7 +77,7 @@ spazio ne tiene già altri, chiede se è lo stesso progetto.
 
 ## Le funzioni, e cosa è vostro
 
-Delminio parte con una base di funzioni. In Impostazioni → **Le funzioni** l'amministratore spegne ciò che al
+Delminio parte con una base di funzioni. In Impostazioni → **Funzioni** l'amministratore spegne ciò che al
 progetto non serve — la consegna verificata, più agenti insieme, la revisione
 della memoria, le decisioni protette, il Backlog: spenta, una funzione tace, e la sua regola non arriva più
 agli agenti.
@@ -91,9 +91,9 @@ primo giorno: si cambiano e si cancellano, e Delminio non le tocca più.
 ## Installare
 
 Apri la CLI che usi (Claude Code, Codex o Qwen Code) in una cartella qualunque e scrivile: «installa Delminio: leggi
-con curl il testo d'installazione e seguilo», con l'indirizzo che ti abbiamo
-dato. Quel testo è `INSTALLA.md`, lo stesso che trovi qui: lo puoi leggere
-prima di lui. L'agente ti guida: spiega ogni passo prima di farlo, prende
+con curl https://app.delminio.com/installa.md e seguilo». È il testo
+d'installazione della versione in vigore, lo stesso `INSTALLA.md` che trovi qui: lo
+puoi leggere prima di lui. L'agente ti guida: spiega ogni passo prima di farlo, prende
 l'immagine e ne estrae questo kit d'installazione, ti chiede ciò che decidi tu (la licenza la
 accetti tu, la password la scrivi solo nell'interfaccia), lancia
 l'installatore e alla fine verifica che tutto risponda.
@@ -132,7 +132,7 @@ codice del primo accesso. Dall'interfaccia web, il **Cruscotto** ti guida coi **
    quindi non li copia.
    Tornare com'era, da un tuo terminale: `delminio stacca`.
 
-E in **Impostazioni → Embedder** scegli il tuo e premi Prova.
+E in **Impostazioni → Memorie → L'embedder** scegli il tuo e premi Prova.
 
 Nomi, porta e cartelle stanno nel `.env`: cambiali prima del primo avvio se si
 scontrano con i tuoi.
@@ -140,7 +140,7 @@ scontrano con i tuoi.
 Delminio sa rispondere anche in **HTTPS**, su una seconda porta
 (`DELMINIO_HTTPS_PORTA`, di solito 8402), col certificato che si fa da sé: serve
 per installarlo sul telefono come un'app. La accende l'amministratore da
-Impostazioni → «L'app sul telefono», dove si scarica il certificato e si legge
+Impostazioni → Installazione → «L'app sul telefono», dove si scarica il certificato e si legge
 come installarla. `DELMINIO_HTTPS_NOMI=no` la spegne per sempre.
 
 ## Come si lavora

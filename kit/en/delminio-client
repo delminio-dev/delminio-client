@@ -1641,7 +1641,7 @@ parte() {
 
 case "${1:-}" in
   cantiere) shift; exec python3 "$(dirname "$0")/cantiere.py" "$@" ;;
-  apertura)
+  apertura|opening)
     pid=$(cli_pid || true)
     cli=${DELMINIO_CLI_NOME:-claude}; [ -n "$pid" ] && cli=$(cli_di "$pid")
     if [ -n "$pid" ] && headless "$pid"; then pid=""; fi   # un -p non è una sessione

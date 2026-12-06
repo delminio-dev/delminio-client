@@ -27,7 +27,7 @@ Check, and report one line per item:
 
 - **Linux**, **Docker** usable by this user, `git`, `curl` and `python3`, and git configured with their name and email: without these, stop and tell them how to fix it. Delminio runs on this machine: if the user is on Windows, this CLI has to run in WSL or in an SSH session of the desktop app on a Linux machine — `LEGGIMI.en.md` § What you need.
 - **The project** with a remote they push to: if it's missing, carry on anyway — the handoff and the merge will stay on this machine — and tell them so.
-- **The embedder, on their network**: for Delminio Enterprise it's a requirement, so that the text of the memories doesn't leave the client's network. Our recommendation is `bge-m3` with Ollama, which runs even on CPU only (the model is 1.2 GB), on this machine or another one on the network. An outside service (for example `bge-m3` on Cloudflare Workers AI) only if the admin knowingly chooses to let the text leave: tell them in those words. Without an embedder, the memories are searched by words and not by meaning: you can start and set it up later.
+- **The embedder, on their network**: for Delminio Enterprise it's a requirement, so that the text of the memories doesn't leave the client's network. Our recommendation is `bge-m3` with Ollama, which runs even on CPU only (the model is 1.2 GB), on this machine or another one on the network. An outside service (for example `bge-m3` on Cloudflare Workers AI) only if the admin knowingly chooses to let the text leave: tell them in those words. Without an embedder, the memories are searched by words and not by meaning: you can start and set it up later. If it runs on Ollama, check it: `curl -s http://<the machine>:11434/api/tags` must list `bge-m3`. If it doesn't, tell them, and suggest `ollama pull bge-m3` on that machine.
 
 ## 2. Getting Delminio
 
@@ -38,7 +38,7 @@ Delminio is a Docker image, and its installation kit — the compose file, the i
 
 The second command **must fail** (“not a git repository”). If it answers with a path, the folder is inside a repository: choose another one with the user. If the folder already has a `.env`, there's already a Delminio there: stop and ask them — if they want to update it, that's § *Updating*, below.
 
-Delminio is downloaded from **our registry**, `registry.delminio.com`, with the username and password the user received from us. Ask them also for the **release key** written in the annex of their licence, which came with their contract (a line starting with `ssh-ed25519`). The same key is published at https://delminio.com/en/security: check that the two match before going on. They give the access themselves, once per machine, from a terminal of theirs: the password doesn't go through you.
+Delminio is downloaded from **our registry**, `registry.delminio.com`, with the username and password the user received from us. Ask them also for the **release key** written in the annex of their licence, which came with their contract (a line starting with `ssh-ed25519`). The same key is published at https://delminio.com/en/security: check that the two match before going on. They give the access themselves, once per machine, **in a separate terminal of their own, not with `!` inside this CLI**: `docker login` asks for the password, and inside the CLI there's no real terminal, so it fails. The password doesn't go through you.
 
     docker login registry.delminio.com
 
@@ -81,21 +81,23 @@ If it answers with a permissions error, the git credentials on this machine aren
 
 With their words on the licence, their name for the clauses and the repository's address, from the installation folder:
 
-    DELMINIO_LINGUA=en DELMINIO_ACCETTO=yes DELMINIO_APPROVO="<name> for <whom>" DELMINIO_MEMORIA_REMOTO=<address> bash installa.sh
+    DELMINIO_LANGUAGE=en DELMINIO_ACCEPT=yes DELMINIO_APPROVE="<name> for <whom>" DELMINIO_MEMORIA_REMOTO=<address> bash installa.sh
 
-It writes the `.env`, clones the memories into `memoria/`, tests the push, starts Delminio and waits for it to respond. `DELMINIO_LINGUA=en` makes the installer speak English and records the language with their acceptance; the space's language is chosen in the interface (step 6). At the end it prints the address and the **code for the first sign-in**. Report both to the user. If they want Delminio as an app on their phone, they switch it on themselves from Settings → “The app on your phone”, which tells them the rest.
+It writes the `.env`, clones the memories into `memoria/`, tests the push, starts Delminio and waits for it to respond. `DELMINIO_LANGUAGE=en` makes the installer speak English and records the language with their acceptance; the space's language is chosen in the interface (step 6). At the end it prints the address and the **code for the first sign-in**. Report both to the user. If they want Delminio as an app on their phone, they switch it on themselves from Settings → Installation → “The app on your phone”, which tells them the rest.
 
 ## 6. From the interface, the user does it
 
-Give them the address and wait for them to say “done” at each point:
+Give them the address and wait for them to say “done” at each point. From step 2 on, the **First steps** on the Dashboard follow the same order.
 
 1. **The first sign-in**: they open the address and create their account, which will be the **admin**, with the code from step 5. They choose the password and type it themselves, nobody else.
-2. **Settings → “The space's language”**: they choose English, before anything else. It's the language of Delminio's rules and of what Delminio tells the agents, and it can only be changed while the space is empty: from the first memory on, it stays.
-3. **Settings → “The licence”**: they paste the licence they received.
-4. **Settings → “The embedder”**: they choose theirs, paste the key, and press Test. It must say it responds.
-5. **Settings → “Memories on git”**: they copy the key Delminio shows and add it, on their git host, to the memory repository as a **deploy key with write access** (GitHub: Settings → Deploy keys, “Allow write access”; Forgejo and Gitea: Settings → Deploy keys). Then they press Test: it must say the push goes through. That's how Delminio saves the memories to their repository at the end of every session, without any agent touching the folder.
-6. **Settings → “Features”**: for now they leave them all switched on; the first session in the project will help them switch off what they don't need.
-7. **Access** (the button at the top) **→ “Connect a repository”**: the command is there. **They** run it, in their own terminal, inside the project's clone. It shows an eight-letter code; they type it in Access, see the name of their machine and approve. The key reaches the script from Delminio and doesn't pass through any screen — nor through here: ⛔ a token is never asked for in the chat, and if they paste one, the check stops it before you read it. If they paste you the output, read it: a ⚠️ says what's missing and why, a ❌ gets fixed and run again.
+2. **The licence** (First steps, or Your account → Plan): they paste the licence they received. This comes first: without a licence Delminio is read-only, and nothing below can be saved.
+3. **The space's language** (Settings → This space → “The space's language”): if they signed in from the English page, it's already English. They check it and change it only if it's wrong. It's the language of Delminio's rules and of what Delminio tells the agents, and it can only be changed while the space is empty: from the first memory on, it stays.
+4. **Your agents** (First steps): they choose which CLIs and models their team works with.
+5. **The embedder** (Settings → Memories → “The embedder”): they choose theirs, add the key if it has one, and press Test. It must say it responds. It goes before the first session, so the first memories are searched by meaning from day one.
+6. **The copy of the memories** (First steps, or Settings → This space → “Memories on git”): they copy the key Delminio shows and add it, on their git host, to the memory repository as a **deploy key with write access** (GitHub: Settings → Deploy keys, “Allow write access”; Forgejo and Gitea: Settings → Deploy keys). Then they press Test: it must say the push goes through. That's how Delminio saves the memories to their repository at the end of every session, without any agent touching the folder.
+7. **Connect the computer** (First steps, or Agents → “Connect another computer”): the command is there. **They** run it, in their own terminal, inside the project's clone. It shows an eight-letter code; they type it in **Your account → Security**, see the name of their machine and approve. The key reaches the script from Delminio and doesn't pass through any screen — nor through here: ⛔ a token is never asked for in the chat, and if they paste one, the check stops it before you read it. If they paste you the output, read it: a ⚠️ says what's missing and why, a ❌ gets fixed and run again.
+
+They don't need to touch **Settings → Features**: everything starts switched on, and the first session in the project helps them switch off what they don't need.
 
 ## 7. The test
 
@@ -103,7 +105,7 @@ Check it yourself, and report one line per item:
 
     docker compose ps
     git -C memoria log --oneline -3
-    cd <the project> && test -x .claude/delminio.sh && DELMINIO_PROVA=1 delminio apertura
+    cd <the project> && test -x .claude/delminio.sh && DELMINIO_PROVA=1 delminio opening
 
 - Delminio is up (`running`), and the memory repository has the seeding commit.
 - The project has the client, and the opening answers **“the first session”**: it means Delminio sees it and that it doesn't have any memories of its own yet.

@@ -59,6 +59,9 @@ Controlla e riporta in una riga per voce:
   `bge-m3` su Cloudflare Workers AI) solo se l'amministratore sceglie, sapendolo,
   di far uscire il testo: diglielo con queste parole. Senza embedder le memorie
   si cercano per parole e non per senso: si può partire e impostarlo dopo.
+  Se gira su Ollama, controllalo: `curl -s http://<la macchina>:11434/api/tags`
+  deve elencare `bge-m3`. Se non c'è, diglielo e proponi `ollama pull bge-m3`
+  su quella macchina.
 
 ## 2. Prendere Delminio
 
@@ -80,8 +83,10 @@ l'utente e la password che l'utente ha ricevuto da noi. Chiedigli anche la
 **chiave dei rilasci** scritta nell'allegato della sua licenza, che ha ricevuto
 con il contratto (una riga che comincia con `ssh-ed25519`). La stessa chiave è
 pubblicata su https://delminio.com/sicurezza: controlla che le due coincidano
-prima di andare avanti. L'accesso lo dà lui, una volta per macchina, da un
-suo terminale: la password non passa da te.
+prima di andare avanti. L'accesso lo dà lui, una volta per macchina, **in un
+suo terminale separato, non con `!` dentro questa CLI**: `docker login` chiede
+la password, e dentro la CLI non c'è un terminale vero, quindi si ferma. La
+password non passa da te.
 
     docker login registry.delminio.com
 
@@ -156,35 +161,44 @@ del repo, dalla cartella d'installazione:
 Scrive il `.env`, clona le memorie in `memoria/`, prova il push, avvia Delminio e
 aspetta che risponda. Alla fine stampa l'indirizzo e il **codice del primo
 accesso**. Riporta all'utente entrambi. Se vuole Delminio come app sul telefono,
-la accende lui da Impostazioni → «L'app sul telefono», che gli dice il resto.
+la accende lui da Impostazioni → Installazione → «L'app sul telefono», che gli
+dice il resto.
 
 ## 6. Dall'interfaccia, lo fa l'utente
 
-Dagli l'indirizzo e aspetta che ti dica «fatto» a ogni punto:
+Dagli l'indirizzo e aspetta che ti dica «fatto» a ogni punto. Dal punto 2 in
+poi, **I primi passi** del Cruscotto seguono lo stesso ordine.
 
 1. **Il primo accesso**: apre l'indirizzo e crea il suo account, che sarà
    l'**amministratore**, col codice del passo 5. La password la sceglie e la scrive solo
    lui.
-2. **Impostazioni → «La licenza»**: incolla la licenza che ha ricevuto.
-3. **Impostazioni → «L'embedder»**: sceglie il suo, incolla la chiave, preme
-   Prova. Deve dire che risponde.
-4. **Impostazioni → «Le memorie su git»**: copia la chiave che Delminio mostra
-   e la aggiunge, sul suo git host, al repo delle memorie come **chiave di
-   deploy con scrittura** (GitHub: Settings → Deploy keys, «Allow write
-   access»; Forgejo e Gitea: Impostazioni → Chiavi di deploy). Poi preme
-   Prova: deve dire che il push passa. È così che Delminio salva le memorie nel
-   suo repo alla chiusura di ogni sessione, senza che nessun agente tocchi la
-   cartella.
-5. **Impostazioni → «Le funzioni»**: per ora le lascia tutte accese; la prima
-   sessione nel progetto lo aiuterà a spegnere ciò che non gli serve.
-6. **Accesso** (il bottone in alto) **→ «Agganciare un progetto»**: c'è il
-   comando. Lo lancia **lui**, nel suo terminale, dentro il clone del progetto:
-   mostra un codice di otto lettere, lui lo
-   scrive in Accesso, vede il nome della sua macchina e approva. La chiave
+2. **La licenza** (I primi passi, oppure Il tuo account → Il piano): incolla la
+   licenza che ha ricevuto. Viene prima di tutto: senza licenza Delminio è in sola
+   lettura, e niente di ciò che segue si salva.
+3. **I tuoi agenti** (I primi passi): sceglie con quali CLI e quali modelli lavora
+   la sua squadra.
+4. **L'embedder** (Impostazioni → Memorie → «L'embedder»): sceglie il suo,
+   aggiunge la chiave se ne ha una, preme Prova. Deve dire che risponde. Va prima
+   della prima sessione, così le prime memorie si cercano per significato fin dal
+   primo giorno.
+5. **La copia delle memorie** (I primi passi, oppure Impostazioni → Questo spazio
+   → «Le memorie su git»): copia la chiave che Delminio mostra e la aggiunge, sul
+   suo git host, al repo delle memorie come **chiave di deploy con scrittura**
+   (GitHub: Settings → Deploy keys, «Allow write access»; Forgejo e Gitea:
+   Impostazioni → Chiavi di deploy). Poi preme Prova: deve dire che il push passa.
+   È così che Delminio salva le memorie nel suo repo alla chiusura di ogni
+   sessione, senza che nessun agente tocchi la cartella.
+6. **Collega il computer** (I primi passi, oppure Agenti → «Collega un altro
+   computer»): c'è il comando. Lo lancia **lui**, nel suo terminale, dentro il
+   clone del progetto: mostra un codice di otto lettere, lui lo scrive in **Il tuo
+   account → Sicurezza**, vede il nome della sua macchina e approva. La chiave
    arriva allo script da Delminio e non passa da nessuno schermo — né da qui:
    ⛔ un token non si chiede mai in chat, e se te ne incolla uno la guardia lo
    ferma prima che tu lo legga. Se ti incolla l'uscita, leggila: un ⚠️ dice
    cosa manca e perché, un ❌ si sistema e si rilancia.
+
+**Impostazioni → Funzioni** non serve toccarla: parte tutto acceso, e la prima
+sessione nel progetto lo aiuta a spegnere ciò che non gli serve.
 
 ## 7. La prova
 
