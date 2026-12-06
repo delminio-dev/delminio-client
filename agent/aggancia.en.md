@@ -22,7 +22,7 @@ In their browser, the “First steps” card shows the same steps as this text, 
 
 1. **Your agents** — in the card they switch on the agents they want to work with: only those are created. If they haven't switched any on yet, tell them to do it first, and to switch on the one for the CLI you are.
 2. **The licence** — only on a Delminio you installed yourselves: they paste it into the card.
-3. **The copy of the memories** — the repository where Delminio keeps the memories (step 2).
+3. **A copy of the memories in git (recommended)** — the repository where Delminio keeps the memories (step 2). It isn't required: if they don't want it now, they press “I'll do it later” and you go on.
 4. **Connect the computer** — you run the command in the project folder, they approve the code in the browser (step 3), then you write the agents' commands on this machine (step 4).
 5. **Start the agent** — they close this session and open the agent again from the new command (step 5). It's the last step and it isn't skipped: only then does the card tick it off.
 
@@ -98,13 +98,13 @@ From here “the project” is that folder: `git -C <the project> remote -v` mus
 
 ## 2. The memory repository
 
-Delminio keeps a plain copy of all the memories in **a repository of the user's**, which belongs to them. If the “The copy of the memories” step on the “First steps” card already has its ✅, skip to step 3.
+Delminio keeps a plain copy of all the memories in **a repository of the user's**, which belongs to them. It's recommended, not required: ask them if they want it now. If the “A copy of the memories in git” step on the “First steps” card already has its ✅, or they chose “I'll do it later”, skip to step 3.
 
 **With GitHub and `gh`** (step 1c) you create the memory repository yourself, empty:
 
     gh repo create <name>-memories --private
 
-The SSH address is `git@github.com:<user>/<name>-memories.git` (`gh api user -q .login` gives the user): tell them, they paste it in the “The copy of the memories” step and save. Delminio shows them a key: it's the **public** deploy key, not a secret, and they can paste it here. You add it, with write access:
+The SSH address is `git@github.com:<user>/<name>-memories.git` (`gh api user -q .login` gives the user): tell them, they paste it in the “A copy of the memories in git” step and save. Delminio shows them a key: it's the **public** deploy key, not a secret, and they can paste it here. You add it, with write access:
 
     printf '%s\n' '<the key>' > /tmp/delminio-deploy.pub
     gh repo deploy-key add /tmp/delminio-deploy.pub --allow-write --title Delminio -R <user>/<name>-memories
@@ -112,7 +112,7 @@ The SSH address is `git@github.com:<user>/<name>-memories.git` (`gh api user -q 
 Then they press **“Done, check”** (step 4 below). Without `gh`, they do the steps below in their git's interface.
 
 1. On their git host (GitHub, GitLab, Codeberg, a Forgejo reachable from the internet), the user creates a **private, empty** repository: no README, no licence, no .gitignore. ⚠️ GitLab offers the README **already ticked**: leave it empty. Delminio makes the first push, and it refuses a repository that already has a commit.
-2. In the “The copy of the memories” step, they paste the repository's **SSH** address (`git@github.com:name/memories.git`) and save. Delminio shows them a **key**: it's Delminio's deploy key, and it's valid for that repository only.
+2. In the “A copy of the memories in git” step, they paste the repository's **SSH** address (`git@github.com:name/memories.git`) and save. Delminio shows them a **key**: it's Delminio's deploy key, and it's valid for that repository only.
 3. They add it to the repository, **with write access**:
    - GitHub: repository → Settings → Deploy keys → Add deploy key, tick “Allow write access”;
    - GitLab: repository → Settings → Repository → Deploy keys → Add new key, tick “Grant write permissions to this key”. If GitLab answers that the key already exists (“Fingerprint has already been taken”), it's in the “Privately accessible” keys tab: **Enable** it there, then edit it and tick write access;

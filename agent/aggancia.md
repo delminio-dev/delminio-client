@@ -54,7 +54,8 @@ niente, diglielo in poche righe:
    si creano solo quelli. Se non ne ha ancora acceso nessuno, digli di farlo per
    primo, e di accendere anche quello della CLI che sei tu.
 2. **La licenza** — solo su un Delminio installato da voi: la incolla lui nel riquadro.
-3. **La copia delle memorie** — il repo dove Delminio tiene le memorie (punto 2).
+3. **La copia delle memorie su git (consigliata)** — il repo dove Delminio tiene le memorie (punto 2).
+   Non è obbligatoria: se non la vuole adesso, preme «Lo faccio dopo» e si va avanti.
 4. **Collega il computer** — lanci il comando nella cartella del progetto, lui
    approva il codice nel browser (punto 3), poi scrivi i comandi degli agenti
    su questa macchina (punto 4).
@@ -191,8 +192,9 @@ dare l'indirizzo del repo.
 ## 2. Il repo delle memorie
 
 Delminio tiene una copia in chiaro di tutte le memorie in **un repository
-dell'utente**, che è suo. Se nella carta «I primi passi» il passo «La copia
-delle memorie» ha già la spunta ✅, salta al punto 3.
+dell'utente**, che è suo. È consigliata, non obbligatoria: chiedigli se la vuole
+adesso. Se nella carta «I primi passi» il passo «La copia delle memorie su git» ha
+già la spunta ✅, o lui ha scelto «Lo faccio dopo», salta al punto 3.
 
 **Con GitHub e `gh`** (punto 1c) il repo delle memorie lo crei tu, vuoto:
 
@@ -200,7 +202,7 @@ delle memorie» ha già la spunta ✅, salta al punto 3.
 
 L'indirizzo SSH è `git@github.com:<utente>/<nome>-memorie.git` (l'utente lo dà
 `gh api user -q .login`): diglielo, lo incolla nel passo «La copia delle
-memorie» e salva. Delminio gli mostra una chiave: è la chiave **pubblica** di
+memorie su git» e salva. Delminio gli mostra una chiave: è la chiave **pubblica** di
 deploy, non un segreto, e te la può incollare qui. La aggiungi tu, con la scrittura:
 
     printf '%s\n' '<la chiave>' > /tmp/delminio-deploy.pub
@@ -214,7 +216,7 @@ qui sotto li fa lui nell'interfaccia del suo git.
    niente licenza, niente .gitignore. ⚠️ GitLab propone il README **già
    spuntato**: va lasciato vuoto. Il primo invio lo fa Delminio, e un repo che
    ha già un commit lo rifiuta.
-2. Nel passo «La copia delle memorie» incolla l'indirizzo **SSH** del repo
+2. Nel passo «La copia delle memorie su git» incolla l'indirizzo **SSH** del repo
    (`git@github.com:nome/memorie.git`) e salva. Delminio gli mostra una
    **chiave**: è la chiave di deploy di Delminio, vale per quel solo repo.
 3. La aggiunge al repo, **col permesso di scrittura**:

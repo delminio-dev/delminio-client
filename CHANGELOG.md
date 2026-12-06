@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.8.0 — 6 December 2026
+
+- **Improved**: a copy of the memories in git is recommended, no longer required. In the first steps “I'll do it later” moves on to the next step, and agents start without a copy too; until it exists, a line in the Dashboard reminds you that memories, handoffs and the Backlog live only in Delminio, and “Connect a repository” brings you back to the step. Before, without the copy, no project could be connected and no agent started.
+- **Fixed**: in the Agents view, under an agent, “Changed … by” and the tag of a personal agent show the person's name. Before, they showed the account's login.
+
 ### 2.7.7 — 6 December 2026
 
 - **Improved**: in an English installation, commands, addresses and variables have English names: the first-steps command `connect.sh` with `--agent`, `--install` in “Connect another computer”, the approval address `?connect=`, the texts for the agent `/connect.md`, `/disconnect.md` and `/install.md`, the variables `DELMINIO_SAME_PROJECT`, `DELMINIO_OWN_MEMORY`, `DELMINIO_ALSO_COPY` and `DELMINIO_MEMORY_REMOTE`, and in Enterprise `installa.sh remove` and `rollback`. The old names and addresses keep working.
