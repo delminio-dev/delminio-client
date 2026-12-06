@@ -1,6 +1,6 @@
 # Delminio — installing, updating, uninstalling
 
-Delminio runs on your own server in a container: the memories stay yours, in a database and in a folder of text files under git. First of all, read `LICENZA.md` (the licence) and `INFORMATIVA.md` (the privacy notice).
+Delminio runs on your own server in a container: the memories stay yours, in a database and in a folder of text files under git. First of all, read the licence and the privacy notice: `LICENZA.en.md` and `INFORMATIVA.en.md` (the Italian texts, `LICENZA.md` and `INFORMATIVA.md`, prevail).
 
 ## What you need
 

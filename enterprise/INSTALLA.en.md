@@ -38,7 +38,7 @@ Delminio is a Docker image, and its installation kit — the compose file, the i
 
 The second command **must fail** (“not a git repository”). If it answers with a path, the folder is inside a repository: choose another one with the user. If the folder already has a `.env`, there's already a Delminio there: stop and ask them — if they want to update it, that's § *Updating*, below.
 
-Delminio is downloaded from **our registry**, `registry.delminio.com`, with the username and password the user received from us. Ask them also for the **release key** written in the annex of their contract (a line starting with `ssh-ed25519`). They give the access themselves, once per machine, from a terminal of theirs: the password doesn't go through you.
+Delminio is downloaded from **our registry**, `registry.delminio.com`, with the username and password the user received from us. Ask them also for the **release key** written in the annex of their licence, which came with their contract (a line starting with `ssh-ed25519`). The same key is published at https://delminio.com/en/security: check that the two match before going on. They give the access themselves, once per machine, from a terminal of theirs: the password doesn't go through you.
 
     docker login registry.delminio.com
 
@@ -65,7 +65,7 @@ Report the version and the files that appeared in the folder to the user.
 
 ## 3. The licence
 
-Tell them to open and read `LICENZA.md` (what they can do with Delminio) and `INFORMATIVA.md` (what's sent to us: the licence check once a day, and the reports they send themselves), in the installation folder. If a translation of either one is in the folder (`LICENZA.en.md`, `INFORMATIVA.en.md`), the installer shows that one. If they ask you for a summary, give it, but a summary isn't reading it: tell them so. Then **wait for them to write that they've read them and accept them**. Without those words, nothing gets installed.
+Tell them to open and read the licence (what they can do with Delminio) and the privacy notice (what's sent to us: the licence check once a day, and the reports they send themselves), in the installation folder: `LICENZA.en.md` and `INFORMATIVA.en.md` in English, with the Italian `LICENZA.md` and `INFORMATIVA.md` beside them, which prevail. If a translation of either one is in the folder (`LICENZA.en.md`, `INFORMATIVA.en.md`), the installer shows that one. If they ask you for a summary, give it, but a summary isn't reading it: tell them so. Then **wait for them to write that they've read them and accept them**. Without those words, nothing gets installed.
 
 Then the clauses the law requires to be approved separately, listed at the end of `LICENZA.md` (“Approvazione specifica”, the specific approval): show them, and ask them to write **their full name and on whose behalf they approve them** (for example “Jane Smith for Acme Ltd”). They write that name, never you: without it, nothing gets installed.
 

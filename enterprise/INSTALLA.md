@@ -77,8 +77,10 @@ chiediglielo — se vuole aggiornarla è il § *Aggiornare*, qui sotto.
 
 Delminio si scarica dal **nostro registro**, `registry.delminio.com`, con
 l'utente e la password che l'utente ha ricevuto da noi. Chiedigli anche la
-**chiave dei rilasci** scritta nell'allegato del suo contratto (una riga che
-comincia con `ssh-ed25519`). L'accesso lo dà lui, una volta per macchina, da un
+**chiave dei rilasci** scritta nell'allegato della sua licenza, che ha ricevuto
+con il contratto (una riga che comincia con `ssh-ed25519`). La stessa chiave è
+pubblicata su https://delminio.com/sicurezza: controlla che le due coincidano
+prima di andare avanti. L'accesso lo dà lui, una volta per macchina, da un
 suo terminale: la password non passa da te.
 
     docker login registry.delminio.com

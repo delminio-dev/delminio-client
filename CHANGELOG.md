@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.7.3 — 6 December 2026
+
+- **Improved**: in the Cloud the Terms for personal use move to version 1.6. They say how to report illegal content (at delminio.com/legale/segnalazioni), that if we remove content or suspend an account we tell you why by email, and that when the beta ends your space carries on with everything in it, once you accept the terms of the free plan. At your next sign-in Delminio asks you to accept them.
+- **Improved**: before installing, the Delminio Enterprise kit has you check the release key against the one published at delminio.com/en/security, so there are two sources instead of one. In English, it sends you to the English licence and privacy notice first.
+- **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) also stops a command encoded in base64 (`echo … | base64 -d | bash`). Before, that command went through without the decision checking it.
+
 ### 2.7.2 — 4 December 2026
 
 - **Improved**: the Delminio Enterprise kit carries the licence (1.7) and the privacy notice (1.9) in English too, and the installer shows them in English to anyone using it in English. The Italian text prevails, and both say so.
