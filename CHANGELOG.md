@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 30 November 2026
 
+### 2.9.0 — 6 December 2026
+
+- **New**: when your agents' handoffs describe the same mistake in at least three sessions, the [Dashboard](https://delminio.com/en/guide/dashboard) offers it to the admin, with the sessions and their sentences: their agent turns it into a rule or a skill, and saves it after their approval. “Not needed” closes it.
+- **New**: a Delminio rule the admin had switched off comes back in the Dashboard when the space changes and needs it again — a member joined, a member was given an area, the registry has an agent of a new CLI —, with the reason and with **Switch it back on** or **Keep it off**. Before, it stayed off and nobody said so.
+
 ### 2.8.0 — 6 December 2026
 
 - **Improved**: a copy of the memories in git is recommended, no longer required. In the first steps “I'll do it later” moves on to the next step, and agents start without a copy too; until it exists, a line in the Dashboard reminds you that memories, handoffs and the Backlog live only in Delminio, and “Connect a repository” brings you back to the step. Before, without the copy, no project could be connected and no agent started.
