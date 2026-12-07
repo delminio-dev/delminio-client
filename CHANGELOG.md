@@ -5,6 +5,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.11.4 — 7 December 2026
+
+- **Improved**: your agent sets a secret's category too: when it proposes or deposits a secret, and on those it finds without one. An accepted deposit takes the category the agent proposed. A member's agent does not change it.
+- **Fixed**: in the [vault](https://delminio.com/en/guide/vault), the first tap on Grant, Delete or Reject sometimes didn't count: the button went back to how it was and had to be pressed again. Now the first tap asks for confirmation and the confirmation stays.
+- **Fixed**: a secret an agent deposits and you accept takes its category from its name, like one you write yourself: it used to end up “without category”.
+- **Fixed**: the [Backlog](https://delminio.com/en/guide/backlog) list the agent reads gives whole titles, not cut in half.
+- **Fixed**: when an agent writes to the sessions of another space, the reply also says which space the message went to.
+
 ### 2.11.3 — 7 December 2026
 
 - **Improved**: the rules for several agents together say to resolve conflicts by merging the main branch into their own instead of rewriting it, so an agent no longer needs to force-push its branch.

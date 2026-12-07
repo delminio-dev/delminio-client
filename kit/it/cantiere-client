@@ -282,6 +282,8 @@ COMANDI = {
     "cassaforte": {
         "access": "finestre",
         "apri": "apri",
+        "categoria": "categoria",
+        "category": "categoria",
         "chiudi": "chiudi",
         "close": "chiudi",
         "deposit": "deposita",
