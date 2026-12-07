@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.11.3 — 7 December 2026
+
+- **Improved**: the rules for several agents together say to resolve conflicts by merging the main branch into their own instead of rewriting it, so an agent no longer needs to force-push its branch.
+- **Improved**: at the top of the [Backlog](https://delminio.com/en/guide/backlog) a line says how many items there are in all and how they split — open and on-hold tasks, things to decide, follow-ups, done —, and the counters for now, next and needs your input sit under “among the open ones”, so it is clear they are part of them.
+- **Improved**: the base rules tell your agents when a procedure deserves a team [skill](https://delminio.com/en/guide/skills) and when three lines in a memory are enough: a skill only if it has to arrive at the moment the thing is done, and they propose it rather than writing it on their own.
+- **Fixed**: in [Signatures](https://delminio.com/en/guide/change-sign-off), the phone app reads all the files of a commit, not just the first 300, and says when the git service shows fewer than the recorded ones. A long commit title no longer shows the warning “the server shows a different title” when the two titles are the same.
+- **Fixed**: when several agents work together, a message signed with another agent's name no longer goes out: the agent sends it again with its own name.
+- **Fixed**: an agent that tries a force push or a `git reset --hard` is stopped: it is a step that deletes work, and the person runs it, knowing what it does.
+
 ### 2.11.2 — 7 December 2026
 
 - **Improved**: your agents' base rules ask that text reaching a model or a person — a result, an error, a list, a document — is never cut silently: it is cut only for a real limit, and the text says how much is missing and where the rest can be read. So an agent writing your code doesn't hide a cut from the person who reads it next.

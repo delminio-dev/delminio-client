@@ -270,6 +270,7 @@ M_aiuto='Delminio'"'"'s commands: run them in the folder of a connected project.
 The other commands are run by the agent itself. Each one is explained in the guide, on the “Commands” page.'
 M_comando_sconosciuto='unknown command “{nome}”.'
 M_uso_clona='usage: delminio clone <repository name> [--no]'
+M_dire_col_nome_di_un_altro='⛔ You sign the channel with your own name: you are {mio}, and this message was going out signed {firma}. Send it again with name = “{mio}”; query says who it is for.'
 M_clona_non_dello_spazio='“{nome}” isn'"'"'t a repository of this space: the opening lists them, or the app'"'"'s Git page.'
 M_clona_no='All right: I won'"'"'t suggest “{nome}” on this computer again. If it'"'"'s needed, delminio clone {nome}'
 M_clona_occupata='{dove} already exists and isn'"'"'t a clone of this repository: I'"'"'m leaving it alone. Tell the user, who chooses where to put it.'
@@ -490,7 +491,7 @@ _quota() {
 }
 _guardia_serve() {
   local e=$1 m=${MEMORIA%/} cwd=""
-  [[ $e == *'`'* || $e == *pkill* || $e == *workdir* || $e == *'\u0060'* ]] && return 0
+  [[ $e == *'`'* || $e == *pkill* || $e == *workdir* || $e == *'\u0060'* || $e == *push* || $e == *--hard* ]] && return 0
   [ -n "$m" ] || return 1
   [[ $e == *"$(basename "$(dirname "$m")")"* || $e == *"$(basename "$m")/"* ]] && return 0
   [[ $e =~ \"cwd\":\ ?\"([^\"]*)\" ]] && cwd=${BASH_REMATCH[1]}
@@ -2196,6 +2197,22 @@ if r.get("ferma"):
   gesto)
     evento=$(cat)
     strumento=""; [[ $evento =~ \"tool_name\":\ ?\"([^\"]+)\" ]] && strumento=${BASH_REMATCH[1]}
+    if [[ $strumento == *delminio_write* && $evento == *'"dire"'* ]]; then
+      pid=$(cli_pid || true); mio=""; [ -n "$pid" ] && mio=$(mia_sessione "$pid")
+      if [ -n "$mio" ]; then
+        firma=$(printf '%s' "$evento" | python3 -c '
+import json, sys
+try:
+    i = json.load(sys.stdin).get("tool_input") or {}
+except Exception:
+    i = {}
+if i.get("operation") == "dire":
+    print((i.get("name") or "").strip().upper())' 2>/dev/null || true)
+        if [ -n "$firma" ] && [ "$firma" != "$mio" ]; then
+          _f "$M_dire_col_nome_di_un_altro" mio "$mio" firma "$firma" >&2; exit 2
+        fi
+      fi
+    fi
     case "$strumento" in Bash|exec_command|run_shell_command|"") di_shell=1 ;; *) di_shell="" ;; esac
     if [ -z "$di_shell" ]; then
       globi=$(strumenti_vivi) && [ -n "$globi" ] || exit 0

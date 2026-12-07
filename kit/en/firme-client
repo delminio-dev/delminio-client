@@ -380,7 +380,8 @@ def _leggi_blocco(voluti: list, promuovi: bool) -> list:
     out = []
     for h in voluti:
         msg = git('log', '-1', '--format=%B', h)
-        out.append({'hash': h, 'msg': msg, 'soggetto': (msg.strip().splitlines() or [''])[0][:70], 'pulito': h in puliti, 'carta': carte.get(h), 'fuori': fuori.get(h) or {}, 'urgenza': urgenze.get(h)})
+        titolo = (msg.strip().splitlines() or [''])[0]
+        out.append({'hash': h, 'msg': msg, 'soggetto': titolo if len(titolo) <= 70 else titolo[:70] + '…', 'pulito': h in puliti, 'carta': carte.get(h), 'fuori': fuori.get(h) or {}, 'urgenza': urgenze.get(h)})
     return out
 PASSANO = ('firmata', 'libera', 'unita', 'pulito', 'urgente')
 
