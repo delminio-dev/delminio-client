@@ -3,6 +3,17 @@
 What's new in Delminio, week by week: the main changes first, then every version. Delminio Cloud and your own installations share the same numbers; yours is in [Settings](https://delminio.com/en/guide/settings), in the licence card.
 
 
+## Week of 7 December 2026
+
+### 2.10.0 — 7 December 2026
+
+- **New**: in the [Vault](https://delminio.com/en/guide/vault) secrets have a category. The list is split into sections that open and close, and with more than six secrets you can search by name, note or category. The category is suggested from the name and changed with “Category”, without touching the value; agents also see the secrets grouped by category.
+- **New**: “Paste several secrets” brings many `NAME=value` lines into the Vault at once, for example from a `.env` file. You check them in a list — names, categories, which ones replace an existing secret — and save them together, encrypted on the phone just like when you add them one at a time.
+- **Improved**: when you add a secret, the value stays covered until you press “Show”, “Generate” creates a new 24-character password, and the note can span several lines.
+- **Fixed**: underscores show in secret names. Before, `NAS_ADMIN_USER` read as “NAS ADMIN USER”.
+- **Fixed**: on first sign-in the space name isn't red before you type in it: it turns red if you leave it empty. The same for your name and the customer details.
+- **Fixed**: when you ask your agent what's new, it also brings the switched-off rules that are needed again and the mistakes that keep coming back. Before, they were only in the Dashboard.
+
 ## Week of 30 November 2026
 
 ### 2.9.0 — 6 December 2026

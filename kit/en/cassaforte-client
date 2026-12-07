@@ -70,7 +70,8 @@ FRASI = {
     "chiesta_tua": "\U0001f511 Request sent to the user's phone: {nomi}. It's their secret: they grant it from the app, on their phone. Tell them in the chat too.",
     "finestra_chiesta_tua": "\U0001f511 Time-bound access requested from the user for {n} of their secrets ({minuti} minutes from approval): they approve it in the app, on their phone. Tell them in chat too.",
     "impronta_tua": "   Request fingerprint: {impronta} \u2014 in the app, on their phone, the user sees the same one.",
-    "computer_nuovo": "\U0001f5a5  New computer for this vault: {nome}, fingerprint {impronta}. In the app, next to \u201cGrant\u201d, the administrator sees this computer's name and fingerprint: they grant only if the fingerprint is the same. Tell them in chat too, with the fingerprint."
+    "computer_nuovo": "\U0001f5a5  New computer for this vault: {nome}, fingerprint {impronta}. In the app, next to \u201cGrant\u201d, the administrator sees this computer's name and fingerprint: they grant only if the fingerprint is the same. Tell them in chat too, with the fingerprint.",
+    "senza_categoria": "no category"
 }
 
 def F(chiave: str, **sost) -> str:
@@ -432,8 +433,19 @@ def elenco() -> int:
     if not d.get('segreti'):
         print(F('nessun_segreto'))
         return 0
+    per: dict[str, list] = {}
     for s in d['segreti']:
-        print(f"  {s['nome']}" + (F('segno_larga') if s.get('larga') else '') + (f" — {s['nota']}" if s.get('nota') else ''))
+        per.setdefault(s.get('categoria') or '', []).append(s)
+    gruppi = sorted(per, key=lambda c: (c == '', c.lower()))
+    for c in gruppi:
+        if c or len(gruppi) > 1:
+            print(f"[{c or F('senza_categoria')}]")
+        for s in per[c]:
+            nota = (s.get('nota') or '').split('\n')
+            print(f"  {s['nome']}" + (F('segno_larga') if s.get('larga') else '') + (f' — {nota[0]}' if nota[0] else ''))
+            for r in nota[1:]:
+                if r.strip():
+                    print(f'      {r}')
     return 0
 
 def proponi(argomenti: list[str]) -> int:
