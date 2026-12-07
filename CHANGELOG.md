@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.11.2 — 7 December 2026
+
+- **Improved**: your agents' base rules ask that text reaching a model or a person — a result, an error, a list, a document — is never cut silently: it is cut only for a real limit, and the text says how much is missing and where the rest can be read. So an agent writing your code doesn't hide a cut from the person who reads it next.
+
 ### 2.11.1 — 7 December 2026
 
 - **Fixed**: search puts the right memory first again when a long memory contains the same words as the question.
