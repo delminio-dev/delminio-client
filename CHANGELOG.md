@@ -5,6 +5,20 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.11.1 — 7 December 2026
+
+- **Fixed**: search puts the right memory first again when a long memory contains the same words as the question.
+
+### 2.11.0 — 7 December 2026
+
+- **New**: an external agent (a consultant, a reviewer) talks with the whole team of sessions that wrote to it: if it doesn't say whom, the answer reaches each of them, and it can also write to several sessions by name. Before, it only answered the last one that had written to it.
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard) the mistakes that came back are shorter: “Copy the sentence” copies the sentence for your agent, without repeating it under every proposal. The title of a rule to reread reads as a link on the phone too.
+- **Improved**: task titles, reminder instructions and the words of the person who decided a rule reach the agents whole, in the Backlog and on the channel between sessions. Before, many were cut in the middle.
+- **Fixed**: when many long messages reach an agent together, it receives all of them, whole, over several steps. Before, the messages were cut in the middle of one and the ones after were lost.
+- **Fixed**: in an installation with several spaces, writing to the sessions of another space really takes the admin of both. Before, an account with the same name and a password of one space was enough.
+- **Fixed**: a member no longer receives, not even by asking their agent, the switched-off rules that are needed again and the mistakes that came back: they belong to the admin, who decides them. A mistake proposal already decided doesn't come back, and its sentence reads whole.
+- **Fixed**: where Sign-offs aren't available, [Usage](https://delminio.com/en/guide/usage) no longer counts as an error the question the app uses to decide whether to show its menu item.
+
 ### 2.10.0 — 7 December 2026
 
 - **New**: in the [Vault](https://delminio.com/en/guide/vault) secrets have a category. The list is split into sections that open and close, and with more than six secrets you can search by name, note or category. The category is suggested from the name and changed with “Category”, without touching the value; agents also see the secrets grouped by category.
