@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.11.5 — 8 December 2026
+
+- **Improved**: your passkeys live in one place, [Your account](https://delminio.com/en/guide/account#security), Security tab: there you see them, add one for another device and revoke them. Sign-offs and the Vault show the card only when the passkey is missing. The card also says a screen pattern or PIN is fine: a phone without a fingerprint reader is enough.
+- **Improved**: in the [vault](https://delminio.com/en/guide/vault), secrets an agent proposed or deposited get the large buttons of requests: gold to accept them or fill in the value, red to reject them.
+
 ### 2.11.4 — 7 December 2026
 
 - **Improved**: your agent sets a secret's category too: when it proposes or deposits a secret, and on those it finds without one. An accepted deposit takes the category the agent proposed. A member's agent does not change it.
