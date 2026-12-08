@@ -1,7 +1,7 @@
 # Delminio — Informativa sul contatto giornaliero e sulle segnalazioni
 
 _Ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 («GDPR»). Versione
-1.9 del 4 dicembre 2026._
+1.10 dell'8 dicembre 2026._
 
 ## Che cosa riguarda
 
@@ -15,7 +15,7 @@ Licenziante e le segnalazioni (in fondo).
 
 ## Titolare del trattamento
 
-Luigi Casini, Località Tregozzano 45, 52100 Arezzo (AR), P. IVA 02356410510,
+Luigi Casini, Via Ubaldo Pasqui 12, 52100 Arezzo (AR), P. IVA 02356410510,
 e-mail privacy@delminio.com, PEC casini.luigi@pec.it.
 
 ## Quali dati

@@ -1,8 +1,8 @@
 # Delminio — Software Licence Agreement
 
-_English translation of version 1.7 of 4 December 2026. The Italian text prevails (art. 16)._
+_English translation of version 1.8 of 8 December 2026. The Italian text prevails (art. 16)._
 
-**Between** Luigi Casini, with registered office at Località Tregozzano 45, 52100 Arezzo (AR), Italy, VAT no. IT02356410510, certified e-mail casini.luigi@pec.it (the "**Licensor**"), **and** the party named in the Order or, during the Trial, in the acceptance given in the installer (the "**Licensee**").
+**Between** Luigi Casini, with registered office at Via Ubaldo Pasqui 12, 52100 Arezzo (AR), Italy, VAT no. IT02356410510, certified e-mail casini.luigi@pec.it (the "**Licensor**"), **and** the party named in the Order or, during the Trial, in the acceptance given in the installer (the "**Licensee**").
 
 ## 1. Definitions
 

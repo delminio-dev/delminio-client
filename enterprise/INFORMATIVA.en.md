@@ -1,6 +1,6 @@
 # Delminio — Privacy notice on the daily check and on reports
 
-_Pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 ("GDPR"). English translation of version 1.9 of 4 December 2026. The Italian text prevails._
+_Pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 ("GDPR"). English translation of version 1.10 of 8 December 2026. The Italian text prevails._
 
 ## What it covers
 
@@ -8,7 +8,7 @@ Delminio runs on the Licensee's systems and **never sends the Licensor the memor
 
 ## Controller
 
-Luigi Casini, Località Tregozzano 45, 52100 Arezzo (AR), Italy, VAT no. IT02356410510, e-mail privacy@delminio.com, certified e-mail casini.luigi@pec.it.
+Luigi Casini, Via Ubaldo Pasqui 12, 52100 Arezzo (AR), Italy, VAT no. IT02356410510, e-mail privacy@delminio.com, certified e-mail casini.luigi@pec.it.
 
 ## What data
 

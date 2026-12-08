@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.14.0 — 8 December 2026
+
+- **New**: in the Cloud, the person who opens a new space chooses how they will use it: **For myself**, with the Terms for Personal Use, or **For work**, with the details of their business or company, the Terms of Service and the Data Processing Agreement, free for the whole beta ([Access](https://delminio.com/en/guide/access#on-entering)). People who enter a work space with an invitation read the Privacy Notice and sign nothing.
+- **Improved**: the Terms for Personal Use (1.7), the Terms of Service (1.10), the Data Processing Agreement (1.8) and the privacy notices carry the registered office from the business register and the optional copy on git; the Terms for Personal Use and the Privacy Notice can also be read in English (the Italian text prevails). They are accepted again at the next sign-in, once.
+
 ### 2.13.1 — 8 December 2026
 
 - **Improved**: the [vault](https://delminio.com/en/guide/vault) cards say what they are for in one line, and a small book at the end opens the guide right at the section that explains them. The same book is at the top of Plugins, and will come to the other views.

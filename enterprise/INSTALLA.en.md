@@ -67,7 +67,7 @@ Report the version and the files that appeared in the folder to the user.
 
 Tell them to open and read the licence (what they can do with Delminio) and the privacy notice (what's sent to us: the licence check once a day, and the reports they send themselves), in the installation folder: `LICENZA.en.md` and `INFORMATIVA.en.md` in English, with the Italian `LICENZA.md` and `INFORMATIVA.md` beside them, which prevail. If a translation of either one is in the folder (`LICENZA.en.md`, `INFORMATIVA.en.md`), the installer shows that one. If they ask you for a summary, give it, but a summary isn't reading it: tell them so. Then **wait for them to write that they've read them and accept them**. Without those words, nothing gets installed.
 
-Then the clauses the law requires to be approved separately, listed at the end of `LICENZA.md` (“Approvazione specifica”, the specific approval): show them, and ask them to write **their full name and on whose behalf they approve them** (for example “Jane Smith for Acme Ltd”). They write that name, never you: without it, nothing gets installed.
+Then the clauses Italian law requires to be approved separately, listed under “Specific approval” at the end of the licence. It's part of the same licence, not extra terms: only the approval is separate. Show them, and ask them to write **their full name and on whose behalf they approve them** (for example “Jane Smith for Acme Ltd”). They write that name, never you: without it, nothing gets installed.
 
 ## 4. The memory repository
 

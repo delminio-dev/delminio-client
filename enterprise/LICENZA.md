@@ -1,8 +1,8 @@
 # Delminio — Contratto di licenza d'uso
 
-_Versione 1.7 del 4 dicembre 2026._
+_Versione 1.8 dell'8 dicembre 2026._
 
-**Fra** Luigi Casini, con sede in Località Tregozzano 45, 52100 Arezzo (AR),
+**Fra** Luigi Casini, con sede in Via Ubaldo Pasqui 12, 52100 Arezzo (AR),
 P. IVA 02356410510, PEC casini.luigi@pec.it (il «**Licenziante**»)
 **e** il soggetto indicato nell'Ordine o, durante la Prova, nell'accettazione
 data nell'installatore (il «**Licenziatario**»).
