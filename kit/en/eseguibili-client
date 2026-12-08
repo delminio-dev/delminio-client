@@ -3292,6 +3292,9 @@ def gesto_skill(a, url, sp, registro, mio):
     scelte = {(x.get('cli'), x.get('nome')): x.get('stato') for x in nuove if isinstance(x, dict) and x.get('stato') in ('accesa', 'spenta') and _NOME_OK.fullmatch(str(x.get('nome') or ''))}
     chiave = 'skill_applicate:' + (radice or '')
     sp[chiave] = applica_skill(radice, scelte, sp.get(chiave) or [])
+    sp_plugin = {(str(x.get('cli')), f"{x.get('nome')}@{x.get('mercato')}"): x.get('stato') for x in (r.get('plugin_scelte') if isinstance(r.get('plugin_scelte'), list) else []) if isinstance(x, dict) and x.get('stato') in ('acceso', 'spento')}
+    chiave = 'plugin_prima:' + (radice or '')
+    sp[chiave] = applica_plugin(radice, sp_plugin, sp.get(chiave) or {})
     sp['skill_scelte'] = [{'cli': c, 'nome': n, 'stato': v} for (c, n), v in sorted(scelte.items())]
     _scrivi(registro, mio)
     print(F('skill_riferite', n=len(carte), scelte=len(scelte)))
@@ -3440,6 +3443,85 @@ def raccogli_plugin(radice, progetto):
         except (OSError, ValueError, TypeError, AttributeError):
             continue
     return carte[:_PLUGIN_TETTO]
+_PID_OK = re.compile('[\\w:.-]{1,100}@[\\w.-]{1,100}')
+
+def _codex_enabled(testo, pid):
+    m = re.search('(?m)^\\[plugins\\.("' + re.escape(pid) + '"|' + re.escape(pid) + ')\\][ \\t]*$', testo)
+    if not m:
+        return (None, None, None)
+    fine = m.end()
+    nxt = re.search('(?m)^\\[', testo[fine:])
+    fine_tab = fine + nxt.start() if nxt else len(testo)
+    riga = re.search('(?m)^enabled[ \\t]*=[ \\t]*(true|false)[ \\t]*$', testo[fine:fine_tab])
+    return ((m.end(), fine_tab), riga.group(1) == 'true' if riga else None, riga)
+
+def _codex_scrivi(testo, pid, valore):
+    pos, _, riga = _codex_enabled(testo, pid)
+    if pos is None:
+        return testo
+    a, b = pos
+    corpo = testo[a:b]
+    nuova = '' if valore is None else f"enabled = {('true' if valore else 'false')}"
+    if riga is not None:
+        inizio = riga.start() - (1 if valore is None and riga.start() and (corpo[riga.start() - 1] == '\n') else 0)
+        corpo = corpo[:inizio] + nuova + corpo[riga.end():]
+    elif valore is not None:
+        corpo = '\n' + nuova + corpo
+    return testo[:a] + corpo + testo[b:]
+
+def applica_plugin(radice, scelte, prima):
+    prima = dict(prima or {})
+    ora = {(c, p): v == 'acceso' for (c, p), v in scelte.items() if c in ('claude', 'codex') and _PID_OK.fullmatch(p)}
+    locale = os.path.join(radice or '', '.claude', 'settings.local.json')
+    if radice and os.path.isfile(locale):
+        s = _leggi(locale)
+        ep = s.get('enabledPlugins') if isinstance(s.get('enabledPlugins'), dict) else {}
+        vecchio = dict(ep)
+        for (c, pid), v in ora.items():
+            if c == 'claude':
+                posto = f'claude\t{locale}\t{pid}'
+                prima.setdefault(posto, ep[pid] if pid in ep else None)
+                ep[pid] = v
+        for posto in [k for k in prima if k.startswith(f'claude\t{locale}\t')]:
+            pid = posto.split('\t')[2]
+            if ('claude', pid) not in ora:
+                if prima[posto] is None:
+                    ep.pop(pid, None)
+                else:
+                    ep[pid] = prima[posto]
+                del prima[posto]
+        if ep != vecchio:
+            if ep:
+                s['enabledPlugins'] = ep
+            else:
+                s.pop('enabledPlugins', None)
+            _scrivi_se_cambia(locale, json.dumps(s, indent=2, ensure_ascii=False) + '\n')
+    for casa in _case_codex():
+        conf = os.path.join(casa, 'config.toml')
+        try:
+            with open(conf, encoding='utf-8', errors='replace') as h:
+                testo = h.read()
+        except OSError:
+            continue
+        nuovo = testo
+        for (c, pid), v in ora.items():
+            if c != 'codex':
+                continue
+            pos, val, _ = _codex_enabled(nuovo, pid)
+            if pos is None:
+                continue
+            prima.setdefault(f'codex\t{conf}\t{pid}', val)
+            nuovo = _codex_scrivi(nuovo, pid, v)
+        for posto in [k for k in prima if k.startswith(f'codex\t{conf}\t')]:
+            pid = posto.split('\t')[2]
+            if ('codex', pid) not in ora:
+                nuovo = _codex_scrivi(nuovo, pid, prima[posto])
+                del prima[posto]
+        if nuovo != testo:
+            with open(conf + '.nuovo', 'w', encoding='utf-8') as h:
+                h.write(nuovo)
+            os.replace(conf + '.nuovo', conf)
+    return prima
 _GANCI_MOMENTI = (('apertura', 'apertura'), ('opening', 'apertura'), ('dove-siamo', 'dove-siamo'), ('status', 'dove-siamo'))
 
 def _ganci_git(radice, *argomenti):

@@ -5,6 +5,20 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.13.0 — 8 December 2026
+
+- **New**: [plugins](https://delminio.com/en/guide/plugins#turning-them-on-and-off) are turned on and off on every computer from the app, like skills: Turn on everywhere and Turn off everywhere on the plugin's card, and As before to go back to how each person has it. It works for Claude Code and Codex, from the next agent that opens.
+- **Improved**: the card at the top of the Plugins view says what it is for in two lines, and the rest is in the guide.
+
+### 2.12.1 — 8 December 2026
+
+- **Improved**: [Vault](https://delminio.com/en/guide/vault), [Plugins](https://delminio.com/en/guide/plugins) and [Usage](https://delminio.com/en/guide/usage) have tabs at the top, like the other long views: on the phone you no longer scroll through five screens. What waits for you to act, such as a request to grant, stays at the top of every tab.
+- **Fixed**: on narrow phones a long name — a marketplace, a path, the name of a secret — no longer pushes the cards out of their frame: it wraps.
+
+### 2.12.0 — 8 December 2026
+
+- **New**: in your own installations you can also sign in with the company account — Microsoft Entra, Google Workspace, Okta, Keycloak. The admin turns it on in [Access](https://delminio.com/en/guide/access#sign-in-with-the-company-account), and each person connects their account once from Your account → Security. Invitations and roles stay yours: a company account that is not connected does not get in.
+
 ### 2.11.5 — 8 December 2026
 
 - **Improved**: your passkeys live in one place, [Your account](https://delminio.com/en/guide/account#security), Security tab: there you see them, add one for another device and revoke them. Sign-offs and the Vault show the card only when the passkey is missing. The card also says a screen pattern or PIN is fine: a phone without a fingerprint reader is enough.
