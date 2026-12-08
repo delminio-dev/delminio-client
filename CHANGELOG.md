@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.13.1 — 8 December 2026
+
+- **Improved**: the [vault](https://delminio.com/en/guide/vault) cards say what they are for in one line, and a small book at the end opens the guide right at the section that explains them. The same book is at the top of Plugins, and will come to the other views.
+- **Improved**: if your identity provider has a certificate from an authority of your company, the [company sign-in](https://delminio.com/en/guide/access#sign-in-with-the-company-account) card says so instead of “does not respond”, and putting its root in the `radici` folder next to `docker-compose.yml` is enough: Delminio adds it at start.
+
 ### 2.13.0 — 8 December 2026
 
 - **New**: [plugins](https://delminio.com/en/guide/plugins#turning-them-on-and-off) are turned on and off on every computer from the app, like skills: Turn on everywhere and Turn off everywhere on the plugin's card, and As before to go back to how each person has it. It works for Claude Code and Codex, from the next agent that opens.

@@ -405,8 +405,9 @@ echo "   $(_f "$M_riepilogo" versione "$v" container "$(leggi_env DELMINIO_CONTA
 passo "$M_passo_cartelle"
 memoria=$(leggi_env DELMINIO_MEMORIA); memoria=${memoria:-./memoria}
 progetto=$(leggi_env DELMINIO_PROGETTO); progetto=${progetto:-./progetto}
+radici=$(leggi_env DELMINIO_RADICI); radici=${radici:-./radici}
 command -v git >/dev/null || muori "$(_f "$M_manca" cosa git)"
-for d in "$memoria" "$progetto"; do
+for d in "$memoria" "$progetto" "$radici"; do
   if [ -d "$d" ]; then
     [ -w "$d" ] || muori "$(_f "$M_non_scrivibile" cartella "$d" utente "$(id -un)")"
   else

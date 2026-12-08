@@ -41,6 +41,9 @@ services:
       # Il clone del tuo progetto, in sola lettura: l'audit ci cerca i file che
       # le memorie citano. Può restare vuoto.
       - ${DELMINIO_PROGETTO:-./progetto}:/repo:ro
+      # Le radici delle autorità della vostra azienda (.crt o .pem), se il vostro fornitore
+      # d'identità o un server interno ha un certificato loro: Delminio le aggiunge all'avvio.
+      - ${DELMINIO_RADICI:-./radici}:/radici:ro
     environment:
       DATA_DIR: /data
       DB_PATH: /data/delminio.db
