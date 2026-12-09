@@ -99,6 +99,14 @@ FRASI = {
     "repo_ruolo_lontano": "il repo del ruolo da qui non si raggiunge: lavori sull'area di lavoro di prima",
     "casa_ferma": "l'area di lavoro non si aggiorna dal suo repo: lavori su quella di prima",
     "uso_casa": "uso: casa <delminio.sh del progetto> <ruolo> <agente> [<cartella>]",
+    "uso_memorie_casa": "uso: memorie-casa <delminio.sh del progetto> <ruolo> <cartella dell'agente>",
+    "memorie_casa_senza_canale": "il canale delle memorie del ruolo non c'\xe8 su questo computer",
+    "memorie_casa_muto": "Delminio non ha dato le memorie del ruolo: {errore}",
+    "memorie_casa_non_aggiornate": "\u26a0\ufe0f le memorie in memorie/ non sono aggiornate ({perche}): nella storia resta la copia di prima",
+    "memorie_casa_leggimi": "Le memorie del ruolo come sono in Delminio, una per file: le rimette qui il client a ogni avvio e a ogni chiudi.sh, perch\xe9 la storia di questo repo tenga ogni loro versione. \xc8 una copia da leggere: una memoria si scrive col tool delminio, e ci\xf2 che si cambia qui il prossimo aggiornamento lo riporta com'\xe8 in Delminio.",
+    "uso_giudica_casa": "uso: giudica-casa <delminio.sh del progetto> <ruolo> <cartella dell'agente>",
+    "giudica_casa_non_giudicata": "\u26a0\ufe0f Delminio non ha guardato le memorie dell'incontro ({perche}): la chiusura va avanti senza",
+    "giudica_casa_ferma": "\u26d4 chiudi.sh si ferma qui: niente \xe8 entrato nella storia.",
     "casa_nel_progetto": "\u26a0\ufe0f  {agente}: l'area di lavoro isolata non pu\xf2 stare nel progetto (n\xe9 contenerlo): l\xec ci sono i suoi file veri. Cambia la cartella dell'agente nella vista Agenti.",
     "casa_non_detta": "\u26a0\ufe0f  {agente}: Delminio non ha detto dov'\xe8 l'area di lavoro ({errore}): lavori su quella di prima.",
     "casa_senza_repo": "\u26a0\ufe0f  {agente}: Delminio non ha detto quali repo vede il ruolo ({errore}): l'area di lavoro non si crea.",
@@ -823,8 +831,13 @@ def _rito_del_messaggio(base, token, radice, evento):
         return F('rito_negato', parola=parola, perche=perche)
     except (OSError, ValueError, urllib.error.URLError):
         return F('rito_muto', parola=parola) if parola else ''
-CHIUDI_SH = '\n'.join(['#!/bin/bash', *_commento(F('chiudi_commento')), 'CASA="$(cd "$(dirname "$0")" && pwd)"\ncd "$CASA" || exit 1\n[ -f "$CASA/prima-di-chiudere.sh" ] && bash "$CASA/prima-di-chiudere.sh"\ngit add -A\nif git diff --cached --quiet; then', '  echo ' + _sh(F('chiudi_niente')), 'else\n  file=$(git diff --cached --name-only | head -8 | tr \'\\n\' \' \')\n  git commit -q -m "$(git config user.name): $(date \'+%d/%m %H:%M\') — $file" \\', '    && echo ' + _sh(F('chiudi_nella_storia', commit='{commit}'), commit="$(git log -1 --format='%h %s')"), 'fi\nif ! git remote get-url origin >/dev/null 2>&1; then', '  echo ' + _sh(F('chiudi_senza_repo')), 'elif out=$(git push -q origin HEAD 2>&1); then echo ' + _sh(F('chiudi_mandata')), 'else echo ' + _sh(F('chiudi_push_fallito', errore='{errore}'), errore='$out') + '; fi', ''])
-_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/')
+
+def chiudi_sh(memorie=''):
+    testa = 'CASA="$(cd "$(dirname "$0")" && pwd)"\ncd "$CASA" || exit 1\n[ -f "$CASA/prima-di-chiudere.sh" ] && bash "$CASA/prima-di-chiudere.sh"\ngit add -A\nif git diff --cached --quiet; then'
+    if memorie:
+        testa = testa.replace('|| exit 1\n', f'|| exit 1\n{memorie}\n', 1)
+    return '\n'.join(['#!/bin/bash', *_commento(F('chiudi_commento')), testa, '  echo ' + _sh(F('chiudi_niente')), 'else\n  file=$(git diff --cached --name-only | head -8 | tr \'\\n\' \' \')\n  git commit -q -m "$(git config user.name): $(date \'+%d/%m %H:%M\') — $file" \\', '    && echo ' + _sh(F('chiudi_nella_storia', commit='{commit}'), commit="$(git log -1 --format='%h %s')"), 'fi\nif ! git remote get-url origin >/dev/null 2>&1; then', '  echo ' + _sh(F('chiudi_senza_repo')), 'elif out=$(git push -q origin HEAD 2>&1); then echo ' + _sh(F('chiudi_mandata')), 'else echo ' + _sh(F('chiudi_push_fallito', errore='{errore}'), errore='$out') + '; fi', ''])
+_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro')
 
 def _riga_exec(*pezzi):
     return 'exec ' + ' '.join((p for p in pezzi if p))
@@ -945,11 +958,7 @@ def _scrivi_se_cambia(percorso, testo, modo=None):
         os.chmod(percorso + '.nuovo', modo)
     os.replace(percorso + '.nuovo', percorso)
 
-def casa(argv):
-    if len(argv) not in (3, 4):
-        sys.stderr.write(F('uso_casa') + '\n')
-        return 2
-    client, ruolo, agente = argv[:3]
+def _url_e_token(client):
     url = token_file = ''
     for riga in open(client, encoding='utf-8'):
         k, _, v = riga.strip().partition('=')
@@ -957,7 +966,114 @@ def casa(argv):
             url = (shlex.split(v) or [''])[0]
         elif k == 'FILE_TOKEN' and v:
             token_file = (shlex.split(v) or [''])[0]
-    token = _token_di(token_file)
+    return (url, _token_di(token_file))
+
+def _slug(nome):
+    s = unicodedata.normalize('NFKD', nome).encode('ascii', 'ignore').decode('ascii').lower()
+    s = re.sub('[^a-z0-9]+', '_', s).strip('_')
+    if len(s) > 60:
+        s = s[:60].rsplit('_', 1)[0]
+    return s or 'memoria_' + hashlib.sha1(nome.encode('utf-8')).hexdigest()[:10]
+
+def _token_del_ruolo(spazio, ruolo):
+    try:
+        with open(canale_del_ruolo(spazio, ruolo), encoding='utf-8') as h:
+            srv = json.load(h)['mcpServers']
+        return (srv.get(SERVER_RUOLO) or srv['delminio-ruolo'])['headers']['Authorization'].removeprefix('Bearer ')
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ''
+
+def memorie_in_casa(url, spazio, ruolo, casa):
+    token = _token_del_ruolo(spazio, ruolo)
+    if not token:
+        return F('memorie_casa_senza_canale')
+    try:
+        d = json.loads(_get(f"{url.rstrip('/')}/api/riservo", token, timeout=20))
+    except (OSError, ValueError, urllib.error.URLError) as e:
+        return F('memorie_casa_muto', errore=e)
+    if not isinstance(d.get('personali'), list):
+        return F('memorie_casa_muto', errore=d.get('error') or '?')
+    dove = os.path.join(casa, 'memorie')
+    os.makedirs(dove, exist_ok=True)
+    scritti = set()
+    for m in d['personali']:
+        if not isinstance(m, dict) or not m.get('name') or (not isinstance(m.get('md'), str)):
+            continue
+        base = _slug(m['name'].rsplit(' · ', 1)[0])
+        f, n = (base + '.md', 2)
+        while f in scritti:
+            f, n = (f'{base}_{n}.md', n + 1)
+        _scrivi_se_cambia(os.path.join(dove, f), m['md'])
+        scritti.add(f)
+    for f in os.listdir(dove):
+        if f.endswith('.md') and f not in scritti:
+            os.remove(os.path.join(dove, f))
+    leggimi = os.path.join(dove, 'LEGGIMI')
+    _scrivi_se_cambia(leggimi, F('memorie_casa_leggimi') + '\n')
+    return ''
+
+def memorie_casa(argv):
+    if len(argv) != 3:
+        sys.stderr.write(F('uso_memorie_casa') + '\n')
+        return 2
+    client, ruolo, casa = argv
+    try:
+        url, token = _url_e_token(client)
+    except OSError as e:
+        print(F('memorie_casa_non_aggiornate', perche=e))
+        return 0
+    perche = memorie_in_casa(url, spazio_di(url, token), ruolo, casa)
+    if perche:
+        print(F('memorie_casa_non_aggiornate', perche=perche))
+    return 0
+
+def _segna_l_incontro(casa):
+    ora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    _scrivi_se_cambia(os.path.join(casa, '.incontro'), json.dumps({'dal': ora, 'testa': testa if re.fullmatch('[0-9a-f]{40}', (testa := _testa(casa))) else ''}) + '\n')
+
+def _cambiati_dal(casa, testa):
+    file = set()
+    if testa:
+        file |= set(_git('diff', '--name-only', f'{testa}..HEAD', cwd=casa).stdout.splitlines())
+    for riga in _git('status', '--porcelain', '-uall', cwd=casa).stdout.splitlines():
+        file.add(riga[3:].split(' -> ')[-1].strip('"'))
+    return sorted((f for f in file if f))
+
+def giudica_casa(argv):
+    if len(argv) != 3:
+        sys.stderr.write(F('uso_giudica_casa') + '\n')
+        return 2
+    client, ruolo, casa = argv
+    try:
+        url, token = _url_e_token(client)
+        with open(os.path.join(casa, '.incontro'), encoding='utf-8') as h:
+            incontro = json.load(h)
+    except (OSError, ValueError) as e:
+        print(F('giudica_casa_non_giudicata', perche=e))
+        return 0
+    token_ruolo = _token_del_ruolo(spazio_di(url, token), ruolo)
+    if not token_ruolo:
+        print(F('giudica_casa_non_giudicata', perche=F('memorie_casa_senza_canale')))
+        return 0
+    corpo = {'dal': incontro.get('dal') or '', 'cambiati': _cambiati_dal(casa, incontro.get('testa') or '')}
+    try:
+        d = json.loads(_get(f"{url.rstrip('/')}/api/riservo/incontro", token_ruolo, timeout=20, metodo='POST', corpo=corpo))
+    except (OSError, ValueError, urllib.error.URLError) as e:
+        print(F('giudica_casa_non_giudicata', perche=e))
+        return 0
+    for riga in d.get('righe') or []:
+        print(riga)
+    if d.get('esito') == 'ferma':
+        print(F('giudica_casa_ferma'))
+        return 1
+    return 0
+
+def casa(argv):
+    if len(argv) not in (3, 4):
+        sys.stderr.write(F('uso_casa') + '\n')
+        return 2
+    client, ruolo, agente = argv[:3]
+    url, token = _url_e_token(client)
     progetto = os.path.dirname(os.path.dirname(os.path.abspath(client)))
     spazio = spazio_di(url, token)
     casa = os.path.abspath(os.path.expanduser(argv[3])) if len(argv) == 4 and argv[3] else os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'case', hashlib.sha256(spazio.encode()).hexdigest()[:12], agente)
@@ -1026,10 +1142,19 @@ def casa(argv):
                 sys.stderr.write(F('progetto_non_si_copia', agente=agente, casa=casa) + '\n')
                 return 1
             novita.append(F('novita_copia_progetto'))
+    riga_memorie = ''
+    if _token_del_ruolo(spazio, ruolo):
+        perche = memorie_in_casa(url, spazio, ruolo, casa)
+        if perche:
+            avvisi.append(F('memorie_casa_non_aggiornate', perche=perche))
+        cli = os.path.abspath(client)
+        esegui = f"python3 {_q(os.path.join(os.path.dirname(cli), 'eseguibili.py'))}"
+        riga_memorie = f'{esegui} memorie-casa {_q(cli)} {_q(ruolo)} "$CASA"\n{esegui} giudica-casa {_q(cli)} {_q(ruolo)} "$CASA" || exit 1'
+        _segna_l_incontro(casa)
     if avvisi:
         novita += ['', '## ' + F('novita_al_tecnico'), ''] + [f'- {a}' for a in avvisi]
     _scrivi_se_cambia(os.path.join(casa, 'NOVITA.md'), '\n'.join(novita).rstrip() + '\n')
-    _scrivi_se_cambia(os.path.join(casa, 'chiudi.sh'), CHIUDI_SH, 493)
+    _scrivi_se_cambia(os.path.join(casa, 'chiudi.sh'), chiudi_sh(riga_memorie), 493)
     ignorati = os.path.join(casa, '.gitignore')
     try:
         ci_sono = open(ignorati, encoding='utf-8').read().splitlines()
@@ -3857,6 +3982,10 @@ def main():
         return posta_ruolo(sys.argv[2:])
     if sys.argv[1:2] == ['casa']:
         return casa(sys.argv[2:])
+    if sys.argv[1:2] == ['memorie-casa']:
+        return memorie_casa(sys.argv[2:])
+    if sys.argv[1:2] == ['giudica-casa']:
+        return giudica_casa(sys.argv[2:])
     if sys.argv[1:2] == ['mie-qwen']:
         return unisci_mie_qwen(sys.argv[2:])
     if sys.argv[1:2] == ['mie-codex']:

@@ -5,6 +5,17 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.16.0 — 9 December 2026
+
+- **New**: in an installation with more than one space, the [agent role](https://delminio.com/en/guide/agent-roles) of an external agent can also read memories from another space, written as `name@space` in **Can read**, and a session of that space can write to it: it answers in the channel over there. A single consultant works this way for more than one project.
+- **Improved**: at the end of the session `chiudi.sh` also tells the agent of a role which of its memories are worth looking at again, because they weigh a lot, resemble each other or nobody opens them. It is advice, and the closing goes ahead.
+- **Fixed**: after a /clear in a window where the session had already closed, the agent received the list of reserved memories twice, at startup and at the first message. Now at startup it receives only the notice that the new session starts at the first message.
+- **Fixed**: if the clock of the computer running the agent of a role was a few minutes ahead, at the end of the session `chiudi.sh` did not see the memories opened right after startup, and closed without asking to read them again. Now it sees them.
+
+### 2.15.0 — 9 December 2026
+
+- **New**: an [agent](https://delminio.com/en/guide/agents) started with “only the agent role” keeps its memories in the history of its agent role's repository, in the `memorie/` folder: every version stays, even a line that was removed. And at the end of the session `chiudi.sh` stops until the memories the agent opened or wrote are rewritten or marked still true.
+
 ### 2.14.1 — 9 December 2026
 
 - **Fixed**: in a space with a long Backlog, an agent starting up could miss its opening: no handoff from the one before, no reminders due that day, and an extra session that never answered was left among the sessions. It now starts complete.
