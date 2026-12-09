@@ -1038,6 +1038,62 @@ def _cambiati_dal(casa, testa):
     for riga in _git('status', '--porcelain', '-uall', cwd=casa).stdout.splitlines():
         file.add(riga[3:].split(' -> ')[-1].strip('"'))
     return sorted((f for f in file if f))
+_RIGA_MIN = 40
+_GEMELLA = 0.6
+_CARTE = ('consegne', 'bozze')
+
+def _norma(riga):
+    r = re.sub('[*_`]+', '', riga.strip().lstrip('-*·>0123456789. ').strip())
+    return re.sub('\\s+', ' ', r).lower()
+
+def _corpo(testo):
+    righe = testo.splitlines()
+    if righe and righe[0].strip() == '---':
+        for i, r in enumerate(righe[1:], 1):
+            if r.strip() == '---':
+                return righe[i + 1:]
+    return righe
+
+def _righe_perse(casa, testa):
+    if not testa:
+        return []
+    nomi = [f for f in _git('ls-tree', '-z', '--name-only', testa, 'memorie/', cwd=casa).stdout.split('\x00') if f.endswith('.md')]
+    if not nomi:
+        return []
+    vicine, tutto = ([], [])
+    for radice, _, file in os.walk(casa):
+        rel = os.path.relpath(radice, casa).split(os.sep)[0]
+        if rel not in ('memorie', *_CARTE) and radice != casa:
+            continue
+        for f in file:
+            if not f.endswith(('.md', '.txt')) or (radice == casa and f != 'consegna.md'):
+                continue
+            try:
+                with open(os.path.join(radice, f), encoding='utf-8') as h:
+                    righe = [_norma(r) for r in _corpo(h.read())]
+            except (OSError, UnicodeDecodeError):
+                continue
+            tutto.append('\n'.join(righe))
+            if rel == 'memorie' or f == 'consegna.md':
+                vicine += [r for r in righe if len(r) >= _RIGA_MIN]
+    testo, uguali = ('\n'.join(tutto), set(vicine))
+    perse = []
+    for nome in nomi:
+        for riga in _corpo(_git('show', f'{testa}:{nome}', cwd=casa).stdout):
+            n = _norma(riga)
+            if len(n) < _RIGA_MIN or n in uguali or n in testo:
+                continue
+            if not _ha_gemella(n, vicine):
+                perse.append(riga.strip())
+    return perse
+
+def _ha_gemella(riga, vicine):
+    m = difflib.SequenceMatcher(None, b=riga)
+    for v in vicine:
+        m.set_seq1(v)
+        if m.real_quick_ratio() >= _GEMELLA and m.quick_ratio() >= _GEMELLA and (m.ratio() >= _GEMELLA):
+            return True
+    return False
 
 def giudica_casa(argv):
     if len(argv) != 3:
@@ -1056,6 +1112,12 @@ def giudica_casa(argv):
         print(F('giudica_casa_non_giudicata', perche=F('memorie_casa_senza_canale')))
         return 0
     corpo = {'dal': incontro.get('dal') or '', 'cambiati': _cambiati_dal(casa, incontro.get('testa') or '')}
+    try:
+        with open(os.path.join(casa, 'consegna.md'), encoding='utf-8') as h:
+            corpo['consegna'] = h.read()
+    except OSError:
+        corpo['consegna'] = ''
+    corpo['uscite'] = _righe_perse(casa, incontro.get('testa') or '')
     try:
         d = json.loads(_get(f"{url.rstrip('/')}/api/riservo/incontro", token_ruolo, timeout=20, metodo='POST', corpo=corpo))
     except (OSError, ValueError, urllib.error.URLError) as e:

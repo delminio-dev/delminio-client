@@ -170,10 +170,11 @@ M_perche_nessuna_memoria='   → no memory touched in that handoff.'
 M_perche_memorie_nel_commit='   → the memories touched are in the commit {commit} of the memory repository.'
 M_perche_le_memorie='   → the memories: {memorie}'
 M_fermato_codex='Stopped by Delminio: the agent received the why.'
-M_consegna_di_uso='❌ which one? delminio handoff-of S<N>'
+M_consegna_di_uso='❌ which one? delminio handoff-of S<N>, or the name of an agent role'
 M_consegna_di_curata='⟳ The handoff of S{numero} is CORRECTED: this is the version to read, don'"'"'t open the original with git.'
 M_consegna_di_testa='(The handoff is {righe} lines long and ends with “{fine}”: if you don'"'"'t see that line, you read half of it.)'
 M_consegna_di_fine='— end of the handoff of S{numero} —'
+M_consegna_di_ruolo_fine='— end of the handoff of “{ruolo}” —'
 M_consegna_di_vuota='The handoff of S{numero} no longer has its text in the service: someone with permission deleted it.'
 M_codex_senza_plugin='Delminio'"'"'s plugin did not install in Codex'"'"'s folder: the memory comes with the launch, but the hooks (opening, messages, checks) don'"'"'t. Reconnect the project with DELMINIO_SENZA_PLUGIN=1 to put them back in the project.'
 M_app_codex_fatto='Done: the Codex app now has Delminio. In ~/.codex/config.toml I only added the Delminio plugin and the permission for its two tools. Reopen the app, open a connected repository and approve the Delminio hooks in “Review hooks” (or in Settings → Hooks), just once; then type opening. To remove it: delminio app-codex via'
@@ -2773,7 +2774,16 @@ if r.get("mollate"):
     ;;
   consegna-di)
     n=${2:-}; n=${n#[Ss]}
-    [[ "$n" =~ ^[0-9]+$ ]] || { echo "$M_consegna_di_uso" >&2; exit 1; }
+    if ! [[ "$n" =~ ^[0-9]+$ ]]; then
+      [ -n "${2:-}" ] || { echo "$M_consegna_di_uso" >&2; exit 1; }
+      r=$(chiedi GET "/api/ruolo/$(_urlenc "$2")/consegna") || { echo "❌ $(perche_no)" >&2; exit 1; }
+      fine=$(_f "$M_consegna_di_ruolo_fine" ruolo "$2")
+      testo=$(printf '%s' "$r" | python3 -c 'import json, sys; c = json.load(sys.stdin); print(c["quando"][:16].replace("T", " ") + "\n\n" + c["testo"].rstrip("\n"))')
+      righe=$(printf '%s\n' "$testo" | wc -l); righe=$((righe + 2))
+      _f "$M_consegna_di_testa" righe "$righe" fine "$fine"
+      printf '%s\n%s\n' "$testo" "$fine"
+      exit 0
+    fi
     r=$(chiedi GET "/api/chiusure/$n") || { echo "❌ $(perche_no)" >&2; exit 1; }
     testo=$(printf '%s' "$r" | M_CURATA="$(_f "$M_consegna_di_curata" numero "$n")" python3 -c '
 import json, os, sys

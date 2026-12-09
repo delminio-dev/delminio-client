@@ -5,6 +5,22 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.17.2 — 9 December 2026
+
+- **Improved**: the rule that guides the agent when it writes the [agent role](https://delminio.com/en/guide/agent-roles) of an external agent says to put the material you give it in a memory in its system prompt, and to close the session with the handoff.
+- **Fixed**: the opening of a role's agent beyond 9,000 characters arrived cut without saying so: the CLI puts it in a file and shows the beginning. Now a long handoff stays in `consegna.md`, and the opening says so; if it is still beyond, it says so at the top.
+
+### 2.17.1 — 9 December 2026
+
+- **Fixed**: when the `chiudi.sh` of a role's agent was run again in the same session, for example after a failed push, it stopped saying the handoff was the same as last time. It now recognises the handoff already kept and goes ahead.
+- **Fixed**: an `@memoria` line in the opening of an external agent's [agent role](https://delminio.com/en/guide/agent-roles) was not composed, even with the memory in its **Can read**, and the opening did not arrive. Now it arrives whole.
+- **Fixed**: among the memories worth looking at again, the agent of a role is no longer told to put work to do in the Backlog, which it does not have, but in its handoff.
+- **Fixed**: in English the Agents page and the 2.17.0 notes gave the opening command its Italian name; they now say `/opening`, like the English commands.
+
+### 2.17.0 — 9 December 2026
+
+- **New**: the agent of a role leaves a handoff like a project agent. It writes it in `consegna.md`, `chiudi.sh` sends it to Delminio and stops if it is missing or if a line left the memories without a place; at the next session `/opening` brings it the last handoff, its memories and those worth looking at again, and every five sessions the review of all of them. The person working with it reads it with `delminio handoff-of <agent role>` ([Agents](https://delminio.com/en/guide/agents)).
+
 ### 2.16.0 — 9 December 2026
 
 - **New**: in an installation with more than one space, the [agent role](https://delminio.com/en/guide/agent-roles) of an external agent can also read memories from another space, written as `name@space` in **Can read**, and a session of that space can write to it: it answers in the channel over there. A single consultant works this way for more than one project.
