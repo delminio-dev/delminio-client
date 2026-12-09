@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.17.4 — 9 December 2026
+
+- **Fixed**: on the phone, in [Access](https://delminio.com/en/guide/access), the row of a pending invitation squeezed the buttons and **Revoke** ran off the screen. Now the address sits on its own row and the two buttons below, whole.
+
 ### 2.17.3 — 9 December 2026
 
 - **Improved**: an invitation link is shown only once. If you lost it, next to the pending invitation there is **New link**: it makes a new one for the same person and turns off the old one ([Access](https://delminio.com/en/guide/access)).
