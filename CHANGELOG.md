@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.17.3 — 9 December 2026
+
+- **Improved**: an invitation link is shown only once. If you lost it, next to the pending invitation there is **New link**: it makes a new one for the same person and turns off the old one ([Access](https://delminio.com/en/guide/access)).
+- **Fixed**: on the phone, in the app just opened, the bottom of the pages ended up under the edge of the screen until you left and came back. Now the page takes the real height of the window.
+- **Fixed**: on the phone, in [Access](https://delminio.com/en/guide/access), the field for the address of the person you invite was very narrow and the invitation link ran off the screen. Now the field takes the whole row and the link wraps.
+
 ### 2.17.2 — 9 December 2026
 
 - **Improved**: the rule that guides the agent when it writes the [agent role](https://delminio.com/en/guide/agent-roles) of an external agent says to put the material you give it in a memory in its system prompt, and to close the session with the handoff.
