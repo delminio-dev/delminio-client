@@ -4,7 +4,7 @@ Il Software contiene i componenti qui sotto, ognuno distribuito con la sua
 licenza (LICENZA.md, art. 5.2). I testi completi stanno nei metadati dei
 pacchetti dentro l'immagine e nei siti dei progetti.
 
-- Python 3.14.10 — PSF-2.0
+- Python 3.14.11 — PSF-2.0
 - Nuitka (runtime dei moduli compilati) — Apache-2.0
 
 | Pacchetto | Versione | Licenza |
@@ -57,7 +57,7 @@ pacchetti dentro l'immagine e nei siti dei progetti.
 | opentelemetry-api | 1.45.1 | Apache-2.0 |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | pathable | 0.6.0 | Apache-2.0 |
-| pip | 26.2.2 | MIT |
+| pip | 26.3 | MIT |
 | platformdirs | 4.12.4 | MIT |
 | py-key-value-aio | 0.4.6 | Apache-2.0 |
 | pyasn1 | 0.6.5 | BSD-2-Clause |

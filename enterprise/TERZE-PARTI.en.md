@@ -4,7 +4,7 @@ The Software contains the components below, each distributed under its own
 licence (the Delminio licence, art. 5.2). The full texts are in the package metadata
 inside the image and on the projects' websites.
 
-- Python 3.14.10 — PSF-2.0
+- Python 3.14.11 — PSF-2.0
 - Nuitka (runtime of the compiled modules) — Apache-2.0
 
 | Package | Version | Licence |
@@ -57,7 +57,7 @@ inside the image and on the projects' websites.
 | opentelemetry-api | 1.45.1 | Apache-2.0 |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | pathable | 0.6.0 | Apache-2.0 |
-| pip | 26.2.2 | MIT |
+| pip | 26.3 | MIT |
 | platformdirs | 4.12.4 | MIT |
 | py-key-value-aio | 0.4.6 | Apache-2.0 |
 | pyasn1 | 0.6.5 | BSD-2-Clause |

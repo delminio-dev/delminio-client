@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.14.1 — 9 December 2026
+
+- **Fixed**: in a space with a long Backlog, an agent starting up could miss its opening: no handoff from the one before, no reminders due that day, and an extra session that never answered was left among the sessions. It now starts complete.
+
 ### 2.14.0 — 8 December 2026
 
 - **New**: in the Cloud, the person who opens a new space chooses how they will use it: **For myself**, with the Terms for Personal Use, or **For work**, with the details of their business or company, the Terms of Service and the Data Processing Agreement, free for the whole beta ([Access](https://delminio.com/en/guide/access#on-entering)). People who enter a work space with an invitation read the Privacy Notice and sign nothing.
