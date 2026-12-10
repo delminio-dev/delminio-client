@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.18.0 — 10 December 2026
+
+- **New**: an external agent, a consultant for example, has its own tasks in the [Backlog](https://delminio.com/en/guide/backlog): you give them with **👤 Assign** as to a person, it finds them in its opening, writes on them and closes them saying what it did, and what it proposes reaches you for approval. In the Backlog each one has its own filter, with 🤖.
+- **New**: in an [agent role](https://delminio.com/en/guide/agent-roles)'s isolated workspace you choose the client memory, which goes at the top of the external agent's system prompt. Of an agent role shared with all spaces the text travels; what it can read, the isolated workspace and the client memory stay each space's own: the same consultant works in each space for that client.
+
 ### 2.17.5 — 10 December 2026
 
 - **Fixed**: with the app left open for days, once the sign-in expired every view said “not responding: error 404” or “unauthorized” and nothing asked you to sign in again. Now the app notices by itself and shows the sign-in page.
