@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.17.5 — 10 December 2026
+
+- **Fixed**: with the app left open for days, once the sign-in expired every view said “not responding: error 404” or “unauthorized” and nothing asked you to sign in again. Now the app notices by itself and shows the sign-in page.
+
 ### 2.17.4 — 9 December 2026
 
 - **Fixed**: on the phone, in [Access](https://delminio.com/en/guide/access), the row of a pending invitation squeezed the buttons and **Revoke** ran off the screen. Now the address sits on its own row and the two buttons below, whole.
