@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.18.2 — 11 December 2026
+
+- **Improved**: the limit on open tasks entrusted to agents in the [Backlog](https://delminio.com/en/guide/backlog) is an alarm and not a ban: beyond it, the task opens anyway and the agent tells you the Backlog grows faster than it closes. Tasks given to an external agent do not count.
+
 ### 2.18.1 — 10 December 2026
 
 - **New**: in [Access](https://delminio.com/en/guide/access) an admin is made a member again with **Make member**, on Delminio Cloud too, as long as another active admin remains in the space.
