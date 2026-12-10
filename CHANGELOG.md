@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.18.1 — 10 December 2026
+
+- **New**: in [Access](https://delminio.com/en/guide/access) an admin is made a member again with **Make member**, on Delminio Cloud too, as long as another active admin remains in the space.
+- **Fixed**: in a space of an installation with several spaces, [Access](https://delminio.com/en/guide/access) had no **Make admin**, although the card said that is where you choose the role of the people who come in.
+- **Fixed**: on the phone, in [Access](https://delminio.com/en/guide/access), an account's buttons sat on the right or under the name depending on how long it was. Now they are always under it.
+
 ### 2.18.0 — 10 December 2026
 
 - **New**: an external agent, a consultant for example, has its own tasks in the [Backlog](https://delminio.com/en/guide/backlog): you give them with **👤 Assign** as to a person, it finds them in its opening, writes on them and closes them saying what it did, and what it proposes reaches you for approval. In the Backlog each one has its own filter, with 🤖.
