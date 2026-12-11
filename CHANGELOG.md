@@ -5,6 +5,16 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.18.4 — 11 December 2026
+
+- **Fixed**: opened from an IP address, Delminio let you add a [passkey](https://delminio.com/en/guide/account#security) and the browser answered “This is an invalid domain”. Now it says to open Delminio from its name, and which one; the [Vault](https://delminio.com/en/guide/vault) card for people on http leads to the name instead of the IP.
+
+### 2.18.3 — 11 December 2026
+
+- **Fixed**: at the opening, tasks given to an external agent showed up among those “assigned to someone no longer active”, even though the agent was there. Now they do only if its [role](https://delminio.com/en/guide/agent-roles) has been deleted.
+- **Fixed**: opened from the http address, the [Vault](https://delminio.com/en/guide/vault) asked for the recovery code and then answered “This code doesn't open the vault” even with the right code. Now it says the https address is needed, and which one to open.
+- **Fixed**: a member who used the vault on their own and then became an admin was asked for the recovery code on the phone that already had the key. Now the phone finds it again.
+
 ### 2.18.2 — 11 December 2026
 
 - **Improved**: the limit on open tasks entrusted to agents in the [Backlog](https://delminio.com/en/guide/backlog) is an alarm and not a ban: beyond it, the task opens anyway and the agent tells you the Backlog grows faster than it closes. Tasks given to an external agent do not count.
