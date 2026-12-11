@@ -63,9 +63,10 @@ FRASI = {
     "digest_codex": "il digest di Codex {versione} non torna: non lo installo",
     "pacchetto_fuori": "il pacchetto di {chi} esce dalla sua cartella: non lo installo",
     "codex_senza_binario": "nel pacchetto di Codex {versione} non c'\xe8 bin/codex",
-    "senza_node_ufficiale": "questa macchina ({sistema}) non ha un Node ufficiale per Qwen Code: Linux o macOS con glibc (su Windows, dentro WSL)",
+    "senza_node_ufficiale": "questa macchina ({sistema}) non ha un Node ufficiale per {per}: Linux o macOS con glibc (su Windows, dentro WSL)",
     "node_senza_pacchetto": "il Node {versione} non ha il pacchetto per {piattaforma}",
-    "scarico_node": "   scarico Node {versione} per Qwen Code\u2026",
+    "scarico_node": "   scarico Node {versione} per {per}\u2026",
+    "node_per_browser": "il browser del consulente",
     "checksum_node": "il checksum di Node {versione} non torna: non lo installo",
     "installo_qwen": "   installo Qwen Code {versione}\u2026",
     "installo_browser": "   installo il browser del consulente: Playwright MCP {versione} e Chromium (circa 400 MB, una volta sola)\u2026",
@@ -441,19 +442,20 @@ def _estrai(dati, tappa, chi):
 def node_di(versioni_qwen):
     return os.path.join(os.path.dirname(os.path.normpath(versioni_qwen)), f'node-{NODE_QWEN}')
 
-def assicura_node(versioni_qwen, su=None):
+def assicura_node(versioni_qwen, su=None, per=''):
+    per = per or 'Qwen Code'
     dove = node_di(versioni_qwen)
     if os.access(os.path.join(dove, 'bin', 'node'), os.X_OK):
         return dove
     target = NODE_TARGET.get(piattaforma() or '')
     if not target:
-        raise RuntimeError(F('senza_node_ufficiale', sistema=f'{platform.system()} {platform.machine()}'))
+        raise RuntimeError(F('senza_node_ufficiale', sistema=f'{platform.system()} {platform.machine()}', per=per))
     nome = f'node-v{NODE_QWEN}-{target}'
     somme = _get(f'{NODE_RILASCI}/v{NODE_QWEN}/SHASUMS256.txt', timeout=20).decode()
     attesa = next((r.split()[0] for r in somme.splitlines() if r.endswith(f'  {nome}.tar.gz')), '')
     if not attesa:
         raise RuntimeError(F('node_senza_pacchetto', versione=NODE_QWEN, piattaforma=target))
-    print(F('scarico_node', versione=NODE_QWEN), flush=True)
+    print(F('scarico_node', versione=NODE_QWEN, per=per), flush=True)
     dati = _scarica(f'{NODE_RILASCI}/v{NODE_QWEN}/{nome}.tar.gz', 600, su=su)
     if hashlib.sha256(dati).hexdigest() != attesa:
         raise RuntimeError(F('checksum_node', versione=NODE_QWEN))
@@ -503,7 +505,7 @@ def assicura_browser(versioni_qwen, solo_se_pronto=False):
         return {**pronto, 'node': os.path.join(node_di(versioni_qwen), 'bin', 'node')}
     if solo_se_pronto:
         return None
-    node = assicura_node(versioni_qwen)
+    node = assicura_node(versioni_qwen, per=F('node_per_browser'))
     pronto['node'] = os.path.join(node, 'bin', 'node')
     print(F('installo_browser', versione=BROWSER_MCP), flush=True)
     env = {**os.environ, 'PATH': os.path.join(node, 'bin') + os.pathsep + os.environ.get('PATH', ''), 'PLAYWRIGHT_BROWSERS_PATH': chromium, 'npm_config_update_notifier': 'false', 'npm_config_fund': 'false', 'npm_config_audit': 'false'}

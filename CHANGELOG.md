@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.21.0 — 11 December 2026
+
+- **Improved**: in a new space three tasks of the [first start](https://delminio.com/en/guide/first-steps#the-first-start) start on hold: the security questions, what needs a look now and then, and the opening scripts. On a project starting from nothing they were abstract questions on the first day, and the first start didn't end until they were closed. Now the first start ends without them, and the agent picks them up when the project has what they wait for, or on the first day if it already has it.
+- **Fixed**: a computer installing only an agent's browser read “downloading Node for Qwen Code”. Now it says what it downloads it for.
+
 ### 2.20.0 — 11 December 2026
 
 - **New**: an external agent can have the **Browser**, an option in its tab in [Agents](https://delminio.com/en/guide/agents): it opens pages and sites with a Chromium with no window, and saves screenshots in `schermate/` in its workspace. Delminio installs it by itself on every computer, and where it cannot, the agent starts without a browser and that computer's column says why ([External agents](https://delminio.com/en/guide/external-agents)).
