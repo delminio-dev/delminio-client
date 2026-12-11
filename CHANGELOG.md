@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.19.0 — 11 December 2026
+
+- **New**: the guide has a single page for [external agents](https://delminio.com/en/guide/external-agents), like a consultant: how to set one up, how the people who use it call it from their computer, where its work goes, and the same consultant for several spaces.
+- **Improved**: an agent's isolated workspace is one per space on each computer, and Delminio chooses it. A consultant shared between several spaces opened all its workspaces in the same fixed folder, and in one space found the copies and the handoff of the other. An agent of several spaces can also be started from inside its workspace, which knows which space it belongs to. A fixed folder for the isolated workspace can no longer be written: the new workspace starts again from the agent role repository, and without one the documents of the earlier folder are copied by hand into the new one's `consegne/` ([External agents](https://delminio.com/en/guide/external-agents)).
+- **Improved**: the isolated workspace already brings a consultant's tools — it reads, searches the web, writes without asking in `consegne/` or in the folder of **Writes without asking in**, and runs `chiudi.sh` and `aggiorna.sh` by itself —, with the context window and the screen the person chose in Claude Code. So an external agent needs no fixed arguments, and installs itself on every computer ([External agents](https://delminio.com/en/guide/external-agents)).
+- **Fixed**: in [Agents](https://delminio.com/en/guide/agents) an agent with arguments or environment variables showed as “not there yet” on the computer of a person who had not accepted them, and would never have arrived. Now it says it is waiting for the approval of the person using that computer, with `delminio accept`.
+- **Fixed**: the counts at the top of the [Backlog](https://delminio.com/en/guide/backlog) and in the [Dashboard](https://delminio.com/en/guide/dashboard) counted among the open tasks those given to external agents too. Now they stay out and are given separately.
+- **Fixed**: an external agent without an agent role repository closed saying only that the history stayed there. Now it says its documents stay on that computer, and who chooses the agent role repository.
+
 ### 2.18.5 — 11 December 2026
 
 - **Fixed**: with Claude Code from 2.1.345, “Stop hook failed: Terminated” appeared after every reply of the agent. It was Delminio stopping to wait for the previous turn's messages to wait for the new one's: now it does so without an error.

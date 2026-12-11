@@ -77,6 +77,8 @@ FRASI = {
     "npm_muto": "npm silent",
     "cosa_posta_ruolo": "the agent role's messages",
     "settings_file": "\u26a0\ufe0f  this row's --settings are a file: {cosa} doesn't fit in",
+    "promemoria_agente_esterno": "The person who called you hasn't heard from you for a few steps: tell them now, in a few lines, what you are doing and what you have found.",
+    "cosa_impostazioni_persona": "the person's context window and screen",
     "cosa_ricerca_spenta": "web search switched off",
     "rito_apertura_descrizione": "Opens the session with the user: Delminio brings you your role's steps",
     "rito_apertura_corpo": "I'm opening the session.",
@@ -88,7 +90,7 @@ FRASI = {
     "chiudi_commento": "At the end of the session: what you've written goes into your workspace's history, and to its\nrepository if it has one. Delminio writes it at every startup; it takes no arguments. If the workspace has its own prima-di-chiudere.sh, it runs that first.",
     "chiudi_niente": "nothing new to put in the history",
     "chiudi_nella_storia": "\u2705 in the history: {commit}",
-    "chiudi_senza_repo": "your workspace has no repository to send it to: the history stays here",
+    "chiudi_senza_repo": "your workspace has no role repository to send it to: the history and your deliverables stay on this computer, and nobody reading from another one sees them. Tell the person who called you: the administrator chooses the role repository, in Agent roles, in the isolated workspace",
     "chiudi_mandata": "\u2705 sent to its repository",
     "chiudi_push_fallito": "\u26a0\ufe0f the push didn't go through, tell the user: {errore}",
     "non_si_clona": "can't be cloned",
@@ -98,7 +100,7 @@ FRASI = {
     "repo_ruolo_cambiato": "the agent role's repository has changed: now {repo}",
     "repo_ruolo_lontano": "the agent role's repository can't be reached from here: you're working on the previous workspace",
     "casa_ferma": "the workspace doesn't update from its repository: you're working on the previous one",
-    "uso_casa": "usage: casa <the project's delminio.sh> <role> <agent> [<folder>]",
+    "uso_casa": "usage: casa <the project's delminio.sh> <role> <agent>",
     "uso_memorie_casa": "usage: memorie-casa <the project's delminio.sh> <role> <agent folder>",
     "memorie_casa_senza_canale": "the channel for the role's memories is not on this computer",
     "memorie_casa_muto": "Delminio did not return the role's memories: {errore}",
@@ -233,7 +235,7 @@ FRASI = {
     "non_di_delminio": "\u274c {percorso} already exists and isn't Delminio's: choose another name in the Agents view.",
     "toccato_resta": "   {percorso}: changed by its user, it stays as it is",
     "smista_testa": "agent of more than one space on this machine: the folder you launch it from decides the space",
-    "smista_fuori": "\u26a0\ufe0f  {nome} is an agent of more than one space on this machine ({spazi}): launch it from the folder of a connected project, and the folder decides the space.",
+    "smista_fuori": "\u26a0\ufe0f  {nome} is an agent of more than one space on this machine ({spazi}): launch it from the folder of a connected project, or from its isolated workspace, and the folder decides the space.",
     "smista_non_qui": "\u26a0\ufe0f  {nome} is not an agent of this folder's space: it belongs to {spazi}. Launch it from the folder of a project in one of those spaces.",
     "smistato": "\U0001f500 {nome}: more than one space on this machine wants it, with different rows ({spazi}). The name stays one: the folder you launch it from decides the space.",
     "scritto": "\u2705 {percorso}: written (CLI {versione})",
@@ -756,8 +758,29 @@ def lancio_delle_scelte(riga):
     if sc.get('classificatore'):
         env['CLAUDE_CODE_AUTO_MODE_MODEL'] = sc['classificatore']
     if sc.get('casa') == 'separata':
-        args += ['--restricted', '--allowedTools=Edit(consegne/**)']
+        scrive = sc.get('scrive') or 'consegne'
+        if not _CARTELLA_DELL_AREA.fullmatch(scrive) or scrive in ('.', '..'):
+            scrive = 'consegne'
+        web = [] if sc.get('ricerca_web') == 'spenta' else ['WebFetch', 'WebSearch']
+        args += ['--allowedTools', 'Read', 'Glob', 'Grep', *web, 'Bash(bash aggiorna.sh)', 'Bash(bash chiudi.sh)', f'Edit({scrive}/**)', '--restricted', '--strict-mcp-config', '--tools', ','.join(['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash', *web])]
+        env['CLAUDE_CODE_SILENT_TURN_REMINDER_TEXT'] = F('promemoria_agente_esterno')
+        dalla_persona = _impostazioni_della_persona()
+        if dalla_persona:
+            args = con_le_impostazioni(args, dalla_persona, F('cosa_impostazioni_persona'))
     return (args, env)
+_CARTELLA_DELL_AREA = re.compile('[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
+_DELLA_PERSONA = ('autoCompactWindow', 'tui')
+
+def _impostazioni_della_persona():
+    casa = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
+    try:
+        with open(os.path.join(casa, 'settings.json'), encoding='utf-8') as f:
+            tutte = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(tutte, dict):
+        return {}
+    return {k: tutte[k] for k in _DELLA_PERSONA if isinstance(tutte.get(k), (int, str)) and (not isinstance(tutte.get(k), bool))}
 
 def _pid_della_cli():
     pid = os.getppid()
@@ -837,7 +860,7 @@ def chiudi_sh(memorie=''):
     if memorie:
         testa = testa.replace('|| exit 1\n', f'|| exit 1\n{memorie}\n', 1)
     return '\n'.join(['#!/bin/bash', *_commento(F('chiudi_commento')), testa, '  echo ' + _sh(F('chiudi_niente')), 'else\n  file=$(git diff --cached --name-only | head -8 | tr \'\\n\' \' \')\n  git commit -q -m "$(git config user.name): $(date \'+%d/%m %H:%M\') — $file" \\', '    && echo ' + _sh(F('chiudi_nella_storia', commit='{commit}'), commit="$(git log -1 --format='%h %s')"), 'fi\nif ! git remote get-url origin >/dev/null 2>&1; then', '  echo ' + _sh(F('chiudi_senza_repo')), 'elif out=$(git push -q origin HEAD 2>&1); then echo ' + _sh(F('chiudi_mandata')), 'else echo ' + _sh(F('chiudi_push_fallito', errore='{errore}'), errore='$out') + '; fi', ''])
-_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro')
+_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro', '/.delminio-spazio')
 
 def _riga_exec(*pezzi):
     return 'exec ' + ' '.join((p for p in pezzi if p))
@@ -880,7 +903,8 @@ def _clona(remoto, progetto, dest, cartelle):
     fonti += [remoto] + ([_https(remoto)] if _https(remoto) else [])
     ultimo = ''
     for f in fonti:
-        r = _git('clone', '-q', '--no-checkout', f, dest)
+        da = f'file://{os.path.abspath(f)}' if os.path.isdir(f) else f
+        r = _git('clone', '-q', '--depth', '1', '--no-checkout', da, dest)
         if r.returncode == 0:
             if cartelle:
                 _git('sparse-checkout', 'set', '--no-cone', *cartelle, cwd=dest)
@@ -1130,6 +1154,9 @@ def giudica_casa(argv):
         return 1
     return 0
 
+def casa_dell_agente(spazio, agente):
+    return os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'case', hashlib.sha256(spazio.encode()).hexdigest()[:12], agente)
+
 def casa(argv):
     if len(argv) not in (3, 4):
         sys.stderr.write(F('uso_casa') + '\n')
@@ -1138,7 +1165,7 @@ def casa(argv):
     url, token = _url_e_token(client)
     progetto = os.path.dirname(os.path.dirname(os.path.abspath(client)))
     spazio = spazio_di(url, token)
-    casa = os.path.abspath(os.path.expanduser(argv[3])) if len(argv) == 4 and argv[3] else os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'case', hashlib.sha256(spazio.encode()).hexdigest()[:12], agente)
+    casa = casa_dell_agente(spazio, agente)
     vero = os.path.realpath(progetto)
     if os.path.realpath(casa) == vero or os.path.realpath(casa).startswith(vero + os.sep) or vero.startswith(os.path.realpath(casa) + os.sep):
         sys.stderr.write(F('casa_nel_progetto', agente=agente) + '\n')
@@ -1153,8 +1180,8 @@ def casa(argv):
         sys.stderr.write(F('casa_senza_repo', agente=agente, errore=e) + '\n')
         return 1
     avvisi = _la_casa_e_un_repo(casa, conf.get('suo') or '', agente)
-    if len(argv) == 3:
-        os.chmod(casa, 448)
+    os.chmod(casa, 448)
+    _scrivi_se_cambia(os.path.join(casa, SEGNO_DELL_AREA), spazio + '\n')
     os.makedirs(os.path.join(casa, 'consegne'), exist_ok=True)
     scelti = {r['nome']: r for r in conf.get('repo') or []}
     novita = ['# ' + F('novita_titolo'), '']
@@ -2514,8 +2541,7 @@ def _fuori_dal_suo_spazio(nome, spazio):
 def righe_della_casa(riga, nome, spazio):
     if (riga.get('scelte') or {}).get('casa') != 'separata':
         return [f"cd {_q(riga['cartella'])} || exit 1"] if riga.get('cartella') else []
-    dove = _q(riga['cartella']) if riga.get('cartella') else ''
-    return [*_commento(F('commento_casa')), f"""casa=$(python3 "$r/.claude/eseguibili.py" casa "$r/.claude/delminio.sh" {_q(riga['porta'])} {_q(nome)} {dove}) || exit 1""".rstrip(), 'cd "$casa" || exit 1']
+    return [*_commento(F('commento_casa')), f"""casa=$(python3 "$r/.claude/eseguibili.py" casa "$r/.claude/delminio.sh" {_q(riga['porta'])} {_q(nome)}) || exit 1""", 'cd "$casa" || exit 1']
 
 def wrapper(riga, cli, modo, url, token_file):
     if riga.get('cli') == 'codex':
@@ -2803,14 +2829,14 @@ def pota(bin_dir, cartelle, nudo_claude=''):
         print(F('potate', tolte=', '.join(tolte)), flush=True)
     return tolte
 
-def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte=None, esito=None, senza_cli=()):
+def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte=None, esito=None, senza_cli=(), da_accettare=()):
     stato = []
     for r in righe:
         p = os.path.join(bin_dir, r['nome'])
         ora = _del_file(p)
         intatto = ora is not None and impronte.get(p) == ora
         cli = (scritte or {}).get(p, '') if intatto else _cli_del_wrapper(p) if ora else ''
-        stato.append({'nome': r['nome'], 'cli': cli, 'stato': 'senza_cli' if ora is None and r['nome'] in senza_cli else 'manca' if ora is None else 'intatto' if intatto else 'toccato'})
+        stato.append({'nome': r['nome'], 'cli': cli, 'stato': 'senza_cli' if ora is None and r['nome'] in senza_cli else 'da_accettare' if r['nome'] in da_accettare else 'manca' if ora is None else 'intatto' if intatto else 'toccato'})
     corpo = {'host': socket.gethostname(), 'righe': stato, 'registro': registro, 'disco': sul_disco(versioni), 'nudo': nudo(bin_dir, versioni)}
     if esito:
         corpo['esito'] = esito
@@ -2820,21 +2846,22 @@ def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte
         return {}
 INSTALLABILI = tuple(CLI_NOMI)
 
-def richiesta(base, token, risposta, righe, impronte, bin_dir, versioni, registro, scritte, mio=None, file_mio=''):
+def richiesta(base, token, risposta, righe, impronte, bin_dir, versioni, registro, scritte, mio=None, file_mio='', da_accettare=()):
     r = (risposta or {}).get('richiesta') or {}
     if r.get('pulizia'):
         scelte = r.get('versioni')
         esito = pulisci(bin_dir, versioni, scelte if isinstance(scelte, list) else None)
-        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito=esito)
+        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito=esito, da_accettare=da_accettare)
     nuove = {c for c in r.get('installa') or [] if c in INSTALLABILI}
     if nuove and mio is not None and file_mio:
         mio['cli_volute'] = sorted(set(mio.get('cli_volute') or []) | nuove)
         _scrivi(file_mio, mio)
         print(F('installo_chiesta', cli=', '.join(sorted(nuove))), flush=True)
-        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito={'installate': sorted(nuove)})
+        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito={'installate': sorted(nuove)}, da_accettare=da_accettare)
         return True
     return False
 SEGNO_SMISTA = '# delminio-più-spazi'
+SEGNO_DELL_AREA = '.delminio-spazio'
 _DIR_COMANDI = ['']
 
 def cartella_dei_comandi(registro):
@@ -2861,7 +2888,7 @@ def e_smistatore(p):
 def smistatore(nome, spazi):
     elenco = ', '.join((come_si_chiama(s) for s in spazi))
     dove = _q(_DIR_COMANDI[0])
-    return '\n'.join(['#!/bin/sh', f'# {nome} — ' + F('smista_testa'), SEGNO_SMISTA, *_commento(F('wrapper_commento')), 'r=$(git rev-parse --show-toplevel 2>/dev/null) || r=""', 'if [ -z "$r" ] || [ ! -x "$r/.claude/delminio.sh" ]; then', '  c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && r=$(dirname "$c")', 'fi', 'if [ -z "$r" ] || [ ! -x "$r/.claude/delminio.sh" ] || [ ! -f "$r/.claude/eseguibili.py" ]; then', '  echo ' + _sh(F('smista_fuori', nome=nome, spazi=elenco)) + ' >&2', '  exit 1', 'fi', 's=$(python3 "$r/.claude/eseguibili.py" spazio --da "$r/.claude/delminio.sh" 2>/dev/null) || s=""', 'd=$(printf %s "$s" | tr -c \'A-Za-z0-9._-\' \'_\')', f'f={dove}/"$d"/{_q(nome)}', 'if [ -n "$s" ] && [ -x "$f" ]; then', '  exec "$f" "$@"', 'fi', 'echo ' + _sh(F('smista_non_qui', nome=nome, spazi=elenco)) + ' >&2', 'exit 1']) + '\n'
+    return '\n'.join(['#!/bin/sh', f'# {nome} — ' + F('smista_testa'), SEGNO_SMISTA, *_commento(F('wrapper_commento')), f"""a=$PWD; s=''; while [ -n "$a" ] && [ "$a" != / ]; do if [ -f "$a/{SEGNO_DELL_AREA}" ]; then s=$(cat "$a/{SEGNO_DELL_AREA}"); break; fi; a=$(dirname "$a"); done""", 'if [ -z "$s" ]; then', 'r=$(git rev-parse --show-toplevel 2>/dev/null) || r=""', 'if [ -z "$r" ] || [ ! -x "$r/.claude/delminio.sh" ]; then', '  c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && r=$(dirname "$c")', 'fi', 'if [ -z "$r" ] || [ ! -x "$r/.claude/delminio.sh" ] || [ ! -f "$r/.claude/eseguibili.py" ]; then', '  echo ' + _sh(F('smista_fuori', nome=nome, spazi=elenco)) + ' >&2', '  exit 1', 'fi', 's=$(python3 "$r/.claude/eseguibili.py" spazio --da "$r/.claude/delminio.sh" 2>/dev/null) || s=""', 'fi', 'd=$(printf %s "$s" | tr -c \'A-Za-z0-9._-\' \'_\')', f'f={dove}/"$d"/{_q(nome)}', 'if [ -n "$s" ] && [ -x "$f" ]; then', '  exec "$f" "$@"', 'fi', 'echo ' + _sh(F('smista_non_qui', nome=nome, spazi=elenco)) + ' >&2', 'exit 1']) + '\n'
 
 def _scrivi_eseguibile(p, testo):
     os.makedirs(os.path.dirname(p), mode=448, exist_ok=True)
@@ -4008,8 +4035,9 @@ def comando_stato(a, righe, canali, base, token, bin_dir, versioni, impronte, pa
         print(F('stato_rifiutato'))
     if not righe:
         print(F('registro_vuoto'))
-    r = riferisci(base, token, righe, impronte, bin_dir, versioni, sp.get('registro', ''), sp.get('cli'))
-    richiesta(base, token, r, righe, impronte, bin_dir, versioni, sp.get('registro', ''), sp.get('cli'), mio=mio, file_mio=registro)
+    ferme = {x.get('nome') for x in sp.get('fermi') or []}
+    r = riferisci(base, token, righe, impronte, bin_dir, versioni, sp.get('registro', ''), sp.get('cli'), da_accettare=ferme)
+    richiesta(base, token, r, righe, impronte, bin_dir, versioni, sp.get('registro', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme)
     return 0
 
 def comando_lascia(a, url, padroni, impronte, mio, registro):
@@ -4329,8 +4357,9 @@ def main():
     barra_via()
     if esito == 0 and righe and (not prova):
         pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode)], nudo(bin_dir, versioni))
-    r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli)
-    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro) and (not os.environ.get('DELMINIO_RIALLINEATO')):
+    ferme = {x['nome'] for x in fermi}
+    r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme)
+    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme) and (not os.environ.get('DELMINIO_RIALLINEATO')):
         os.environ['DELMINIO_RIALLINEATO'] = '1'
         sys.stdout.flush()
         os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
