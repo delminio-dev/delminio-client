@@ -35,6 +35,7 @@ CANALI = {'stabile': 'stable', 'latest': 'latest'}
 CODEX_RILASCI = 'https://releases.openai.com/codex/releases'
 CODEX_TARGET = {'linux-x64': 'x86_64-unknown-linux-musl', 'linux-x64-musl': 'x86_64-unknown-linux-musl', 'linux-arm64': 'aarch64-unknown-linux-musl', 'linux-arm64-musl': 'aarch64-unknown-linux-musl', 'darwin-x64': 'x86_64-apple-darwin', 'darwin-arm64': 'aarch64-apple-darwin'}
 NODE_QWEN = '22.23.4'
+BROWSER_MCP = '0.0.83'
 CLI_NOMI = {'claude': 'Claude Code', 'codex': 'Codex', 'qwen': 'Qwen Code', 'opencode': 'OpenCode'}
 SERVER_RUOLO = 'memoria-ruolo'
 NODE_RILASCI = 'https://nodejs.org/dist'
@@ -67,6 +68,13 @@ FRASI = {
     "scarico_node": "   downloading Node {versione} for Qwen Code\u2026",
     "checksum_node": "the checksum of Node {versione} doesn't match: I won't install it",
     "installo_qwen": "   installing Qwen Code {versione}\u2026",
+    "installo_browser": "   installing the consultant's browser: Playwright MCP {versione} and Chromium (about 400 MB, only once)\u2026",
+    "browser_non_installato": "\u26a0\ufe0f  {nome}: there is no browser on this computer ({perche}). The agent starts without it; the Agents view says so.",
+    "browser_npm": "Playwright MCP {versione} did not install: {perche}",
+    "browser_chromium": "Chromium did not download: {perche}",
+    "browser_non_parte": "Chromium does not start: {perche}",
+    "browser_lento": "the download took more than {minuti} minutes; it is retried at the next alignment",
+    "browser_dopo": "   {nome}: the browser installs in the background, and is there from the next session",
     "installo_opencode": "   installing OpenCode {versione}\u2026",
     "opencode_integrita": "OpenCode {versione}: the package does not match the npm registry integrity, and is not installed",
     "opencode_senza_binario": "the OpenCode {versione} package has no bin/opencode",
@@ -231,6 +239,7 @@ FRASI = {
     "gesto_sconosciuto": "\u274c delminio agents has no such command.",
     "passo_controllo": "{nome}: checking {cli} {versione}",
     "passo_scarico": "{nome}: downloading {cli} {versione}, {mb} MB",
+    "passo_browser": "{nome}: installing the browser (Chromium, about 400 MB the first time)",
     "passo_di": " of {mb}",
     "non_di_delminio": "\u274c {percorso} already exists and isn't Delminio's: choose another name in the Agents view.",
     "toccato_resta": "   {percorso}: changed by its user, it stays as it is",
@@ -478,6 +487,50 @@ def assicura_qwen(versione, cartella, prova, su=None):
     shutil.rmtree(dove, ignore_errors=True)
     os.replace(tappa, dove)
     return binario
+
+def cartella_browser():
+    return os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'browser')
+
+def _coda(r):
+    return ' / '.join((r.stderr or r.stdout or '').strip().splitlines()[-3:]) or F('npm_muto')
+BROWSER_TEMPO = 900
+
+def assicura_browser(versioni_qwen, solo_se_pronto=False):
+    sopra = cartella_browser()
+    dove, chromium = (os.path.join(sopra, BROWSER_MCP), os.path.join(sopra, 'chromium'))
+    pronto = {'cli': os.path.join(dove, 'lib', 'node_modules', '@playwright', 'mcp', 'cli.js'), 'browsers': chromium}
+    if os.path.isfile(os.path.join(dove, '.provato')) and os.path.isfile(pronto['cli']):
+        return {**pronto, 'node': os.path.join(node_di(versioni_qwen), 'bin', 'node')}
+    if solo_se_pronto:
+        return None
+    node = assicura_node(versioni_qwen)
+    pronto['node'] = os.path.join(node, 'bin', 'node')
+    print(F('installo_browser', versione=BROWSER_MCP), flush=True)
+    env = {**os.environ, 'PATH': os.path.join(node, 'bin') + os.pathsep + os.environ.get('PATH', ''), 'PLAYWRIGHT_BROWSERS_PATH': chromium, 'npm_config_update_notifier': 'false', 'npm_config_fund': 'false', 'npm_config_audit': 'false'}
+    if not os.path.isfile(pronto['cli']):
+        tappa = dove + '.nuovo'
+        shutil.rmtree(tappa, ignore_errors=True)
+        os.makedirs(sopra, exist_ok=True)
+        r = subprocess.run([os.path.join(node, 'bin', 'npm'), 'install', '-g', '--prefix', tappa, '--cache', os.path.join(sopra, 'npm-cache'), '--ignore-scripts', '--no-fund', '--no-audit', f'@playwright/mcp@{BROWSER_MCP}'], env=env, capture_output=True, text=True, timeout=900)
+        if r.returncode != 0 or not os.path.isfile(pronto['cli'].replace(dove, tappa, 1)):
+            shutil.rmtree(tappa, ignore_errors=True)
+            raise RuntimeError(F('browser_npm', versione=BROWSER_MCP, perche=_coda(r)))
+        shutil.rmtree(dove, ignore_errors=True)
+        os.replace(tappa, dove)
+    core = os.path.join(os.path.dirname(pronto['cli']), 'node_modules', 'playwright-core')
+    try:
+        r = subprocess.run([pronto['node'], os.path.join(core, 'cli.js'), 'install', '--no-shell', '--no-progress', 'chromium'], env=env, capture_output=True, text=True, timeout=BROWSER_TEMPO)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(F('browser_chromium', perche=F('browser_lento', minuti=BROWSER_TEMPO // 60))) from None
+    if r.returncode != 0:
+        raise RuntimeError(F('browser_chromium', perche=_coda(r)))
+    accendi = "const p = require(process.argv[1]);p.chromium.launch({headless: true, channel: 'chromium'}).then(b => b.close()).catch(e => { console.error(String(e && e.message || e).split('\\n')[0]); process.exitCode = 1; });"
+    r = subprocess.run([pronto['node'], '-e', accendi, core], env=env, capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise RuntimeError(F('browser_non_parte', perche=_coda(r)))
+    with open(os.path.join(dove, '.provato'), 'w', encoding='utf-8') as f:
+        f.write(BROWSER_MCP + '\n')
+    return pronto
 OPENCODE_NPM = 'https://registry.npmjs.org'
 OPENCODE_PACCHETTO = '@opencode/cli-{p}'
 
@@ -762,13 +815,22 @@ def lancio_delle_scelte(riga):
         if not _CARTELLA_DELL_AREA.fullmatch(scrive) or scrive in ('.', '..'):
             scrive = 'consegne'
         web = [] if sc.get('ricerca_web') == 'spenta' else ['WebFetch', 'WebSearch']
-        args += ['--allowedTools', 'Read', 'Glob', 'Grep', *web, 'Bash(bash aggiorna.sh)', 'Bash(bash chiudi.sh)', f'Edit({scrive}/**)', '--restricted', '--strict-mcp-config', '--tools', ','.join(['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash', *web])]
+        browser = _il_browser(riga)
+        args += ['--allowedTools', 'Read', 'Glob', 'Grep', *web, 'Bash(bash aggiorna.sh)', 'Bash(bash chiudi.sh)', f'Edit({scrive}/**)', *(['mcp__browser'] if browser else []), *browser, '--restricted', '--strict-mcp-config', '--tools', ','.join(['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash', *web])]
         env['CLAUDE_CODE_SILENT_TURN_REMINDER_TEXT'] = F('promemoria_agente_esterno')
         dalla_persona = _impostazioni_della_persona()
         if dalla_persona:
             args = con_le_impostazioni(args, dalla_persona, F('cosa_impostazioni_persona'))
     return (args, env)
 _CARTELLA_DELL_AREA = re.compile('[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
+_BROWSER_VIETATI = ('mcp__browser__browser_run_code_unsafe', 'mcp__browser__browser_file_upload')
+
+def _il_browser(riga):
+    b = riga.get('_browser') or {}
+    if (riga.get('scelte') or {}).get('browser') != 'acceso' or not b.get('cli'):
+        return []
+    server = {'type': 'stdio', 'command': b['node'], 'env': {'PLAYWRIGHT_BROWSERS_PATH': b['browsers']}, 'args': [b['cli'], '--headless', '--isolated', '--browser', 'chromium', '--viewport-size', '1440,900', '--output-dir', 'schermate', '--no-webmcp']}
+    return ['--mcp-config', json.dumps({'mcpServers': {'browser': server}}, separators=(',', ':')), '--disallowedTools', *_BROWSER_VIETATI]
 _DELLA_PERSONA = ('autoCompactWindow', 'tui')
 
 def _impostazioni_della_persona():
@@ -860,7 +922,7 @@ def chiudi_sh(memorie=''):
     if memorie:
         testa = testa.replace('|| exit 1\n', f'|| exit 1\n{memorie}\n', 1)
     return '\n'.join(['#!/bin/bash', *_commento(F('chiudi_commento')), testa, '  echo ' + _sh(F('chiudi_niente')), 'else\n  file=$(git diff --cached --name-only | head -8 | tr \'\\n\' \' \')\n  git commit -q -m "$(git config user.name): $(date \'+%d/%m %H:%M\') — $file" \\', '    && echo ' + _sh(F('chiudi_nella_storia', commit='{commit}'), commit="$(git log -1 --format='%h %s')"), 'fi\nif ! git remote get-url origin >/dev/null 2>&1; then', '  echo ' + _sh(F('chiudi_senza_repo')), 'elif out=$(git push -q origin HEAD 2>&1); then echo ' + _sh(F('chiudi_mandata')), 'else echo ' + _sh(F('chiudi_push_fallito', errore='{errore}'), errore='$out') + '; fi', ''])
-_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro', '/.delminio-spazio')
+_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro', '/.delminio-spazio', '/schermate/')
 
 def _riga_exec(*pezzi):
     return 'exec ' + ' '.join((p for p in pezzi if p))
@@ -2829,14 +2891,14 @@ def pota(bin_dir, cartelle, nudo_claude=''):
         print(F('potate', tolte=', '.join(tolte)), flush=True)
     return tolte
 
-def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte=None, esito=None, senza_cli=(), da_accettare=()):
+def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte=None, esito=None, senza_cli=(), da_accettare=(), browser=None):
     stato = []
     for r in righe:
         p = os.path.join(bin_dir, r['nome'])
         ora = _del_file(p)
         intatto = ora is not None and impronte.get(p) == ora
         cli = (scritte or {}).get(p, '') if intatto else _cli_del_wrapper(p) if ora else ''
-        stato.append({'nome': r['nome'], 'cli': cli, 'stato': 'senza_cli' if ora is None and r['nome'] in senza_cli else 'da_accettare' if r['nome'] in da_accettare else 'manca' if ora is None else 'intatto' if intatto else 'toccato'})
+        stato.append({'nome': r['nome'], 'cli': cli, 'stato': 'senza_cli' if ora is None and r['nome'] in senza_cli else 'da_accettare' if r['nome'] in da_accettare else 'manca' if ora is None else 'intatto' if intatto else 'toccato', **({'browser': browser[r['nome']]} if (browser or {}).get(r['nome']) else {})})
     corpo = {'host': socket.gethostname(), 'righe': stato, 'registro': registro, 'disco': sul_disco(versioni), 'nudo': nudo(bin_dir, versioni)}
     if esito:
         corpo['esito'] = esito
@@ -2846,18 +2908,18 @@ def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte
         return {}
 INSTALLABILI = tuple(CLI_NOMI)
 
-def richiesta(base, token, risposta, righe, impronte, bin_dir, versioni, registro, scritte, mio=None, file_mio='', da_accettare=()):
+def richiesta(base, token, risposta, righe, impronte, bin_dir, versioni, registro, scritte, mio=None, file_mio='', da_accettare=(), browser=None):
     r = (risposta or {}).get('richiesta') or {}
     if r.get('pulizia'):
         scelte = r.get('versioni')
         esito = pulisci(bin_dir, versioni, scelte if isinstance(scelte, list) else None)
-        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito=esito, da_accettare=da_accettare)
+        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito=esito, da_accettare=da_accettare, browser=browser)
     nuove = {c for c in r.get('installa') or [] if c in INSTALLABILI}
     if nuove and mio is not None and file_mio:
         mio['cli_volute'] = sorted(set(mio.get('cli_volute') or []) | nuove)
         _scrivi(file_mio, mio)
         print(F('installo_chiesta', cli=', '.join(sorted(nuove))), flush=True)
-        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito={'installate': sorted(nuove)}, da_accettare=da_accettare)
+        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito={'installate': sorted(nuove)}, da_accettare=da_accettare, browser=browser)
         return True
     return False
 SEGNO_SMISTA = '# delminio-più-spazi'
@@ -4223,6 +4285,7 @@ def main():
     os.makedirs(bin_dir, exist_ok=True)
     nomi = set()
     senza_cli = set()
+    browser_stato = {}
     detto = [0.0]
 
     def avanza(percento, passo, subito=False, parte=None):
@@ -4268,10 +4331,25 @@ def main():
             print(f"❌ {r['nome']}: {e}")
             esito = 1
             continue
+        browser = {}
+        if (r.get('scelte') or {}).get('browser') == 'acceso' and r.get('cli') == 'claude' and (not prova):
+            try:
+                if al_lancio:
+                    browser = assicura_browser(os.path.expanduser(a.versioni_qwen), solo_se_pronto=True) or {}
+                    if not browser:
+                        print(F('browser_dopo', nome=r['nome']))
+                else:
+                    avanza(quota, F('passo_browser', nome=r['nome']), subito=True)
+                    browser = assicura_browser(os.path.expanduser(a.versioni_qwen))
+                if browser:
+                    browser_stato[r['nome']] = 'pronto'
+            except Exception as e:
+                browser_stato[r['nome']] = str(e)
+                print(F('browser_non_installato', nome=r['nome'], perche=e))
         modello = next((m for m in (dati.get('modelli') or {}).get(r.get('cli') or 'claude', []) if m['id'] == r.get('modello')), {})
         promemoria = ((dati.get('promemoria') or {}).get('ambiente') or {}).get(r.get('cli') or 'claude') or {}
         promemoria = {k: v for k, v in promemoria.items() if k in PROMEMORIA_AMMESSI}
-        da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': (dati.get('fornitori_opencode') if r.get('cli') == 'opencode' else dati.get('fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_base': dati.get('parametri_base') or {}}
+        da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': (dati.get('fornitori_opencode') if r.get('cli') == 'opencode' else dati.get('fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_browser': browser, '_base': dati.get('parametri_base') or {}}
         testo = wrapper(da_lanciare, cli, a.modo, a.url, os.path.expanduser(a.token_file))
         ora = _del_file(p)
         if ora is not None and p not in impronte:
@@ -4358,8 +4436,8 @@ def main():
     if esito == 0 and righe and (not prova):
         pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode)], nudo(bin_dir, versioni))
     ferme = {x['nome'] for x in fermi}
-    r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme)
-    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme) and (not os.environ.get('DELMINIO_RIALLINEATO')):
+    r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme, browser=browser_stato)
+    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme, browser=browser_stato) and (not os.environ.get('DELMINIO_RIALLINEATO')):
         os.environ['DELMINIO_RIALLINEATO'] = '1'
         sys.stdout.flush()
         os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])

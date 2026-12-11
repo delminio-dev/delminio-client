@@ -5,6 +5,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.20.0 — 11 December 2026
+
+- **New**: an external agent can have the **Browser**, an option in its tab in [Agents](https://delminio.com/en/guide/agents): it opens pages and sites with a Chromium with no window, and saves screenshots in `schermate/` in its workspace. Delminio installs it by itself on every computer, and where it cannot, the agent starts without a browser and that computer's column says why ([External agents](https://delminio.com/en/guide/external-agents)).
+- **Fixed**: in [Access](https://delminio.com/en/guide/access), two admins making each other members at the same moment left the space with nobody to run it. Now one of them stays, and Delminio tells the other they are the last admin.
+- **Fixed**: on the channel between sessions, a session could sign as one from another space, and a shared consultant answered it in that space. Only Delminio puts that signature now, when the message really comes from there.
+- **Fixed**: in [Access](https://delminio.com/en/guide/access), the fields for signing in with the company account each sit under their label, and the “changes it at first sign-in” box sits next to its words.
+
 ### 2.19.0 — 11 December 2026
 
 - **New**: the guide has a single page for [external agents](https://delminio.com/en/guide/external-agents), like a consultant: how to set one up, how the people who use it call it from their computer, where its work goes, and the same consultant for several spaces.
