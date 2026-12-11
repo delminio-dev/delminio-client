@@ -1917,6 +1917,7 @@ if re.search(r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}|DE
       io="$STATO/attesa-$pid"; vecchio=$(cat "$io" 2>/dev/null || true)
       [ -n "$vecchio" ] && [ "$vecchio" != "$$" ] && kill "$vecchio" 2>/dev/null
       echo "$$" > "$io"
+      trap 'kill "${dorme:-}" 2>/dev/null; exit 0' TERM
     fi
     avviso=""
     while :; do
@@ -1961,7 +1962,8 @@ if re.search(r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}|DE
       [ "$1" != attesa ] && exit 0
       kill -0 "$pid" 2>/dev/null && [ "$(cat "$io" 2>/dev/null)" = "$$" ] || exit 0
       giri=$((giri + 1))
-      sleep $(( giri < 40 ? 3 : (giri < 80 ? 15 : 30) ))
+      sleep $(( giri < 40 ? 3 : (giri < 80 ? 15 : 30) )) & dorme=$!
+      wait "$dorme"
     done
     ;;
   consumi|consumi-tool)

@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.18.5 — 11 December 2026
+
+- **Fixed**: with Claude Code from 2.1.345, “Stop hook failed: Terminated” appeared after every reply of the agent. It was Delminio stopping to wait for the previous turn's messages to wait for the new one's: now it does so without an error.
+
 ### 2.18.4 — 11 December 2026
 
 - **Fixed**: opened from an IP address, Delminio let you add a [passkey](https://delminio.com/en/guide/account#security) and the browser answered “This is an invalid domain”. Now it says to open Delminio from its name, and which one; the [Vault](https://delminio.com/en/guide/vault) card for people on http leads to the name instead of the IP.
