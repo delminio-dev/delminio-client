@@ -1,6 +1,17 @@
-# Delminio — the client
+# Delminio
 
-Shared memory for your AI coding agents: Claude Code, Codex, Qwen Code and OpenCode. This repository holds everything Delminio runs on your computer, so you can read it before you connect. The service itself runs on Delminio Cloud, in the EU, or on your own server with Delminio Enterprise. Its code is not here.
+**Shared memory for your AI coding agents: Claude Code, Codex, Qwen Code and OpenCode.**
+
+Every session starts from what the project already knows: the memories, the open work, the decisions already taken. Every session ends with a handoff that Delminio checks before the next one starts from it. On your own or as a team, on one machine or several.
+
+And a **vault** for the secrets your agents need: a person grants each one from their phone, and the value goes to the command that uses it, not into the chat and not into a file.
+
+![version](https://img.shields.io/badge/version-2.21.0-1f2937) ![signed releases](https://img.shields.io/badge/releases-signed-15803d) ![licence](https://img.shields.io/badge/licence-source--available-6b7280) ![hosted in the EU](https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8)
+
+[![Delminio in 90 seconds](https://delminio.com/delminio/video/demo-en-copertina.jpg)](https://delminio.com/en#sito-demo)
+*Delminio in 90 seconds: a session that starts informed, a decision that stops a command, a verified handoff.*
+
+This repository is the **client**: everything Delminio runs on your computer, published so you can read it before you connect. The service runs on [Delminio Cloud](https://delminio.com/en/cloud), hosted in Germany, or on your own server with [Delminio Enterprise](https://delminio.com/en/enterprise).
 
 Published at [git.delminio.com/delminio-client](https://git.delminio.com/delminio-client) and on [github.com/delminio-dev/delminio-client](https://github.com/delminio-dev/delminio-client), updated with every release: same code, same signature.
 
@@ -9,87 +20,88 @@ git clone https://git.delminio.com/delminio-client
 git clone https://github.com/delminio-dev/delminio-client
 ```
 
-## Read before you connect
+## Why
 
-Connecting a project means asking your agent to follow [`agent/aggancia.en.md`](agent/aggancia.en.md). That file is here: read it first. It lists every command the agent will run. Nothing in your project's code is changed, and nothing needs administrator rights. `delminio disconnect` puts your settings back as they were.
+Your agent forgets everything when the session ends. Tomorrow you explain the architecture again, the decision you took last week, the folder nobody should touch. With two agents in parallel, or two people, you become the memory of the whole team. Delminio takes that job off you, and lets you decide what agents are not allowed to do.
+
+## The vault
+
+Agents need secrets: a database password, a deploy token, an API key. The usual answer is a `.env` file the agent can read, paste into the chat and commit. Delminio's answer:
+
+- **Encrypted, with the key on your phone.** Delminio keeps the names and the encrypted text, never a readable value. Its backups too.
+- **Granted by a person.** The agent asks, with its reason. You grant or deny from your phone, confirmed with your passkey.
+- **The value reaches only the command**, in its environment. It doesn't pass through the conversation unless the command prints it, and when it does, the client masks the values it recognises.
+- **An hour at a time**, for the secrets you use all day: one approval, then an hour of commands without asking.
+- **Delegates**: a member grants their own agents' requests for the secrets you assign them.
+- **Paste your `.env`**, a recovery code if you lose the phone, and a new key if you stop trusting a delegate.
+
+In every space and every plan. On Delminio Cloud the vault opens only from the Delminio app for Android, which carries its own code instead of receiving it from our server. On Delminio Enterprise it runs on your server and opens from any phone. → [How the vault works](https://delminio.com/en/guide/vault)
+
+## What it does
+
+**Sessions**
+- Every session starts informed: the relevant memories, the open work and the decisions arrive before the agent touches anything, and again with every message, on the topic at hand.
+- Every session ends with a handoff. Delminio checks it, and sends it back if the next session couldn't pick up from it.
+- Several agents on the same project at once: they see each other, message each other and reach the main branch one at a time.
+- Past handoffs are searchable: the agent finds the session that already solved the problem.
+- A photo or a PDF from your phone, straight into an agent's working folder.
+
+**Memory**
+- It remembers across sessions, people and machines, with semantic search.
+- No duplicates: a new memory too close to an existing one is stopped, and the agent updates that one instead.
+- Checked against the code and reviewed at regular intervals: what's stale, what to merge, what to delete. A person decides.
+- A `CLAUDE.md`, a `docs/` folder or a notes file growing in the repo? The agent asks whether it belongs in the memories.
+- Your own categories, memories restricted to admins or personal, and a trash bin.
+
+**Decisions**
+- Protected decisions on files, commands and agent tools: a warning or a block. A block stops every member, and the admin too if you mark it so. A script of yours can check before the command runs.
+- Your customers' data behind a gate: closed to every agent, the admin's too, until a person grants a one-time exception from the app. Every request is logged.
+- Change sign-off (on request): on the files you choose, an agent's change reaches the main branch only with passing tests, a recorded review and two people's sign-off, each with a passkey. CI stops the merge otherwise, and the report can be verified without Delminio.
+
+**Work**
+- One Backlog for people and agents. Every task says what "done" means.
+- Follow-ups come back on the right day. New work opens with a person's approval, and the admin's if you want.
+
+**The team**
+- Agent roles: the system prompt each agent starts from, as it really is.
+- Agents machine by machine, with the CLI version you chose. Nothing updates itself unless you say so.
+- Skills, commands, MCP servers and plugins reach every agent of the team, on every computer.
+- Usage: every call the agents made, and the tokens each session is using, live.
+- When the same mistake shows up in three handoffs, the admin gets a proposal to turn it into a rule or a skill.
+- An outside agent, such as a reviewer or an adviser, with its own memory, reading only what you open to it.
+- Turn off whatever you don't need. Memory stays.
+
+**Where it works**
+- Claude Code, Codex, Qwen Code and OpenCode, also together on the same memories. With Qwen Code and OpenCode, any OpenAI-compatible model, including one you run yourself.
+- In the terminal and in the Claude and Codex desktop apps. Linux and macOS; on Windows, through WSL. OpenCode on Linux for now.
+- Delminio Cloud, hosted in Germany, or Delminio Enterprise on your own Linux server, with sign-in through your company account (Microsoft Entra, Google Workspace, Okta, Keycloak).
+
+**Your data**
+- The shared memories are copied to a git repository of yours, if you connect one.
+- When an Enterprise licence expires, Delminio goes read-only. It is never switched off, and your data stays readable.
+
+Everything, with screenshots: [delminio.com/en/features](https://delminio.com/en/features)
+
+## Get started
+
+Delminio is in closed beta, by invitation, and free for the whole beta. [Ask for an invitation](https://delminio.com/en#invite-card).
+
+- **Delminio Cloud**: nothing to install by hand. The Dashboard gives you one sentence for your agent (Claude Code, Codex, Qwen Code or OpenCode), opened in your project folder. The agent reads the steps, runs the commands and tells you how to restart it with Delminio inside.
+- **No agent on your computer yet?** The same box gives you one command that installs the agent you picked and starts it with that sentence.
+- **Delminio Enterprise**, on request: your agent installs it from our registry, following [the public install text](https://app.delminio.com/installa.en.md). [The whole installation on video](https://youtu.be/nVwot9R-1yQ), 18 minutes on a clean server.
+
+Before connecting, read what the agent will run: [`agent/aggancia.en.md`](agent/aggancia.en.md). Your project's code is not touched, nothing needs admin rights, and `delminio disconnect` puts your settings back as they were. → [First steps](https://delminio.com/en/guide/first-steps)
+
+## Read it before you run it
+
+Every file this client installs is listed in a manifest signed with Delminio's release key, and that key is not on the server: a file changed on the server, Delminio Cloud included, never reaches your computer. How to check a release yourself, what the client writes and where, and exactly what leaves your machine: [`VERIFY.md`](VERIFY.md).
+
+Security issues: [security@delminio.com](mailto:security@delminio.com) · [`SECURITY.md`](SECURITY.md)
+
+## More
+
+[Guide](https://delminio.com/en/guide) · [Your data](https://delminio.com/en/guide/your-data) · [Security](https://delminio.com/en/security) · [Changelog](CHANGELOG.md) · [Licence](LICENCE): you may read and verify this code, not reuse it.
 
 File names are in Italian, as the service serves them: `aggancia` means connect, and `FIRMA` is the signed manifest.
 
-## Every file is signed
-
-The client installs a file only if it is listed in the release manifest, signed with Delminio's release key. That key is not on the server: a file changed on the server, Delminio Cloud included, never reaches your computer. When a new version comes out, the client checks the signature again before installing anything.
-
-The release key:
-
-```
-rilasci@delminio.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpJpAP6o9ATpruI8Stf85bQMwgmrVlsmY3JSvkDDwl0
-```
-
-The same key is printed on [delminio.com/en/security](https://delminio.com/en/security). Compare the two.
-
-## Verify a release yourself
-
-```
-curl -fsSO https://<your-delminio>/static/kit/FIRMA
-curl -fsSO https://<your-delminio>/static/kit/FIRMA.sig
-printf 'rilasci@delminio.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpJpAP6o9ATpruI8Stf85bQMwgmrVlsmY3JSvkDDwl0\n' > allowed_signers
-ssh-keygen -Y verify -f allowed_signers -I rilasci@delminio.com -n delminio-kit -s FIRMA.sig < FIRMA
-sha256sum aggancia.sh    # the result must appear in FIRMA
-```
-
-`<your-delminio>` is `app.delminio.com` on Delminio Cloud, or your own server.
-
-## What it installs
-
-In the project, kept out of git through `.git/info/exclude`:
-
-| File | What it does |
-|---|---|
-| `.claude/delminio.sh` | The Delminio client: it talks to Delminio when the agent starts and while it works, and carries commands such as `delminio disconnect`. It holds Delminio's address and the path of the token, not the token |
-| `.claude/lanciatori.sh`, `.claude/ganci-git.sh`, `.claude/worktree.sh`, `.claude/consumi.py` | Pieces of the Delminio client, which it reads when they are needed: how each CLI starts, the git hooks, a session's worktree and the token count of a conversation |
-| `.claude/cantiere.py`, `.claude/backlog.py` | The Backlog client (`delminio backlog`) |
-| `.claude/eseguibili.py` | The client that writes the agents' commands on the computer |
-| `.claude/cassaforte.py` | The safe's client, which hands a command the secrets requested from the administrator |
-| `.claude/firme.py` | The change sign-off client: the person's words in the commit message, and the `delminio signoffs` commands |
-| `.claude/plugin.py` | The client that installs the Delminio plugin in the CLIs |
-| `.claude/squadra.py` | The team client: its skills, commands, agents, MCP servers and plugins, and the approval they ask for on this computer |
-| `.claude/settings.local.json` | Claude Code's local settings: Delminio's hooks next to yours, the plugin switched on in this project, the CLI's notes folder moved to Delminio's copy of the memories, which of Claude Code's built-in skills the model sees and the confirmation before another agent or a workflow (only what you have not already chosen yourselves) |
-| `.claude/rules/delminio.md` | A rule for the agent: what to tell you if Delminio does not answer |
-| `.claude/commands/`, `.codex/hooks.json`, `.qwen/settings.json`, `.qwen/commands/` | The hooks and the `/opening` and `/closing` commands for Claude Code, Codex and Qwen Code, when a CLI does not take them from the plugin |
-| `.opencode/plugins/delminio.js` | Only where OpenCode is: Delminio's plugin for OpenCode, with the memory, the messages and the `/opening` and `/closing` commands. Outside git |
-| The git hooks `commit-msg`, `post-commit` and `post-rewrite` | They send a session's handoff to Delminio to be checked, and add the line `Delminio-Session: S<N>` to each commit (not in public repositories; spaces in Italian write `Delminio-Sessione`, and both are read). When a commit is redone (a rebase, an amend) they tell Delminio which one, so the [review](https://delminio.com/en/guide/memory-review) does not count the same lines twice. A hook of yours that was already there is not replaced: the connection tells you the line to add |
-| A few marks inside `.git/` | Where the safety copy is, whether the repository is public, the checks you have accepted |
-
-On your computer, in your home folder:
-
-| Where | What |
-|---|---|
-| `~/.config/delminio/<project>.token` | This computer's **token**: the key the client uses to talk to Delminio. Only you can read the file (600, in a 700 folder) |
-| `~/.config/delminio/eseguibili.json`, `~/.config/delminio/ruoli/` | Which agent commands Delminio wrote here, and the channels of a role's agents |
-| `~/.local/bin/` | The agents' commands (for example `opus5.5`, `sol6.2`) and the `delminio` command |
-| `~/.local/share/claude/versions`, `~/.local/share/codex/versions`, `~/.local/share/qwen-code/versions` | The CLI versions chosen in the Agents view, downloaded from the official address and checked against their checksum, next to yours: your `claude` does not move |
-| `~/.local/share/delminio/<fingerprint>/memoria` | The copy of the memories repository, which Claude Code reads as its index. Only if the computer can read the repository: without it, the index comes from Delminio in the opening |
-| `~/.local/share/delminio/backup/` | The safety copy of what was there before the connection (only you can read it) |
-| `~/.local/share/delminio/plugin` | The Delminio plugin for the CLIs |
-| `~/.local/share/delminio/codex/<agent>` | The folder of each Codex agent: your login is linked there, not copied |
-| `~/.local/share/delminio/opencode/` | The OpenCode versions chosen in the Agents view, checked against the npm registry's integrity, and the mark on the conversations to delete, if you chose it. Your OpenCode and its data (`~/.local/share/opencode`) are not touched |
-| `~/.codex/config.toml` | Only if you use the Codex app and said yes to `delminio app-codex`: Delminio's plugin, its marketplace and the permission for its two tools. The rest of the file does not change ([The desktop apps](https://delminio.com/en/guide/desktop-apps)) |
-| `~/.claude.json` | Only if Claude Code does not take the plugin: the line of Delminio's server for this project, without the token (the client reads it from its file) |
-| `~/.cache/delminio-*` | Temporary work: the state of the sessions, the commands waiting |
-
-The token in `~/.config/delminio/` is readable only by you: treat it like a password.
-
-## What leaves your computer
-
-- **To Delminio, with every message you send the agent:** the message and the end of the agent's previous answer, to find the relevant memories. Not kept.
-- **To Delminio, while a session works:** the model name and the token counts, kept for 90 days.
-- **To Delminio, at the end of a session:** the handoff, to be checked, and the commit references (hash and repository). Never your code.
-- **To your git:** the shared memories, with the deploy key you gave it.
-
-Nothing else is read from your conversations. The full list, server side included: [Your data](https://delminio.com/en/guide/your-data).
-
-## Report a security issue
-
-Email [security@delminio.com](mailto:security@delminio.com). See [`SECURITY.md`](SECURITY.md).
-
-Docs: https://delminio.com/en/guide · Changes: [`CHANGELOG.md`](CHANGELOG.md) · Licence: [`LICENCE`](LICENCE): you may read and verify this code, not reuse it ⚖️
+In italiano: [delminio.com](https://delminio.com)
