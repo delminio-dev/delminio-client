@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.21.1 — 11 December 2026
+
+- **Improved**: the pages on [external agents](https://delminio.com/en/guide/external-agents), [memories on git](https://delminio.com/en/guide/memories-on-git), [skills](https://delminio.com/en/guide/skills), the [Backlog](https://delminio.com/en/guide/backlog) and [files](https://delminio.com/en/guide/files) now say at the bottom, under “When to suggest it”, when the agent suggests them to you and with which sentence, as the vault, signatures, protected decisions and several agents together already did.
+
 ### 2.21.0 — 11 December 2026
 
 - **Improved**: in a new space three tasks of the [first start](https://delminio.com/en/guide/first-steps#the-first-start) start on hold: the security questions, what needs a look now and then, and the opening scripts. On a project starting from nothing they were abstract questions on the first day, and the first start didn't end until they were closed. Now the first start ends without them, and the agent picks them up when the project has what they wait for, or on the first day if it already has it.
