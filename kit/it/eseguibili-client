@@ -117,6 +117,8 @@ FRASI = {
     "memorie_casa_leggimi": "Le memorie del ruolo come sono in Delminio, una per file: le rimette qui il client a ogni avvio e a ogni chiudi.sh, perch\xe9 la storia di questo repo tenga ogni loro versione. \xc8 una copia da leggere: una memoria si scrive col tool delminio, e ci\xf2 che si cambia qui il prossimo aggiornamento lo riporta com'\xe8 in Delminio.",
     "uso_giudica_casa": "uso: giudica-casa <delminio.sh del progetto> <ruolo> <cartella dell'agente>",
     "giudica_casa_non_giudicata": "\u26a0\ufe0f Delminio non ha guardato le memorie dell'incontro ({perche}): la chiusura va avanti senza",
+    "uscite_file_testa": "# Righe uscite dalle memorie\n\nLe righe che le tue memorie avevano all'ultima consegna e che non stanno pi\xf9 da nessuna parte. Rispondi fra le parentesi: `[=]` se la riga sta ancora in una memoria, anche con parole tue (se vale ancora e non c'\xe8, prima rimettila); `[- perch\xe9]` se l'hai rimossa apposta. Il segno sulla riga `##` di una memoria vale per tutte le sue righe. chiudi.sh riscrive questo file a ogni giro e tiene le risposte date.",
+    "uscite_file_forse": "  \u21b3 forse in {file}: {estratto}",
     "giudica_casa_ferma": "\u26d4 chiudi.sh si ferma qui: niente \xe8 entrato nella storia.",
     "casa_nel_progetto": "\u26a0\ufe0f  {agente}: l'area di lavoro isolata non pu\xf2 stare nel progetto (n\xe9 contenerlo): l\xec ci sono i suoi file veri. Cambia la cartella dell'agente nella vista Agenti.",
     "casa_non_detta": "\u26a0\ufe0f  {agente}: Delminio non ha detto dov'\xe8 l'area di lavoro ({errore}): lavori su quella di prima.",
@@ -1172,7 +1174,7 @@ def _righe_perse(casa, testa):
             if len(n) < _RIGA_MIN or n in uguali or n in testo:
                 continue
             if not _ha_gemella(n, vicine):
-                perse.append(riga.strip())
+                perse.append((os.path.basename(nome), riga.strip()))
     return perse
 
 def _ha_gemella(riga, vicine):
@@ -1182,6 +1184,80 @@ def _ha_gemella(riga, vicine):
         if m.real_quick_ratio() >= _GEMELLA and m.quick_ratio() >= _GEMELLA and (m.ratio() >= _GEMELLA):
             return True
     return False
+_RISPOSTE = 'righe-uscite.md'
+_SEGNO = re.compile('^\\s*(?:##\\s+(?P<memoria>.+?)|-)\\s*\\[(?P<segno>[^\\]]*)\\]\\s*(?P<riga>.*)$')
+_PERCHE_MIN = 3
+
+def _segno_valido(segno):
+    s = segno.strip()
+    return s == '=' or (s.startswith('-') and len(s[1:].strip()) >= _PERCHE_MIN)
+
+def _risposte(casa):
+    righe, memorie = ({}, {})
+    try:
+        with open(os.path.join(casa, _RISPOSTE), encoding='utf-8') as h:
+            testo = h.read()
+    except OSError:
+        return (righe, memorie)
+    for r in testo.splitlines():
+        m = _SEGNO.match(r)
+        if not m or not _segno_valido(m['segno']):
+            continue
+        if m['memoria']:
+            memorie[m['memoria'].strip()] = m['segno'].strip()
+        elif m['riga'].strip():
+            righe[_norma(m['riga'])] = m['segno'].strip()
+    return (righe, memorie)
+
+def _parole(testo):
+    t = ''.join((c for c in unicodedata.normalize('NFKD', testo.lower()) if not unicodedata.combining(c)))
+    return {p for p in re.findall('[a-z0-9][a-z0-9/.,:%-]*[a-z0-9]|[0-9]', t) if len(p) >= 4 or re.search('\\d', p)}
+
+def _paragrafi_della_casa(casa):
+    out, cartella = ([], os.path.join(casa, 'memorie'))
+    memorie = sorted((f for f in os.listdir(cartella) if f.endswith('.md'))) if os.path.isdir(cartella) else []
+    for percorso in [os.path.join(casa, 'consegna.md')] + [os.path.join(cartella, f) for f in memorie]:
+        try:
+            with open(percorso, encoding='utf-8') as h:
+                testo = '\n'.join(_corpo(h.read()))
+        except OSError:
+            continue
+        for p in re.split('\\n\\s*\\n|\\n(?=\\s*[-*·>] )|\\n(?=#)', testo):
+            if p.strip():
+                out.append((os.path.basename(percorso), p.strip(), _parole(p)))
+    return out
+
+def _forse(riga, paragrafi, rarita):
+    p = _parole(riga)
+    if not p or not paragrafi:
+        return None
+    peso = lambda x: rarita.get(x, 1.0)
+    f, testo, parole = max(paragrafi, key=lambda q: sum((peso(x) for x in p & q[2])))
+    if len(p & parole) < 3 or sum((peso(x) for x in p & parole)) < 0.5 * sum((peso(x) for x in p)):
+        return None
+    estratto = re.sub('\\s+', ' ', testo)
+    return (f, estratto[:140] + ('…' if len(estratto) > 140 else ''))
+
+def _scrivi_risposte(casa, perse, righe, memorie):
+    percorso = os.path.join(casa, _RISPOSTE)
+    if not perse:
+        if os.path.exists(percorso):
+            os.remove(percorso)
+        return
+    paragrafi = _paragrafi_della_casa(casa)
+    quanti = collections.Counter((x for _, _, parole in paragrafi for x in parole))
+    rarita = {x: math.log((len(paragrafi) + 1) / (n + 1)) + 1 for x, n in quanti.items()}
+    out = [F('uscite_file_testa'), '']
+    for memoria in dict.fromkeys((m for m, _ in perse)):
+        out += ['', f"## {memoria} [{memorie.get(memoria, ' ')}]", '']
+        for m, riga in perse:
+            if m != memoria:
+                continue
+            segno = righe.get(_norma(riga), '')
+            out.append(f"- [{segno or ' '}] {riga.lstrip('-*·> ').strip()}")
+            if not segno and memoria not in memorie and (dove := _forse(riga, paragrafi, rarita)):
+                out.append(F('uscite_file_forse', file=dove[0], estratto=dove[1]))
+    _scrivi_se_cambia(percorso, '\n'.join(out) + '\n')
 
 def giudica_casa(argv):
     if len(argv) != 3:
@@ -1205,7 +1281,11 @@ def giudica_casa(argv):
             corpo['consegna'] = h.read()
     except OSError:
         corpo['consegna'] = ''
-    corpo['uscite'] = _righe_perse(casa, incontro.get('testa') or '')
+    perse = _righe_perse(casa, incontro.get('testa') or '')
+    righe, memorie = _risposte(casa)
+    _scrivi_risposte(casa, perse, righe, memorie)
+    corpo['uscite'] = [r for m, r in perse if m not in memorie and _norma(r) not in righe]
+    corpo['file_uscite'] = _RISPOSTE
     try:
         d = json.loads(_get(f"{url.rstrip('/')}/api/riservo/incontro", token_ruolo, timeout=20, metodo='POST', corpo=corpo))
     except (OSError, ValueError, urllib.error.URLError) as e:

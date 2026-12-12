@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.21.3 — 12 December 2026
+
+- **Improved**: when an [external agent](https://delminio.com/en/guide/external-agents) closes, the lines that left its memories and are no longer anywhere are listed in `righe-uscite.md` in its workspace, grouped by memory with a hint of where they may have gone: it marks them one by one, or all of a memory's lines with a single mark. Before, it had to copy them whole into the handoff, and a line rewritten in its own words counted as lost.
+
 ### 2.21.2 — 12 December 2026
 
 - **Fixed**: in a repository cloned with a short name from the SSH configuration, `delminio review` asked again about files you had already marked to keep in the repository. It now recognises them, as the agent does while it works.
