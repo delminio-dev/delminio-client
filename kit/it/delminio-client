@@ -658,7 +658,7 @@ if not righe:
 '
 PY_FILE_MEMORIA_CORPO='
 import json, os, subprocess, sys
-radice = sys.argv[1]
+radice, repo = sys.argv[1], sys.argv[2]
 def git(*a):
     return subprocess.run(["git", "-C", radice, *a], capture_output=True, text=True).stdout
 file = []
@@ -666,7 +666,7 @@ for f in git("ls-files", "-co", "--exclude-standard", "-z").split("\0"):
     p = os.path.join(radice, f)
     if f.lower().endswith(".md") and os.path.isfile(p):
         file.append([f, os.path.getsize(p)])
-print(json.dumps({"file": file, "repo": git("remote", "get-url", "origin").strip()}))
+print(json.dumps({"file": file, "repo": repo}))
 '
 PY_FILE_MEMORIA_RIGHE='
 import json, sys
@@ -2625,7 +2625,7 @@ if r.get("ferma"):
     else
       _f "$M_memorie_citati_cieca" perche "$(perche_no)"
     fi
-    if corpo=$(python3 -c "$PY_FILE_MEMORIA_CORPO" "$radice") \
+    if corpo=$(python3 -c "$PY_FILE_MEMORIA_CORPO" "$radice" "$(_remoto "$radice")") \
         && r=$(chiedi POST /api/file-memoria/elenco "$corpo"); then
       fm=$(printf '%s' "$r" | python3 -c "$PY_FILE_MEMORIA_RIGHE")
       while IFS=$'\t' read -r k a b; do

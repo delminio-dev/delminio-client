@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.21.2 — 12 December 2026
+
+- **Fixed**: in a repository cloned with a short name from the SSH configuration, `delminio review` asked again about files you had already marked to keep in the repository. It now recognises them, as the agent does while it works.
+- **Fixed**: `delminio review` no longer reports as missing the example paths in Delminio's rules, which are the same in every project and are not changed.
+
 ### 2.21.1 — 11 December 2026
 
 - **Improved**: the pages on [external agents](https://delminio.com/en/guide/external-agents), [memories on git](https://delminio.com/en/guide/memories-on-git), [skills](https://delminio.com/en/guide/skills), the [Backlog](https://delminio.com/en/guide/backlog) and [files](https://delminio.com/en/guide/files) now say at the bottom, under “When to suggest it”, when the agent suggests them to you and with which sentence, as the vault, signatures, protected decisions and several agents together already did.
