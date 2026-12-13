@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 7 December 2026
 
+### 2.22.0 — 13 December 2026
+
+- **New**: the agent can ask to delete from the [vault](https://delminio.com/en/guide/vault#deleting-a-secret) a secret that is no longer needed, with its reason. The request reaches you as a notification and appears among the agents' proposals, with “Delete” and “Reject”: the agent never deletes on its own.
+
 ### 2.21.3 — 12 December 2026
 
 - **Improved**: when an [external agent](https://delminio.com/en/guide/external-agents) closes, the lines that left its memories and are no longer anywhere are listed in `righe-uscite.md` in its workspace, grouped by memory with a hint of where they may have gone: it marks them one by one, or all of a memory's lines with a single mark. Before, it had to copy them whole into the handoff, and a line rewritten in its own words counted as lost.

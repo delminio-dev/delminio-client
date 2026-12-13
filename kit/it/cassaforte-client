@@ -29,7 +29,7 @@ NOME_RE = re.compile('^[A-Z][A-Z0-9_]{0,63}$')
 NOMI_VIETATI = frozenset({'PATH', 'HOME', 'SHELL', 'IFS', 'ENV', 'BASH_ENV', 'CDPATH', 'PS4', 'PROMPT_COMMAND', 'SHELLOPTS', 'BASHOPTS', 'GLOBIGNORE', 'NODE_OPTIONS', 'NODE_PATH', 'PERL5OPT', 'PERL5LIB', 'PERLLIB', 'RUBYOPT', 'RUBYLIB', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'GIT_SSH', 'GIT_SSH_COMMAND', 'GIT_EXEC_PATH', 'GIT_ASKPASS', 'SSH_ASKPASS', 'EDITOR', 'VISUAL', 'PAGER', 'BROWSER', 'TMPDIR', 'GIT_PROXY_COMMAND', 'GIT_TEMPLATE_DIR', 'ZDOTDIR', 'GCONV_PATH', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'})
 PREFISSI_VIETATI = ('LD_', 'DYLD_', 'PYTHON', 'BASH_FUNC_', 'GIT_CONFIG', 'LUA_')
 FRASI = {
-    "aiuto": "  {cmd} elenco                                   i segreti che si possono chiedere (nomi e note, mai valori; \xaba tempo\xbb = si apre con una sola approvazione)\n  {cmd} NOME[,NOME\u2026] \"<perch\xe9>\" -- comando [argomenti\u2026]\n        chiede i segreti all'amministratore, col perch\xe9: la richiesta arriva sul suo telefono.\n        Concessa, il comando parte coi segreti nelle sue variabili d'ambiente (NOME=valore).\n        Se un accesso a tempo aperto li copre tutti, parte subito, senza chiedere.\n        Le variabili le legge il comando: per usarle negli argomenti, passa da una shell \u2014\n        -- bash -c 'curl -u \"admin:$NOME\" \u2026'\n  {cmd} apri NOME[,NOME\u2026]|--larghe \"<perch\xe9>\"\n        l'accesso a tempo: una sola approvazione per i segreti segnati \xaba tempo\xbb (--larghe: tutti), per il tempo che dice l'app.\n  {cmd} finestre | chiudi                        gli accessi a tempo aperti da qui \xb7 chiuderli tutti\n  {cmd} proponi NOME \"<a cosa serve>\" [--categoria \"<categoria>\"]\n        propone un segreto che non c'\xe8 ancora: l'amministratore lo approva mettendoci il valore.\n  {cmd} deposita NOME[,NOME\u2026] \"<a cosa serve>\" [--larga] [--categoria \"<categoria>\"] [--dal-file FILE]\n        mette un valore nella cassaforte senza mostrarlo: da stdin (un nome) o da un file NOME=valore.\n        Diventa un segreto quando l'amministratore lo accetta dall'app.\n  {cmd} categoria NOME[,NOME\u2026] \"<categoria>\"\n        il gruppo in cui stanno nella lista (di solito il sistema, il prefisso del nome): ogni segreto ne ha una.",
+    "aiuto": "  {cmd} elenco                                   i segreti che si possono chiedere (nomi e note, mai valori; \xaba tempo\xbb = si apre con una sola approvazione)\n  {cmd} NOME[,NOME\u2026] \"<perch\xe9>\" -- comando [argomenti\u2026]\n        chiede i segreti all'amministratore, col perch\xe9: la richiesta arriva sul suo telefono.\n        Concessa, il comando parte coi segreti nelle sue variabili d'ambiente (NOME=valore).\n        Se un accesso a tempo aperto li copre tutti, parte subito, senza chiedere.\n        Le variabili le legge il comando: per usarle negli argomenti, passa da una shell \u2014\n        -- bash -c 'curl -u \"admin:$NOME\" \u2026'\n  {cmd} apri NOME[,NOME\u2026]|--larghe \"<perch\xe9>\"\n        l'accesso a tempo: una sola approvazione per i segreti segnati \xaba tempo\xbb (--larghe: tutti), per il tempo che dice l'app.\n  {cmd} finestre | chiudi                        gli accessi a tempo aperti da qui \xb7 chiuderli tutti\n  {cmd} proponi NOME \"<a cosa serve>\" [--categoria \"<categoria>\"]\n        propone un segreto che non c'\xe8 ancora: l'amministratore lo approva mettendoci il valore.\n  {cmd} deposita NOME[,NOME\u2026] \"<a cosa serve>\" [--larga] [--categoria \"<categoria>\"] [--dal-file FILE]\n        mette un valore nella cassaforte senza mostrarlo: da stdin (un nome) o da un file NOME=valore.\n        Diventa un segreto quando l'amministratore lo accetta dall'app.\n  {cmd} categoria NOME[,NOME\u2026] \"<categoria>\"\n        il gruppo in cui stanno nella lista (di solito il sistema, il prefisso del nome): ogni segreto ne ha una.\n  {cmd} elimina NOME \"<perch\xe9 non serve pi\xf9>\"\n        chiede all'amministratore di eliminare un segreto: la richiesta arriva sul suo telefono, e la decisione si prende dall'app.",
     "non_collegato": "\u274c questo repo non \xe8 collegato a Delminio (.claude/delminio.sh): rilancia il collegamento.",
     "non_risponde": "\u274c Delminio non risponde ({url}): {errore}",
     "nessun_segreto": "La cassaforte di questo spazio \xe8 vuota: i segreti li aggiunge l'amministratore dall'app (Cassaforte). Se ne serve uno, proponilo col suo nome.",
@@ -73,7 +73,10 @@ FRASI = {
     "computer_nuovo": "\U0001f5a5  Computer nuovo per questa cassaforte: {nome}, impronta {impronta}. Nell'app, accanto al \xabConcedi\xbb, l'amministratore vede il nome e l'impronta di questo computer: concede solo se l'impronta \xe8 la stessa. Diglielo anche in chat, con l'impronta.",
     "senza_categoria": "senza categoria",
     "uso_categoria": "uso: {cmd} categoria NOME[,NOME\u2026] \"<categoria>\"   (vuota: senza categoria) \xb7 su proponi e deposita: --categoria \"<categoria>\"",
-    "categoria_messa": "\U0001f3f7 {nome}: categoria \xab{categoria}\xbb."
+    "categoria_messa": "\U0001f3f7 {nome}: categoria \xab{categoria}\xbb.",
+    "uso_elimina": "uso: {cmd} elimina NOME \"<perch\xe9 non serve pi\xf9>\"",
+    "elimina_chiesto": "\U0001f5d1 {nome}: la richiesta di eliminarlo \xe8 arrivata all'amministratore, che decide dall'app. Diglielo anche in chat.",
+    "segno_elimina": " \xb7 eliminazione chiesta"
 }
 
 def F(chiave: str, **sost) -> str:
@@ -436,6 +439,7 @@ def elenco() -> int:
         print(F('nessun_segreto'))
         return 0
     per: dict[str, list] = {}
+    da_eliminare = {p['nome'] for p in d.get('proposte') or [] if p.get('elimina')}
     for s in d['segreti']:
         per.setdefault(s.get('categoria') or '', []).append(s)
     gruppi = sorted(per, key=lambda c: (c == '', c.lower()))
@@ -444,7 +448,7 @@ def elenco() -> int:
             print(f"[{c or F('senza_categoria')}]")
         for s in per[c]:
             nota = (s.get('nota') or '').split('\n')
-            print(f"  {s['nome']}" + (F('segno_larga') if s.get('larga') else '') + (f' — {nota[0]}' if nota[0] else ''))
+            print(f"  {s['nome']}" + (F('segno_larga') if s.get('larga') else '') + (F('segno_elimina') if s['nome'] in da_eliminare else '') + (f' — {nota[0]}' if nota[0] else ''))
             for r in nota[1:]:
                 if r.strip():
                     print(f'      {r}')
@@ -475,6 +479,14 @@ def proponi(argomenti: list[str]) -> int:
         raise Rifiuto(F('nome_vietato', nome=nome))
     _http('POST', '/proponi', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE, 'categoria': cat})
     print(F('proposta', nome=nome))
+    return 0
+
+def elimina(argomenti: list[str]) -> int:
+    if len(argomenti) < 2:
+        raise Rifiuto(F('uso_elimina', cmd=CMD))
+    nome = argomenti[0].strip()
+    _http('POST', '/chiedi-elimina', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE})
+    print(F('elimina_chiesto', nome=nome))
     return 0
 
 def _nomi(testo: str) -> list[str]:
@@ -748,7 +760,7 @@ def main(argv: list[str]) -> int:
         return 0
     try:
         URL, TOKEN, SESSIONE = _ambiente()
-        gesti = {'elenco': lambda: elenco(), 'proponi': lambda: proponi(argv[1:]), 'apri': lambda: apri_finestra(argv[1:]), 'finestre': lambda: finestre(), 'chiudi': lambda: chiudi(), 'deposita': lambda: deposita(argv[1:]), 'categoria': lambda: categoria(argv[1:])}
+        gesti = {'elenco': lambda: elenco(), 'proponi': lambda: proponi(argv[1:]), 'apri': lambda: apri_finestra(argv[1:]), 'finestre': lambda: finestre(), 'chiudi': lambda: chiudi(), 'deposita': lambda: deposita(argv[1:]), 'categoria': lambda: categoria(argv[1:]), 'elimina': lambda: elimina(argv[1:])}
         if argv[0] in gesti:
             return gesti[argv[0]]()
         return chiedi(argv)

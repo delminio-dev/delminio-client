@@ -29,7 +29,7 @@ NOME_RE = re.compile('^[A-Z][A-Z0-9_]{0,63}$')
 NOMI_VIETATI = frozenset({'PATH', 'HOME', 'SHELL', 'IFS', 'ENV', 'BASH_ENV', 'CDPATH', 'PS4', 'PROMPT_COMMAND', 'SHELLOPTS', 'BASHOPTS', 'GLOBIGNORE', 'NODE_OPTIONS', 'NODE_PATH', 'PERL5OPT', 'PERL5LIB', 'PERLLIB', 'RUBYOPT', 'RUBYLIB', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'GIT_SSH', 'GIT_SSH_COMMAND', 'GIT_EXEC_PATH', 'GIT_ASKPASS', 'SSH_ASKPASS', 'EDITOR', 'VISUAL', 'PAGER', 'BROWSER', 'TMPDIR', 'GIT_PROXY_COMMAND', 'GIT_TEMPLATE_DIR', 'ZDOTDIR', 'GCONV_PATH', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'})
 PREFISSI_VIETATI = ('LD_', 'DYLD_', 'PYTHON', 'BASH_FUNC_', 'GIT_CONFIG', 'LUA_')
 FRASI = {
-    "aiuto": "  {cmd} list                                     the secrets you can request (names and notes, never values; \u201ctime-bound\u201d = opens with a single approval)\n  {cmd} NAME[,NAME\u2026] \"<why>\" -- command [arguments\u2026]\n        requests the secrets from the administrator, with the why: the request reaches their phone.\n        Granted, the command starts with the secrets in its environment variables (NAME=value).\n        If an open time-bound access covers them all, it starts at once, without asking.\n        The command reads the variables: to use them in arguments, go through a shell \u2014\n        -- bash -c 'curl -u \"admin:$NAME\" \u2026'\n  {cmd} open NAME[,NAME\u2026]|--larghe \"<why>\"\n        time-bound access: a single approval for the secrets marked \u201ctime-bound\u201d (--larghe: all of them), for the time the app says.\n  {cmd} windows | close                          the time-bound access opened from here \xb7 close it all\n  {cmd} propose NAME \"<what it is for>\" [--categoria \"<category>\"]\n        proposes a secret that is not there yet: the administrator approves it by entering the value.\n  {cmd} deposit NAME[,NAME\u2026] \"<what it is for>\" [--larga] [--categoria \"<category>\"] [--dal-file FILE]\n        puts a value in the vault without showing it: from stdin (one name) or from a NAME=value file.\n        It becomes a secret when the administrator accepts it in the app.\n  {cmd} category NAME[,NAME\u2026] \"<category>\"\n        the group they sit in on the list (usually the system, the name's prefix): every secret has one.",
+    "aiuto": "  {cmd} list                                     the secrets you can request (names and notes, never values; \u201ctime-bound\u201d = opens with a single approval)\n  {cmd} NAME[,NAME\u2026] \"<why>\" -- command [arguments\u2026]\n        requests the secrets from the administrator, with the why: the request reaches their phone.\n        Granted, the command starts with the secrets in its environment variables (NAME=value).\n        If an open time-bound access covers them all, it starts at once, without asking.\n        The command reads the variables: to use them in arguments, go through a shell \u2014\n        -- bash -c 'curl -u \"admin:$NAME\" \u2026'\n  {cmd} open NAME[,NAME\u2026]|--larghe \"<why>\"\n        time-bound access: a single approval for the secrets marked \u201ctime-bound\u201d (--larghe: all of them), for the time the app says.\n  {cmd} windows | close                          the time-bound access opened from here \xb7 close it all\n  {cmd} propose NAME \"<what it is for>\" [--categoria \"<category>\"]\n        proposes a secret that is not there yet: the administrator approves it by entering the value.\n  {cmd} deposit NAME[,NAME\u2026] \"<what it is for>\" [--larga] [--categoria \"<category>\"] [--dal-file FILE]\n        puts a value in the vault without showing it: from stdin (one name) or from a NAME=value file.\n        It becomes a secret when the administrator accepts it in the app.\n  {cmd} category NAME[,NAME\u2026] \"<category>\"\n        the group they sit in on the list (usually the system, the name's prefix): every secret has one.\n  {cmd} delete NAME \"<why it is no longer needed>\"\n        asks the admin to delete a secret: the request reaches the admin's phone, and the decision is made in the app.",
     "non_collegato": "\u274c this repository isn't connected to Delminio (.claude/delminio.sh): run the connection again.",
     "non_risponde": "\u274c Delminio is not responding ({url}): {errore}",
     "nessun_segreto": "This space's vault is empty: the admin adds secrets from the app (Vault). If you need one, propose it by name.",
@@ -73,7 +73,10 @@ FRASI = {
     "computer_nuovo": "\U0001f5a5  New computer for this vault: {nome}, fingerprint {impronta}. In the app, next to \u201cGrant\u201d, the administrator sees this computer's name and fingerprint: they grant only if the fingerprint is the same. Tell them in chat too, with the fingerprint.",
     "senza_categoria": "no category",
     "uso_categoria": "usage: {cmd} category NAME[,NAME\u2026] \"<category>\"   (empty: without category) \xb7 on propose and deposit: --categoria \"<category>\"",
-    "categoria_messa": "\U0001f3f7 {nome}: category \u201c{categoria}\u201d."
+    "categoria_messa": "\U0001f3f7 {nome}: category \u201c{categoria}\u201d.",
+    "uso_elimina": "usage: {cmd} delete NAME \"<why it is no longer needed>\"",
+    "elimina_chiesto": "\U0001f5d1 {nome}: the request to delete it has reached the admin, who decides in the app. Say so in the chat too.",
+    "segno_elimina": " \xb7 deletion requested"
 }
 
 def F(chiave: str, **sost) -> str:
@@ -436,6 +439,7 @@ def elenco() -> int:
         print(F('nessun_segreto'))
         return 0
     per: dict[str, list] = {}
+    da_eliminare = {p['nome'] for p in d.get('proposte') or [] if p.get('elimina')}
     for s in d['segreti']:
         per.setdefault(s.get('categoria') or '', []).append(s)
     gruppi = sorted(per, key=lambda c: (c == '', c.lower()))
@@ -444,7 +448,7 @@ def elenco() -> int:
             print(f"[{c or F('senza_categoria')}]")
         for s in per[c]:
             nota = (s.get('nota') or '').split('\n')
-            print(f"  {s['nome']}" + (F('segno_larga') if s.get('larga') else '') + (f' — {nota[0]}' if nota[0] else ''))
+            print(f"  {s['nome']}" + (F('segno_larga') if s.get('larga') else '') + (F('segno_elimina') if s['nome'] in da_eliminare else '') + (f' — {nota[0]}' if nota[0] else ''))
             for r in nota[1:]:
                 if r.strip():
                     print(f'      {r}')
@@ -475,6 +479,14 @@ def proponi(argomenti: list[str]) -> int:
         raise Rifiuto(F('nome_vietato', nome=nome))
     _http('POST', '/proponi', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE, 'categoria': cat})
     print(F('proposta', nome=nome))
+    return 0
+
+def elimina(argomenti: list[str]) -> int:
+    if len(argomenti) < 2:
+        raise Rifiuto(F('uso_elimina', cmd=CMD))
+    nome = argomenti[0].strip()
+    _http('POST', '/chiedi-elimina', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE})
+    print(F('elimina_chiesto', nome=nome))
     return 0
 
 def _nomi(testo: str) -> list[str]:
@@ -748,7 +760,7 @@ def main(argv: list[str]) -> int:
         return 0
     try:
         URL, TOKEN, SESSIONE = _ambiente()
-        gesti = {'elenco': lambda: elenco(), 'proponi': lambda: proponi(argv[1:]), 'apri': lambda: apri_finestra(argv[1:]), 'finestre': lambda: finestre(), 'chiudi': lambda: chiudi(), 'deposita': lambda: deposita(argv[1:]), 'categoria': lambda: categoria(argv[1:])}
+        gesti = {'elenco': lambda: elenco(), 'proponi': lambda: proponi(argv[1:]), 'apri': lambda: apri_finestra(argv[1:]), 'finestre': lambda: finestre(), 'chiudi': lambda: chiudi(), 'deposita': lambda: deposita(argv[1:]), 'categoria': lambda: categoria(argv[1:]), 'elimina': lambda: elimina(argv[1:])}
         if argv[0] in gesti:
             return gesti[argv[0]]()
         return chiedi(argv)
