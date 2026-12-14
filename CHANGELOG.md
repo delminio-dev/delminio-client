@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.23.3 — 14 December 2026
+
+- **Fixed**: in the Cloud, the Terms of Service, the Data Processing Agreement, the Terms for personal use and the Privacy notice for people said that only the copy of the shared memories goes to your git repository. Now they say everything that goes there: the Backlog, the protected decisions and the session handoffs too. At your next sign-in we ask you to accept them again.
+
 ### 2.23.2 — 14 December 2026
 
 - **Fixed**: the sessions that did not load a [skill](https://delminio.com/en/guide/skills) also listed those started before the skill existed, or before its current form. Now only those started after its last change count.
