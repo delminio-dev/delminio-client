@@ -3,6 +3,14 @@
 What's new in Delminio, week by week: the main changes first, then every version. Delminio Cloud and your own installations share the same numbers; yours is in [Settings](https://delminio.com/en/guide/settings), in the licence card.
 
 
+## Week of 14 December 2026
+
+### 2.23.0 — 14 December 2026
+
+- **Improved**: the agent also changes the project's [memory review](https://delminio.com/en/guide/memory-review) — the thresholds, what it counts, the repositories whose lines it counts —, with your approval, as it already did for the other reviews: no more filling in the panel.
+- **Fixed**: a review that counts lines of code stopped counting when one of its repositories changed address, and was never suggested again. It now follows the repository even by its old name, and if it names a repository the space no longer knows, the [Dashboard](https://delminio.com/en/guide/dashboard) and the agent say so next to the count.
+- **Fixed**: when asking to delete a secret from the [vault](https://delminio.com/en/guide/vault#deleting-a-secret) with too short a reason, the agent read "write what it is for". It now asks why the secret is no longer needed.
+
 ## Week of 7 December 2026
 
 ### 2.22.0 — 13 December 2026
