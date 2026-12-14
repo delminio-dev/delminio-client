@@ -5,6 +5,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.23.2 — 14 December 2026
+
+- **Fixed**: the sessions that did not load a [skill](https://delminio.com/en/guide/skills) also listed those started before the skill existed, or before its current form. Now only those started after its last change count.
+
+### 2.23.1 — 14 December 2026
+
+- **Improved**: asked for by name to the agent, a [skill](https://delminio.com/en/guide/skills) says which sessions of the last 30 days loaded it and which did not, each with the work it had declared: you can see whether it loads when it is needed.
+
 ### 2.23.0 — 14 December 2026
 
 - **Improved**: the agent also changes the project's [memory review](https://delminio.com/en/guide/memory-review) — the thresholds, what it counts, the repositories whose lines it counts —, with your approval, as it already did for the other reviews: no more filling in the panel.
