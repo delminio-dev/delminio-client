@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.24.0 — 15 December 2026
+
+- **New**: in Delminio Enterprise with several spaces, a session can write to the sessions of one person in another space, with their account name (“marco@Backend”): only their sessions read it, and if none is active it waits for the next one that starts. See [Several agents at once](https://delminio.com/en/guide/parallel-sessions).
+- **Fixed**: a message to “all” in another space where nobody was working went to the first session that started there, even if it belonged to someone else, and the sessions of the person who wrote it never received it. Now it waits for the next session of the person who wrote it.
+
 ### 2.23.3 — 14 December 2026
 
 - **Fixed**: in the Cloud, the Terms of Service, the Data Processing Agreement, the Terms for personal use and the Privacy notice for people said that only the copy of the shared memories goes to your git repository. Now they say everything that goes there: the Backlog, the protected decisions and the session handoffs too. At your next sign-in we ask you to accept them again.
