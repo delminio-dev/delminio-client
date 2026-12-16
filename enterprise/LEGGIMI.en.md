@@ -38,7 +38,7 @@ The memories Delminio brings come in two kinds. **Delminio's rules** describe a 
 
 Open the CLI you use (Claude Code, Codex or Qwen Code) in any folder and tell it: “install Delminio: read https://app.delminio.com/install.md with curl and follow it”. That's the installation text of the current version, the same `INSTALLA.en.md` you find here: you can read it before the agent does. The agent guides you: it explains each step before doing it, takes the image and extracts this installation kit from it, asks you what's yours to decide (you accept the licence yourself, and you type the password only in the interface), runs the installer, and at the end checks that everything responds.
 
-Delminio is downloaded from our **registry**, `registry.delminio.com`, with the username and password we gave you. If you prefer to do it by hand, sign in once (`docker login registry.delminio.com`), download the image and verify its signature with the key from your contract (`INSTALLA.en.md` § Getting Delminio), then, in a folder outside any repository:
+Delminio is downloaded from our **registry**, `registry.delminio.com`, with the username and password we gave you. If you prefer to do it by hand, sign in once (`docker login registry.delminio.com`), download the image and verify its signature with the key from your contract (`INSTALLA.en.md` § Getting Delminio) — and, if your company wants it, with cosign too, which brings the list of components (SBOM) and the provenance —, then, in a folder outside any repository:
 
     docker run --rm registry.delminio.com/delminio:latest kit | tar -x
     bash installa.sh

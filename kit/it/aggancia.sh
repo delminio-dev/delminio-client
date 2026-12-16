@@ -17,6 +17,20 @@ _no_del_motore() {
 }
 
 : '⟦frasi: aggancia⟧'
+M_altro_delminio='⚠️  Questo clone è già collegato a un altro Delminio: {prima}{stato}. Collegarlo anche a {qui} toglierebbe il collegamento di là senza dirglielo, e là la chiave di questa macchina resterebbe valida.
+   [1] traslocarlo qui: prima lo stacco da là (le tue memorie personali di là restano in una copia sulla tua macchina), poi lo collego a {qui}
+   [2] lavorarci da tutti e due: questo clone resta a {prima}, e ne preparo uno accanto, {cartella}, collegato a {qui}
+   [3] niente'
+M_altro_delminio_domanda='   Cosa faccio? [1/2/3] '
+M_altro_delminio_muto=' (adesso non risponde, o non accetta più la chiave di questo clone)'
+M_altro_delminio_senza_terminale='questo clone è già collegato a un altro Delminio ({prima}). Da un terminale scegli se traslocarlo o lavorarci da tutti e due; senza terminale, rilancia con DELMINIO_ALTRO_DELMINIO=clona per un secondo clone accanto, collegato a questo. Il trasloco vuole una persona, perché stacca il collegamento di là'
+M_altro_delminio_trasloco_terminale='il trasloco si fa da un terminale: stacca il collegamento di là, e lo decide una persona'
+M_altro_delminio_non_staccato='il collegamento di là è ancora qui: niente fatto. Rilancia quando vuoi'
+M_altro_delminio_cartella_c_e='{cartella} c'"'"'è già: non la tocco. Spostala, o clona tu dove vuoi e collega da lì'
+M_altro_delminio_senza_remoto='questo clone non ha un remoto da cui clonarne un altro: clona tu e collega da lì'
+M_altro_delminio_clono='Clono {remoto} in {cartella}, e lo collego a {qui}.'
+M_altro_delminio_clone_fallito='il clone non è riuscito: {errore}'
+M_altro_delminio_niente='Niente fatto. La chiave approvata adesso per questa macchina resta: se non serve, la elimini dall'"'"'app di Delminio (il tuo account → Sicurezza).'
 M_agente_opencode_domanda='
    OpenCode lavora coi modelli di un fornitore. Hai la sua chiave? [c] la metto adesso — oppure [g] provo coi modelli gratuiti di OpenCode, senza chiave: '
 M_agente_opencode_gratuito='   Il modello gratuito che risponde adesso è {modello}: va bene per provare; per lavorare davvero serve la chiave di un fornitore.'
@@ -544,6 +558,75 @@ if voci and all(re.fullmatch(r"M_\w+=.*", v, re.S) for v in voci):
 fi
 chi=$(python3 -c 'import json,sys; u=json.loads(sys.stdin.read().strip().rsplit(chr(10),1)[0]).get("utente") or {}; print((u.get("mostrato") or u.get("nome") or "?") + " (" + (u.get("ruolo_detto") or u.get("ruolo") or "?") + ")")' <<<"$risposta")
 etichetta=$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read().strip().rsplit(chr(10),1)[0]).get("etichetta") or "")' <<<"$risposta" 2>/dev/null)
+
+_istanza_di() {
+  [ -n "$2" ] || return 0
+  curl -sS -m 8 -K <(_chiave "$2") "$1/api/eseguibili" 2>/dev/null | campo istanza
+}
+_collegamento_di_prima() {
+  python3 - .claude/delminio.sh <<'PRIMA'
+import os, shlex, sys
+testa = {}
+try:
+    for _, riga in zip(range(40), open(sys.argv[1], encoding="utf-8", errors="replace")):
+        k, _, v = riga.strip().partition("=")
+        if k in ("URL", "FILE_TOKEN", "TOKEN") and v and k not in testa:
+            testa[k] = (shlex.split(v) or [""])[0]
+except (OSError, ValueError):
+    pass
+token = testa.get("TOKEN", "")
+token = "" if token.startswith("$") else token
+if testa.get("FILE_TOKEN"):
+    try:
+        token = open(os.path.expanduser(testa["FILE_TOKEN"]), encoding="utf-8").read().strip()
+    except OSError:
+        token = ""
+print(testa.get("URL", "").rstrip("/"))
+print(token)
+PRIMA
+}
+_secondo_clone() {
+  local dove=$1 remoto origine
+  [ -n "$nome_remoto" ] && origine=$(git remote get-url "$nome_remoto" 2>/dev/null) || origine=""
+  [ -n "$origine" ] || muori "$M_altro_delminio_senza_remoto"
+  [ ! -e "$dove" ] || muori "$(_f "$M_altro_delminio_cartella_c_e" cartella "$dove")"
+  remoto=$(printf '%s' "$origine" | senza_credenziali)
+  _f "$M_altro_delminio_clono" remoto "$remoto" cartella "$dove" qui "$URL" >&2
+  errore_git=$(git clone -q "$origine" "$dove" 2>&1) \
+    || muori "$(_f "$M_altro_delminio_clone_fallito" errore "$(printf '%s' "$errore_git" | tail -1 | senza_credenziali)")"
+  script_aggancio=$(mktemp)
+  curl -fsS -m 30 -K <(_chiave "$token") "$URL/aggancia.sh" -o "$script_aggancio" \
+    || muori "$(_f "$M_non_risponde" url "$URL")"
+  cd "$dove"
+  DELMINIO_TOKEN="$token" DELMINIO_URL="$URL" exec bash "$script_aggancio"
+}
+if [ -f .claude/delminio.sh ]; then
+  { read -r url_prima || true; read -r token_prima || true; } < <(_collegamento_di_prima)
+  ist_qui=$(_istanza_di "$URL" "$token" || true)
+  ist_prima=$(_istanza_di "$url_prima" "${token_prima:-}" || true)
+  if [ -n "$ist_qui" ] && [ -n "$ist_prima" ]; then [ "$ist_qui" = "$ist_prima" ] && stesso=si || stesso=""
+  else [ -z "$url_prima" ] || [ "$url_prima" = "$URL" ] && stesso=si || stesso=""; fi
+  if [ -z "$stesso" ]; then
+    stato_prima=""; [ -n "$ist_prima" ] || stato_prima=$M_altro_delminio_muto
+    nome_accanto=$etichetta; case "$nome_accanto" in ""|principale|main) nome_accanto=${URL#*://} ;; esac
+    accanto="$(dirname "$radice")/$(basename "$radice")-$(printf '%s' "$nome_accanto" \
+      | python3 -c 'import re,sys; print(re.sub(r"[^a-z0-9]+", "-", sys.stdin.read().strip().lower()).strip("-")[:40] or "delminio")')"
+    scelta=${DELMINIO_ALTRO_DELMINIO:-}
+    if [ -z "$scelta" ]; then
+      ha_terminale || muori "$(_f "$M_altro_delminio_senza_terminale" prima "$url_prima")"
+      _f "$M_altro_delminio" prima "$url_prima" stato "$stato_prima" qui "$URL" cartella "$accanto" >&2
+      read -rp "$M_altro_delminio_domanda" scelta </dev/tty
+    fi
+    case "$scelta" in
+      1|trasloca|move)
+        ha_terminale || muori "$M_altro_delminio_trasloco_terminale"
+        bash .claude/delminio.sh stacca || true
+        [ ! -f .claude/delminio.sh ] || muori "$M_altro_delminio_non_staccato" ;;
+      2|clona|clone) _secondo_clone "$accanto" ;;
+      *) echo "$M_altro_delminio_niente" >&2; exit 0 ;;
+    esac
+  fi
+fi
 remoto_repo=""
 [ -n "$nome_remoto" ] && remoto_repo=$(_senza_alias "$(git remote get-url "$nome_remoto" 2>/dev/null | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#')" || true)
 conferma=false

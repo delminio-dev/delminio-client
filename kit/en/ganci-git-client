@@ -6,7 +6,8 @@ case "${1:-}" in
     file="${2:-}"; [ -f "$file" ] || exit 0
     pid=$(cli_pid || true); sess=""; [ -n "$pid" ] && sess=$(mia_sessione "$pid")
     if [ -n "$sess" ] && ! { f=$(_segno_pubblico) && [ -e "$f" ]; }; then
-      git interpret-trailers --in-place --if-exists doNothing --trailer "${M_trailer_sessione:-Delminio-Sessione}: $sess" "$file" 2>/dev/null || true
+      timbro=$(mio_timbro "$pid")
+      git interpret-trailers --in-place --if-exists doNothing --trailer "${M_trailer_sessione:-Delminio-Sessione}: $sess${timbro:+ @$timbro}" "$file" 2>/dev/null || true
     fi
     staged=$(git diff --cached --name-only -z | python3 -c 'import json,sys; print(json.dumps({"staged": [x for x in sys.stdin.read().split("\0") if x], "sessione": sys.argv[1], "remoto": sys.argv[2]}))' "$sess" "$(_remoto)")
     controlli_f="$STATO/carta-controlli-$$"; rm -f "$controlli_f"

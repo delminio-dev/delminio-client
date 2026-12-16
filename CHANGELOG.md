@@ -5,6 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.24.2 — 16 December 2026
+
+- **New**: every version of Delminio Enterprise is also signed with cosign, together with the list of its components (SBOM) and its provenance: your company checks it with the tools it already uses. The commands are in `INSTALLA.en.md` and the key on the Security page of delminio.com; the signature written in the contract is still the one that counts.
+- **New**: reconnecting a project that is already connected to another Delminio — from Cloud to your own installation, for instance — now stops and asks whether to move it or keep a second clone, instead of changing the connection without a word.
+- **Improved**: in commits, the session reference also says which Delminio it comes from, so a session of another Delminio is never mistaken for one of yours.
+- **Fixed**: the [guide](https://delminio.com/en/guide/what-delminio-is) stays on the page you opened last even when an earlier request failed, and memories in the [Usage](https://delminio.com/en/guide/usage) open from their full title.
+- **Fixed**: in the isolated workspace, a slow read of the repositories could save an empty choice; now it waits until the list has arrived.
+- **Fixed**: the daily counts in the [Usage](https://delminio.com/en/guide/usage) follow your time zone, and the dates of CLI tests in [Agents](https://delminio.com/en/guide/agents) no longer shift by a day.
+
 ### 2.24.1 — 16 December 2026
 
 - **Fixed**: in [Agents](https://delminio.com/en/guide/agents), a request to install a CLI on a computer stays visible until installation succeeds. On first launch, Codex no longer checks for updates to the version Delminio selected.

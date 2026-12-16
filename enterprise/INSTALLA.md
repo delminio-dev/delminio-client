@@ -110,7 +110,25 @@ firma:
 Deve rispondere «Good "delminio-rilascio" signature», e l'ultima parola di
 `firma.txt` (`registry.delminio.com/delminio@sha256:…`) deve stare fra le righe
 dell'ultimo comando. Altrimenti fermati: l'immagine non viene da noi, o è stata
-toccata; toglila (`docker image rm`) e diglielo. Poi il kit:
+toccata; toglila (`docker image rm`) e diglielo.
+
+La stessa immagine è firmata anche con **cosign**, con accanto l'elenco dei suoi
+componenti (SBOM, in CycloneDX) e la sua provenienza: è la verifica che gli
+strumenti di un'azienda fanno da sé. Se sulla macchina c'è `cosign`, o se
+l'utente dice che la sua azienda la vuole, falla anche così. La chiave pubblica di cosign è
+pubblicata su https://delminio.com/sicurezza e nel file `VERIFY.md` del client
+(https://github.com/delminio-dev/delminio-client): prendila da una e confrontala con
+l'altra, come la chiave dei rilasci.
+
+    cosign verify --key delminio-cosign.pub registry.delminio.com/delminio:latest
+    cosign verify-attestation --key delminio-cosign.pub --type cyclonedx registry.delminio.com/delminio:latest > /dev/null
+    cosign verify-attestation --key delminio-cosign.pub --type slsaprovenance1 registry.delminio.com/delminio:latest > /dev/null
+
+Tutti e tre devono finire senza errore (il primo dice «The signatures were verified
+against the specified public key»). Se uno cade, fermati come sopra. Fa fede la
+firma dei rilasci del contratto; questa è in più.
+
+Poi il kit:
 
     docker run --rm registry.delminio.com/delminio:latest kit | tar -x
     rm -f /tmp/firma.txt /tmp/firma.txt.sig /tmp/firmatari

@@ -26,6 +26,44 @@ sha256sum aggancia.sh    # the result must appear in FIRMA
 
 `<your-delminio>` is `app.delminio.com` on Delminio Cloud, or your own server.
 
+## Verify the Delminio image
+
+Delminio itself, the server you install with Delminio Enterprise, is a container image in our registry, `registry.delminio.com`, readable with the username and password you get from us. Besides the release signature written in your contract, every image is signed with [cosign](https://github.com/sigstore/cosign), and carries two signed attestations: its list of components and its build provenance. The cosign public key:
+
+```
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETPU176LEY0Al6uYVDrVC0Swz+VcS
+pKV5ZijJ50d7lKJgU++x8wvtLXQVVgsdyeLXz0Pm0XEZk5nhCCSHt/C5xw==
+-----END PUBLIC KEY-----
+```
+
+The same key is printed on [delminio.com/en/security](https://delminio.com/en/security). Compare the two, save it as `delminio-cosign.pub`, then:
+
+```
+docker login registry.delminio.com
+cosign verify --key delminio-cosign.pub registry.delminio.com/delminio:<version>
+cosign verify-attestation --key delminio-cosign.pub --type cyclonedx registry.delminio.com/delminio:<version>
+cosign verify-attestation --key delminio-cosign.pub --type slsaprovenance1 registry.delminio.com/delminio:<version>
+```
+
+`<version>` is the number (`2.24.1`) or `latest`. The signatures are also recorded in Sigstore's public transparency log (Rekor), which keeps their hash, the signature and our public key, never the image. If you mirror the image into a registry of yours, verify it here first: not every copy tool carries the signatures along.
+
+### The list of components
+
+A CycloneDX SBOM made with [syft](https://github.com/anchore/syft): the operating system packages and the Python libraries in the image, with their versions and licences. `cosign verify-attestation` prints it in the attestation's payload.
+
+### Build provenance
+
+The provenance follows the [SLSA Provenance v1](https://slsa.dev/spec/v1.0/provenance) format. It is a format, not a claim: it doesn't state a SLSA level. It says what the release knows:
+
+- `externalParameters`: the build code (`2026.12.16-f068d7e`, the day and the commit), the version number and the Dockerfile;
+- `resolvedDependencies`: the commit of Delminio's source, which is closed, and the base image with its digest;
+- `runDetails.metadata`: when the image was built.
+
+### Who builds Delminio
+
+Delminio is built on our own machine, from the commit named in the provenance, by our release script. It is published only after it has passed its tests on a separate test machine. The images aren't built by a hosted CI, so there is no third-party build attestation: the signature says the image comes from us.
+
 ## What it installs
 
 In the project, kept out of git through `.git/info/exclude`:
@@ -44,7 +82,7 @@ In the project, kept out of git through `.git/info/exclude`:
 | `.claude/rules/delminio.md` | A rule for the agent: what to tell you if Delminio does not answer |
 | `.claude/commands/`, `.codex/hooks.json`, `.qwen/settings.json`, `.qwen/commands/` | The hooks and the `/opening` and `/closing` commands for Claude Code, Codex and Qwen Code, when a CLI does not take them from the plugin |
 | `.opencode/plugins/delminio.js` | Only where OpenCode is: Delminio's plugin for OpenCode, with the memory, the messages and the `/opening` and `/closing` commands. Outside git |
-| The git hooks `commit-msg`, `post-commit` and `post-rewrite` | They send a session's handoff to Delminio to be checked, and add the line `Delminio-Session: S<N>` to each commit (not in public repositories; spaces in Italian write `Delminio-Sessione`, and both are read). When a commit is redone (a rebase, an amend) they tell Delminio which one, so the [review](https://delminio.com/en/guide/memory-review) does not count the same lines twice. A hook of yours that was already there is not replaced: the connection tells you the line to add |
+| The git hooks `commit-msg`, `post-commit` and `post-rewrite` | They send a session's handoff to Delminio to be checked, and add the line `Delminio-Session: S<N> @<stamp>` to each commit (not in public repositories; the stamp, eight characters, says which Delminio the session belongs to, because the same repository can also be on another Delminio, which numbers its own sessions from S1; spaces in Italian write `Delminio-Sessione`, and both are read). When a commit is redone (a rebase, an amend) they tell Delminio which one, so the [review](https://delminio.com/en/guide/memory-review) does not count the same lines twice. A hook of yours that was already there is not replaced: the connection tells you the line to add |
 | A few marks inside `.git/` | Where the safety copy is, whether the repository is public, the checks you have accepted |
 
 On your computer, in your home folder:

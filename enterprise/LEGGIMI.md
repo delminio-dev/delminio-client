@@ -101,8 +101,9 @@ l'installatore e alla fine verifica che tutto risponda.
 Delminio si scarica dal nostro **registro**, `registry.delminio.com`, con
 l'utente e la password che vi abbiamo dato. Chi preferisce a mano entra una
 volta (`docker login registry.delminio.com`), scarica l'immagine e ne verifica la
-firma con la chiave del proprio contratto (`INSTALLA.md` § Prendere Delminio),
-poi, in una cartella fuori da ogni repo:
+firma con la chiave del proprio contratto (`INSTALLA.md` § Prendere Delminio) —
+e, se la vostra azienda la vuole, anche con cosign, che porta l'elenco dei componenti
+(SBOM) e la provenienza —, poi, in una cartella fuori da ogni repo:
 
     docker run --rm registry.delminio.com/delminio:latest kit | tar -x
     bash installa.sh

@@ -158,10 +158,13 @@ M_perche_commit='{dove} → il commit {commit} del {data}, di {autore}: «{sogge
 M_perche_senza_sessione='   Nessuna sessione di Delminio su questo commit: è di prima di Delminio, o fatto a mano.
    Il resto lo dice il commit: git show {commit}'
 M_perche_sessione_muto='   → la sessione {sessione}; Delminio non risponde ({errore}), e il resto lo sa lui.'
+M_perche_altrove='   → la sessione {sessione} di un altro Delminio (il timbro @{timbro} non è di questo): il perché sta là, non qui. Qui c'"'"'è solo il commit: git show {commit}'
+M_perche_fuori_dal_tempo='   ⚠️ Il commit non cade nella vita di {sessione} di questo Delminio ({nata} → {finita}): può venire da un altro Delminio che conta anche lui le sue sessioni, o essere stato rifatto molto dopo (uno squash). Quello che segue vale solo se è suo.'
+M_perche_ancora_viva=adesso
 M_perche_sessione='   → la sessione {sessione}{agente}{chi}{nata}'
 M_perche_con=', con {chi}'
 M_perche_nata=', avviata il {data}'
-M_perche_senza_chiusura='   Non ha lasciato una chiusura: il perché sta nei suoi commit (git log -E --grep '"'"'^({trailer}): {sessione}$'"'"').'
+M_perche_senza_chiusura='   Non ha lasciato una chiusura: il perché sta nei suoi commit (git log -E --grep '"'"'^({trailer}): {sessione}( |$)'"'"').'
 M_trailer_sessione=Delminio-Sessione
 M_perche_chiusa='   → ha chiuso il {data} col commit {commit}{repo}: {comando}'
 M_perche_in_repo=' in {repo}'
@@ -943,6 +946,11 @@ perche_no() {
   esac
 }
 mia_sessione() { cat "$STATO/sessione-$1" 2>/dev/null; }
+segna_timbro() {
+  local t; t=$(printf '%s' "$1" | campo timbro)
+  if [[ "$t" =~ ^[0-9a-f]{8}$ ]]; then printf '%s' "$t" > "$STATO/timbro-$2"; else rm -f "$STATO/timbro-$2"; fi
+}
+mio_timbro() { cat "$STATO/timbro-$1" 2>/dev/null; }
 chi_sei_no() {
   if [ "${DELMINIO_CLI_NOME:-}" = codex ] || [ -n "${CODEX_SANDBOX_NETWORK_DISABLED:-}${CODEX_SANDBOX:-}" ]; then
     echo "$M_chi_sei_sandbox" >&2
@@ -1691,6 +1699,7 @@ case "${1:-}" in
             printf '%s' "$evento" | campo session_id > "$STATO/nasci-$pid"
         else
           printf '%s' "$nome" > "$STATO/sessione-$pid"
+          segna_timbro "$r" "$pid"
           zitta_la_prima "$r" "$pid"
           _staccato bash "$0" cuore "$pid" "$(hostname):$pid" >/dev/null 2>&1 < /dev/null &
         fi
@@ -1899,6 +1908,7 @@ if re.search(r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}|DE
         case "$(printf '%s' "$r" | campo stato)" in nuova|ripresa|adottata)
           if [ -n "$nome" ]; then
             printf '%s' "$nome" > "$STATO/sessione-$pid"
+            segna_timbro "$r" "$pid"
             zitta_la_prima "$r" "$pid"
             _staccato bash "$0" cuore "$pid" "$(hostname):$pid" >/dev/null 2>&1 < /dev/null &
             printf '%s' "$r" | python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput": json.load(sys.stdin)["hookSpecificOutput"]}))'
@@ -2682,7 +2692,7 @@ if r.get("ferma"):
   chiusura)
     pid=$(cli_pid || true); nome=""; [ -n "$pid" ] && nome=$(mia_sessione "$pid")
     cli=${DELMINIO_CLI_NOME:-claude}; [ -n "$pid" ] && cli=$(cli_di "$pid")
-    corpo=$(DELMINIO_CLI_NOME="$cli" python3 - "$nome" "${2:-}" "$(_remoto)" <<'CHIUSURA'
+    corpo=$(DELMINIO_CLI_NOME="$cli" DELMINIO_TIMBRO="$( [ -n "$pid" ] && mio_timbro "$pid")" python3 - "$nome" "${2:-}" "$(_remoto)" <<'CHIUSURA'
 import json, os, subprocess, sys
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
@@ -2693,6 +2703,7 @@ commit = git("log", "-200", "--format=%h%x1f%s%x1f"
              "%(trailers:" + chiavi("P_TRAILER_TORNATA") + ",valueonly,separator=%x20)%x1f"
              "%(trailers:" + chiavi("P_TRAILER_AUDIT") + ",valueonly,separator=%x20)").splitlines()
 exec(os.environ["DELMINIO_NOMI_PY"])
+timbro = os.environ.get("DELMINIO_TIMBRO", "").strip()
 def nomi_cambiati(sessione):
     if not sessione:
         return []
@@ -2700,7 +2711,10 @@ def nomi_cambiati(sessione):
     for riga in git("log", "-300", "--no-merges",
                     "--format=%H%x1f%(trailers:" + chiavi("P_TRAILER_SESSIONE") + ",valueonly,separator=%x20)").splitlines():
         h, _, chi = riga.partition("\x1f")
-        if sessione in chi.split():
+        parole = chi.split()
+        if any(p == sessione and not (i + 1 < len(parole) and parole[i + 1].startswith("@")
+                                     and timbro and parole[i + 1] != "@" + timbro)
+               for i, p in enumerate(parole)):
             hh.append(h)
     if not hh:
         return []
@@ -3556,18 +3570,25 @@ if b.returncode:
 h = b.stdout.split()[0]
 if set(h) == {"0"}:
     sys.exit(print(F("perche_non_committata", dove=f"{f}:{riga}")))
-info = g("log", "-1", "--date=short", "--format=%h%x00%an%x00%ad%x00%s%x00%(trailers:"
+info = g("log", "-1", "--date=short", "--format=%h%x00%an%x00%ad%x00%s%x00%aI%x00%cI%x00%(trailers:"
          + ",".join("key=" + k for k in os.environ["P_TRAILER_SESSIONE"].split("|")) + ",valueonly)", h)
-corto, autore, data, soggetto, sess = (info.stdout.split("\0") + [""] * 5)[:5]
+corto, autore, data, soggetto, quando, fatto, sess = (info.stdout.split("\0") + [""] * 7)[:7]
 print(F("perche_commit", dove=f"{f}:{riga}", commit=corto, data=data, autore=autore, soggetto=soggetto))
-sess = (sess.strip().splitlines() or [""])[0].strip()
+sess, _, timbro = (sess.strip().splitlines() or [""])[0].strip().partition(" @")
+sess, timbro = sess.strip(), timbro.strip()
 if not sess:
     print(F("perche_senza_sessione", commit=corto))
     sys.exit(0)
 try:
-    r = delminio({"sessione": sess})
+    r = delminio({"sessione": sess, "timbro": timbro, "quando": quando.strip(), "fatto": fatto.strip()})
 except Exception as e:
     sys.exit(print(F("perche_sessione_muto", sessione=sess, errore=e)))
+if r.get("altrove"):
+    sys.exit(print(F("perche_altrove", sessione=sess, timbro=timbro, commit=corto)))
+if r.get("fuori_dal_tempo"):
+    t = r["fuori_dal_tempo"]
+    nata, finita = (t.get("nata") or "?")[:10], (t.get("finita") or "")[:10] or F("perche_ancora_viva")
+    print(F("perche_fuori_dal_tempo", sessione=sess, nata=nata, finita=finita))
 agente = f" ({r['agente']})" if r.get("agente") else ""
 con = F("perche_con", chi=r["chi"]) if r.get("chi") else ""
 nata = F("perche_nata", data=r["nata"][:10]) if r.get("nata") else ""
