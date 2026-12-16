@@ -14,6 +14,7 @@ NOME = 'delminio'
 FRASI = {
     "uso": "uso: python3 .claude/squadra.py accetta \xb7 lancio <cli> <dove> \xb7 codex|qwen <cartella della CLI> \xb7 stacca <radice del repo>",
     "squadra_descrizione": "Le skill della squadra, da Delminio",
+    "squadra_codex_ferma": "\u26a0\ufe0f Non ho potuto aggiornare le skill della squadra in Codex. Delminio resta disponibile.",
     "squadra_mcp_domanda": "\nIl server MCP \xab{nome}\xbb della squadra dello spazio:\n  {cosa}\n\nGirer\xe0 su questo computer, coi tuoi permessi, ogni volta che parte un agente. Lo accetti? [s/N] ",
     "squadra_mcp_locale": "il comando che parte qui: {comando}\n  le variabili d'ambiente che riceve: {variabili}",
     "squadra_mcp_remoto": "l'indirizzo che chiama: {url}\n  la variabile d'ambiente che gli manda come chiave: {variabile}",
@@ -394,18 +395,24 @@ def _squadra_codex(casa: str) -> None:
     except OSError:
         conf = ''
     mkt = SQUADRA_MKT + chiave
+    installati = re.findall('^\\[plugins\\."([a-z0-9-]+@' + re.escape(mkt) + ')"\\]', conf, re.M)
     if not sq:
-        for m in re.finditer('^\\[plugins\\."([a-z0-9-]+@' + re.escape(mkt) + ')"\\]', conf, re.M):
-            _codex(casa, 'remove', m.group(1))
+        for pid in installati:
+            _codex(casa, 'remove', pid).check_returncode()
         if mkt in conf:
-            _codex(casa, 'marketplace', 'remove', mkt)
+            _codex(casa, 'marketplace', 'remove', mkt).check_returncode()
         return
     pid = _squadra_id(sq)
     acceso = re.search('^\\[plugins\\."' + re.escape(pid) + '"\\]\\s*\\nenabled\\s*=\\s*true', conf, re.M)
-    if acceso and os.path.isdir(os.path.join(casa, 'plugins', 'cache', mkt, sq['plugin'], sq['versione'])):
-        return
-    _codex(casa, 'marketplace', 'add', sq['cartella'])
-    _codex(casa, 'add', pid)
+    cache = os.path.join(casa, 'plugins', 'cache', mkt, sq['plugin'], sq['versione'])
+    if not (acceso and os.path.isdir(cache)):
+        _codex(casa, 'marketplace', 'add', sq['cartella']).check_returncode()
+        _codex(casa, 'add', pid).check_returncode()
+        if not os.path.isdir(cache):
+            raise OSError(cache)
+    for vecchio in installati:
+        if vecchio != pid:
+            _codex(casa, 'remove', vecchio).check_returncode()
 
 def _squadra_qwen(casa: str) -> None:
     chiave = os.path.basename(os.path.normpath(casa)).split('-', 1)[0]
@@ -687,6 +694,9 @@ def _collegata_a(casa: str, nome: str, dove: str) -> bool:
 def codex(casa: str) -> int:
     try:
         _squadra_codex(casa)
+    except (OSError, subprocess.SubprocessError):
+        print(F('squadra_codex_ferma'), file=sys.stderr)
+    try:
         _squadra_plugin_codex(casa)
     except (OSError, subprocess.TimeoutExpired):
         pass

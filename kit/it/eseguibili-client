@@ -170,6 +170,7 @@ FRASI = {
     "pulizia": "   pulizia: rimosse {n} versioni ({tolte}), tenute {tenute}{riparo}",
     "potate": "   versioni che nessuno usa, eliminate: {tolte}",
     "errori_testa": "Le chiamate di tool fallite su questo computer negli ultimi {giorni} giorni: {n} (il registro: {file})",
+    "errori_copertura": "Claude Code: tool falliti. Codex: solo errori MCP; il gancio Bash non riferisce il codice di uscita.",
     "errori_nascosti": "  {n} non sono errori (un Esc, un comando che dice no per mestiere): li mostra --tutti",
     "errori_nessuno": "  nessuna.",
     "errori_per_specie": "Per specie:",
@@ -1997,7 +1998,7 @@ def _specie(evento, programma, errore):
         return ('tempo', False)
     return ('altro', False)
 
-def errori_registra(_argv):
+def errori_registra(argv):
     try:
         evento = json.loads(sys.stdin.read() or '{}')
         tool = str(evento.get('tool_name') or '')[:60]
@@ -2005,9 +2006,16 @@ def errori_registra(_argv):
         comando = entrata.get('command') if isinstance(entrata, dict) else ''
         programma = _programma(comando) if isinstance(comando, str) else ''
         errore = str(evento.get('error') or '').strip()
-        specie, non_errore = _specie(evento, programma, errore)
+        cli = 'codex' if argv == ['codex'] else 'claude'
+        if cli == 'codex':
+            risposta = evento.get('tool_response')
+            if evento.get('hook_event_name') != 'PostToolUse' or not tool.startswith('mcp__') or (not isinstance(risposta, dict)) or (risposta.get('isError') is not True):
+                return 0
+            errore, specie, non_errore = ('', 'tool', False)
+        else:
+            specie, non_errore = _specie(evento, programma, errore)
         righe = [r for r in errore.splitlines() if r.strip()][:ERRORI_RIGHE]
-        voce = {'quando': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'sessione': os.environ.get('DELMINIO_SESSIONE_NOME') or '', 'cli': 'claude', 'cartella': str(evento.get('cwd') or '')[:200], 'tool': tool, 'programma': programma, 'specie': specie, 'non_errore': non_errore, 'errore': _maschera(' ⏎ '.join(righe))[:ERRORI_CARATTERI], 'ms': evento.get('duration_ms')}
+        voce = {'quando': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'sessione': os.environ.get('DELMINIO_SESSIONE_NOME') or '', 'cli': cli, 'cartella': str(evento.get('cwd') or '')[:200], 'tool': tool, 'programma': programma, 'specie': specie, 'non_errore': non_errore, 'errore': _maschera(' ⏎ '.join(righe))[:ERRORI_CARATTERI], 'ms': evento.get('duration_ms')}
         dove = _registro_errori()
         os.makedirs(os.path.dirname(dove), mode=448, exist_ok=True)
         with open(dove, 'a', encoding='utf-8') as f:
@@ -2045,6 +2053,7 @@ def errori(argv):
     nascoste = [v for v in voci if v.get('non_errore')]
     mostrate = voci if tutti else [v for v in voci if not v.get('non_errore')]
     print(F('errori_testa', giorni=giorni, n=len(mostrate), file=dove))
+    print(F('errori_copertura'))
     if nascoste and (not tutti):
         print(F('errori_nascosti', n=len(nascoste)))
     if not mostrate:
@@ -2058,7 +2067,7 @@ def errori(argv):
         print(f"  {n:4}  {tool}{(' ' + prog if prog else '')}")
     print(F('errori_ultime'))
     for v in mostrate[-15:]:
-        print(f"  {v.get('quando', '')[:16].replace('T', ' ')}  {v.get('sessione') or '—'}  {v.get('tool', '')}{(' ' + v['programma'] if v.get('programma') else '')} · {v.get('specie', '')} · {v.get('errore', '')[:110]}")
+        print(f"  {v.get('quando', '')[:16].replace('T', ' ')}  {v.get('sessione') or '—'}  {v.get('cli') or 'claude'}: {v.get('tool', '')}{(' ' + v['programma'] if v.get('programma') else '')} · {v.get('specie', '')} · {v.get('errore', '')[:110]}")
     return 0
 
 def _righe_del_prompt(riga, url, token_file):
@@ -2990,18 +2999,22 @@ def riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte
         return {}
 INSTALLABILI = tuple(CLI_NOMI)
 
-def richiesta(base, token, risposta, righe, impronte, bin_dir, versioni, registro, scritte, mio=None, file_mio='', da_accettare=(), browser=None):
+def richiesta(base, token, risposta, righe, impronte, bin_dir, versioni, registro, scritte, mio=None, file_mio='', da_accettare=(), browser=None, senza_cli=(), installate=()):
     r = (risposta or {}).get('richiesta') or {}
+    chieste = set(r.get('installa') or []) & set(INSTALLABILI)
+    if (fatte := sorted(chieste.intersection(installate))):
+        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito={'installate': fatte}, senza_cli=senza_cli, da_accettare=da_accettare, browser=browser)
     if r.get('pulizia'):
         scelte = r.get('versioni')
         esito = pulisci(bin_dir, versioni, scelte if isinstance(scelte, list) else None)
-        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito=esito, da_accettare=da_accettare, browser=browser)
-    nuove = {c for c in r.get('installa') or [] if c in INSTALLABILI}
+        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito=esito, senza_cli=senza_cli, da_accettare=da_accettare, browser=browser)
+    volute = set((mio or {}).get('cli_volute') or [])
+    nuove = chieste - volute
     if nuove and mio is not None and file_mio:
-        mio['cli_volute'] = sorted(set(mio.get('cli_volute') or []) | nuove)
+        mio['cli_volute'] = sorted(volute | nuove)
         _scrivi(file_mio, mio)
-        print(F('installo_chiesta', cli=', '.join(sorted(nuove))), flush=True)
-        riferisci(base, token, righe, impronte, bin_dir, versioni, registro, scritte, esito={'installate': sorted(nuove)}, da_accettare=da_accettare, browser=browser)
+        if (da_installare := sorted(nuove.difference(installate))):
+            print(F('installo_chiesta', cli=', '.join(da_installare)), flush=True)
         return True
     return False
 SEGNO_SMISTA = '# delminio-più-spazi'
@@ -4367,6 +4380,7 @@ def main():
     os.makedirs(bin_dir, exist_ok=True)
     nomi = set()
     senza_cli = set()
+    binari = {}
     browser_stato = {}
     detto = [0.0]
 
@@ -4413,6 +4427,7 @@ def main():
             print(f"❌ {r['nome']}: {e}")
             esito = 1
             continue
+        binari.setdefault(r.get('cli') or 'claude', set()).add(cli)
         browser = {}
         if (r.get('scelte') or {}).get('browser') == 'acceso' and r.get('cli') == 'claude' and (not prova):
             try:
@@ -4519,7 +4534,8 @@ def main():
         pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode)], nudo(bin_dir, versioni))
     ferme = {x['nome'] for x in fermi}
     r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme, browser=browser_stato)
-    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme, browser=browser_stato) and (not os.environ.get('DELMINIO_RIALLINEATO')):
+    installate = {c for c, percorsi in binari.items() if not prova and any((os.path.isfile(p) and os.access(p, os.X_OK) for p in percorsi))}
+    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme, browser=browser_stato, senza_cli=senza_cli, installate=installate) and (not os.environ.get('DELMINIO_RIALLINEATO')):
         os.environ['DELMINIO_RIALLINEATO'] = '1'
         sys.stdout.flush()
         os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])

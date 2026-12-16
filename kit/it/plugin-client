@@ -169,6 +169,14 @@ def _codex_pronto(casa: str) -> bool:
     acceso = re.search('^\\[plugins\\."' + re.escape(ID) + '"\\]\\s*\\nenabled\\s*=\\s*true', conf, re.M)
     return bool(acceso) and all((b in conf for b in PERMESSI_CODEX)) and (not any((b in conf for b in PERMESSI_CODEX_DI_PRIMA))) and os.path.isdir(os.path.join(casa, 'plugins', 'cache', NOME, NOME, _versione()))
 
+def _installa_codex(casa: str, pacchetto: str) -> bool:
+    if not _codex_pronto(casa):
+        os.makedirs(casa, exist_ok=True)
+        _codex(casa, 'marketplace', 'add', pacchetto).check_returncode()
+        _codex(casa, 'add', ID).check_returncode()
+        _permessi_codex(os.path.join(casa, 'config.toml'))
+    return _codex_pronto(casa)
+
 def _skill_codex(casa: str) -> None:
     conf = os.path.join(casa, 'config.toml')
     try:
@@ -206,17 +214,10 @@ def codex(casa: str) -> int:
     pacchetto = scrivi()
     _skill_codex(casa)
     _squadra('codex', casa)
-    if _codex_pronto(casa):
-        return 0
     try:
-        os.makedirs(casa, exist_ok=True)
-        _codex(casa, 'marketplace', 'add', pacchetto)
-        _codex(casa, 'remove', ID)
-        _codex(casa, 'add', ID)
-        _permessi_codex(os.path.join(casa, 'config.toml'))
-    except (OSError, subprocess.TimeoutExpired):
+        return 0 if _installa_codex(casa, pacchetto) else 3
+    except (OSError, subprocess.SubprocessError):
         return 3
-    return 0 if _codex_pronto(casa) else 3
 APP_CODEX = ('/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex', '~/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex', '/usr/lib/chatgpt/resources/codex')
 
 def app_codex_cli() -> str:
@@ -250,14 +251,9 @@ def app_codex() -> int:
     vecchio = os.environ.get('DELMINIO_CODEX')
     os.environ['DELMINIO_CODEX'] = cli
     try:
-        pacchetto = scrivi()
-        if not _codex_pronto(casa):
-            os.makedirs(casa, exist_ok=True)
-            _codex(casa, 'marketplace', 'add', pacchetto)
-            _codex(casa, 'remove', ID)
-            _codex(casa, 'add', ID)
-            _permessi_codex(os.path.join(casa, 'config.toml'))
-    except (OSError, subprocess.TimeoutExpired):
+        if not _installa_codex(casa, scrivi()):
+            return 3
+    except (OSError, subprocess.SubprocessError):
         return 3
     finally:
         if vecchio is None:
@@ -268,7 +264,7 @@ def app_codex() -> int:
         os.remove(_no_app())
     except OSError:
         pass
-    return 0 if _codex_pronto(casa) else 3
+    return 0
 
 def app_codex_allinea() -> int:
     if app_codex_cli() and _app_scelta(_casa_app()) and (not _codex_pronto(_casa_app())):

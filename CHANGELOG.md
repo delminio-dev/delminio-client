@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.24.1 — 16 December 2026
+
+- **Fixed**: in [Agents](https://delminio.com/en/guide/agents), a request to install a CLI on a computer stays visible until installation succeeds. On first launch, Codex no longer checks for updates to the version Delminio selected.
+- **Fixed**: when an MCP tool in Codex reports an error, Delminio now records it even if the tool returns a response rather than stopping.
+- **Fixed**: updating Delminio or team skills in Codex no longer leaves duplicate copies or removes the previous plugin if the update fails.
+
 ### 2.24.0 — 15 December 2026
 
 - **New**: in Delminio Enterprise with several spaces, a session can write to the sessions of one person in another space, with their account name (“marco@Backend”): only their sessions read it, and if none is active it waits for the next one that starts. See [Several agents at once](https://delminio.com/en/guide/parallel-sessions).

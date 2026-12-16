@@ -360,6 +360,7 @@ if [ -n "$agente_cli" ]; then
   case $0 in /dev/fd/*|/proc/self/fd/*) cat "$0" >/dev/null 2>&1 || true ;; esac
   frase=$(_f "$M_agente_frase" url "$URL")
   primo=("$frase"); entra=$M_agente_entra_account
+  [ "$agente_cli" = codex ] && primo=(-c check_for_update_on_startup=false "$frase")
   [ "$agente_cli" = qwen ] && primo=(-i "$frase") && entra=$M_agente_entra_qwen
   export QWEN_CODE_SKIP_UPDATE_CHECK_ONCE=true OPENCODE_DISABLE_AUTOUPDATE=1
   if [ "$agente_cli" = opencode ]; then

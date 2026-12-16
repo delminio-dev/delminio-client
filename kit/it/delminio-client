@@ -1606,6 +1606,9 @@ esac
 case "${1:-}" in volo|umano)
   if [ ! -t 0 ] && [ -z "${DELMINIO_NO_CODEX:-}" ]; then
     [ -n "${_conto_ev+x}" ] || { _conto_ev=$(cat); exec 0<<<"$_conto_ev"; }
+    if [ "$1" = volo ] && [[ $_conto_ev =~ \"isError\"[[:space:]]*:[[:space:]]*true ]]; then
+      printf '%s' "$_conto_ev" | bash "$0" errore codex || true
+    fi
     _skill_voce=""
     if [ "$1" = volo ] && [[ $_conto_ev =~ \"tool_name\":\ ?\"([A-Za-z_]+)\" ]] \
        && [[ ${BASH_REMATCH[1]} = [Ss]kill ]] \
@@ -3260,7 +3263,10 @@ ACCETTA
     evento=""; [ -t 0 ] || evento=$(_tempo 2 cat 2>/dev/null || true)
     [ -n "$evento" ] || exit 0
     pid=$(cli_pid || true); nome=""; [ -n "$pid" ] && nome=$(mia_sessione "$pid" 2>/dev/null || true)
-    printf '%s' "$evento" | DELMINIO_SESSIONE_NOME="$nome" _tempo 4 python3 "$(cd "$(dirname "$0")" && pwd)/eseguibili.py" errori-registra >/dev/null 2>&1 || true
+    if [ "${2:-}" = codex ] && [ "${DELMINIO_CLI_NOME:-}" != codex ]; then
+      [ -n "$pid" ] && e_codex "$pid" || exit 0
+    fi
+    printf '%s' "$evento" | DELMINIO_SESSIONE_NOME="$nome" _tempo 4 python3 "$(cd "$(dirname "$0")" && pwd)/eseguibili.py" errori-registra "${2:-claude}" >/dev/null 2>&1 || true
     exit 0
     ;;
   errori)

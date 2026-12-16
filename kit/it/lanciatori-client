@@ -73,7 +73,7 @@ case "${1:-}" in
     export DELMINIO_SISTEMA=1
     mcp=()
     if [ -n "${DELMINIO_SENZA_PLUGIN:-}" ] || [ -z "${CODEX_HOME:-}" ] \
-       || ! DELMINIO_CODEX="${DELMINIO_CLI:-codex}" python3 "$(dirname "$0")/plugin.py" codex "$CODEX_HOME" >/dev/null 2>&1; then
+       || ! DELMINIO_CODEX="${DELMINIO_CLI:-codex}" python3 "$(dirname "$0")/plugin.py" codex "$CODEX_HOME" >/dev/null; then
       [ -z "${DELMINIO_SENZA_PLUGIN:-}" ] && echo "$M_codex_senza_plugin" >&2
       export DELMINIO_MCP_TOKEN="$TOKEN"
       mcp=(-c "mcp_servers.memoria.url=\"$URL/mcp\"" -c 'mcp_servers.memoria.bearer_token_env_var="DELMINIO_MCP_TOKEN"'
