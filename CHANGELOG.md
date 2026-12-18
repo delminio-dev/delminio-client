@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.25.1 — 18 December 2026
+
+- **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), “For you, now” also lists the tasks assigned to you, each one a tap away: an urgent task of yours did not show there before.
+- **Fixed**: tasks without priority are the same in the Dashboard's number, in the [Backlog](https://delminio.com/en/guide/backlog) list it opens and in the commands' list: the number used to count the things to decide too, and the list also showed tasks given to external agents, which now have a group of their own.
+
 ### 2.25.0 — 18 December 2026
 
 - **New**: in [change sign-off](https://delminio.com/en/guide/change-sign-off), `delminio signoffs attest` writes an attestation in in-toto format for every signed commit, signed by Delminio with your space's key: the people who check your software with cosign verify it with the tools they already use.
