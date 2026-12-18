@@ -26,6 +26,8 @@ APP_ANDROID = ('jG9UXQXhlWwgZvpNwGNDmhcDbR_94LnCQOAcyOOgJqg',)
 PROVE_TEMPO = 900
 COMANDI = {
     "carta": {
+        "attest": "attesta",
+        "attesta": "attesta",
         "catena": "catena",
         "chain": "catena",
         "check": "controlla",
@@ -71,7 +73,7 @@ FRASI = {
     "dell_autore": "by the author: it does not count",
     "chi_non_detto": "another session",
     "revisione_dell_autore": "The review of {commit} is recorded, but you are the author: what counts is the reviewer's, with their agent.",
-    "uso": "usage: {cmd} check [<range>] \xb7 {cmd} description [<range>] \xb7 {cmd} report [<range>] [<file>] \xb7 {cmd} export [<file>] \xb7 {cmd} chain <file> [<earlier copy>] \xb7 {cmd} review <commit|range> clean|findings [N] \xb7 {cmd} checks \xb7 {cmd} ci [github|forgejo|gitlab]",
+    "uso": "usage: {cmd} check [<range>] \xb7 {cmd} description [<range>] \xb7 {cmd} report [<range>] [<file>] \xb7 {cmd} export [<file>] \xb7 {cmd} attest [<range>] [<folder>] \xb7 {cmd} chain <file> [<earlier copy>] \xb7 {cmd} review <commit|range> clean|findings [N] \xb7 {cmd} checks \xb7 {cmd} ci [github|forgejo|gitlab]",
     "senza_motore": "\u274c Delminio's address or the key is missing: in a CI you need DELMINIO_URL and DELMINIO_TOKEN (the read key the administrator creates in Sign-offs).",
     "non_risponde": "\u274c Delminio does not answer ({url}): {errore}",
     "assenti": "Change sign-off is not available in this space: the licence does not include it.",
@@ -211,7 +213,17 @@ FRASI = {
     "perche_persona": "without the person's fingerprint or PIN",
     "perche_firma": "the cryptographic signature doesn't match the public key",
     "in_delminio": "the words are in Delminio (public repository)",
-    "non_arrivate": "public repository: the words did not reach Delminio"
+    "non_arrivate": "public repository: the words did not reach Delminio",
+    "att_salta": "{riga} \u2014 not attested",
+    "att_motore_no": "{commit} \u2014 Delminio does not attest it: {stato}",
+    "att_scritta": "\u2705 {commit} {soggetto} \u2014 attestation in {file}",
+    "att_falsa": "\u274c {commit} \u2014 the attestation received does not match the key or the commit: it was not written",
+    "att_cieca": "\u26a0\ufe0f the signatures of the attestations can't be verified here: it needs Python's cryptography module or the openssl command",
+    "att_nessuna": "No signed commits to attest in {intervallo}.",
+    "att_fatte": "{n} attestations in {cartella}, with the workspace's public key in {pubblica} (fingerprint {impronta}). With cosign, for each one:",
+    "att_cosign": "  cosign verify-blob-attestation --key {pubblica} --bundle {file} --type {tipo} --check-claims=false --insecure-ignore-tlog",
+    "att_soggetto": "cosign checks the signature and the type; the commit is in the subject (gitCommit), which cosign does not compare: the guide explains it, under Sign-off.",
+    "gov_attestazioni": "{quando} \u2014 the key that signs the commit attestations is created (fingerprint {impronta})"
 }
 
 def F(chiave: str, **sost) -> str:
@@ -587,7 +599,7 @@ def _dalla_catena(anelli: list) -> dict:
             fatte = d['prove'].setdefault(x.get('carta'), {})
             for p in x.get('controlli') or []:
                 fatte[p.get('codice')] = p
-        elif tipo in ('funzione', 'repo', 'zona', 'lettore', 'urgenza'):
+        elif tipo in ('funzione', 'repo', 'zona', 'lettore', 'urgenza', 'attestazioni'):
             d['governo'].append({'tipo': tipo, '_seq': a.get('seq'), **x})
         elif tipo == 'chiave':
             if x.get('creata'):
@@ -741,6 +753,8 @@ def _governo(g: dict) -> str:
         return F('gov_passkey_revocata', quando=quando, chi=chi, persona=detto(g.get('persona') or '?'), nome=g.get('nome') or PASSKEY.get(g.get('id')) or '—')
     if g['tipo'] == 'urgenza':
         return F('gov_urgenza', quando=quando, chi=chi, commit=(g.get('hash') or '?')[:10], repo=g.get('remoto') or '?', perche=g.get('perche') or '')
+    if g['tipo'] == 'attestazioni':
+        return F('gov_attestazioni', quando=quando, impronta=(g.get('impronta') or '?')[:16])
     if g['tipo'] == 'lettore':
         if g.get('creata'):
             return F('gov_chiave_si', quando=quando, chi=chi, etichetta=g.get('etichetta') or '?')
@@ -856,6 +870,8 @@ def resoconto(a: list) -> int:
         testo = _html(testo, F('esito', **conti), ok)
     elif dove.lower().endswith('.csv'):
         testo = _csv(commit, fatti, ok)
+    elif dove.lower().endswith('.json'):
+        testo = _json(commit, fatti, ok)
     if dove:
         with open(dove, 'w', encoding='utf-8') as h:
             h.write(testo)
@@ -932,31 +948,44 @@ def _cella(x) -> str:
     x = '' if x is None else str(x)
     return "'" + x if x[:1] in ('=', '+', '-', '@', '\t', '\r') else x
 
+def _righe(commit: list, fatti: dict, catena_ok: bool) -> list:
+    righe = []
+    for c in commit:
+        st, _riga = esito(c)
+        carte = [c['carta']] if c['carta'] else (c['fuori'].get('legame') or {}).get('carte') or []
+        autori, agenti, zone, prove, rev, firme, buone, uscite, link = ([], [], [], [], [], [], [], [], '')
+        for k in carte:
+            dalla = fatti['carte'].get(k['id']) or k
+            autori.append(dalla['autore'])
+            agenti.append(dalla.get('assistito') or '')
+            link = link or k.get('link') or ''
+            zone += [z['codice'] for z in dalla.get('zone') or []]
+            fatte = {**{x['codice']: x for x in dalla.get('controlli') or []}, **(fatti['prove'].get(k['id']) or {})}
+            for p in dalla.get('prove') or []:
+                uscita = fatte[p['codice']]['uscita'] if p['codice'] in fatte else '?'
+                prove.append(f"{p['codice']}:{uscita}")
+                uscite.append(uscita)
+            rev += [f"{r.get('persona') or '?'}:{ESITI_CSV.get(r['esito'], r['esito'])}" for r in fatti['revisioni'].get(k['id']) or []]
+            for f in fatti['firme'].get(k['id']) or []:
+                firme.append((f['persona'], SIGNIFICATI_CSV.get(f['significato'], f['significato']), (f.get('quando') or '')[:19]))
+                buone.append(_dispositivo(f, k, fatti)[1])
+        u = c.get('urgenza') or {}
+        righe.append({'commit': c['hash'], 'committed_at': git('log', '-1', '--format=%cI', c['hash']), 'subject': c['soggetto'], 'status': STATI_CSV.get(st, st), 'author': ' '.join(dict.fromkeys(autori)) or git('log', '-1', '--format=%ae', c['hash']), 'agent': ' '.join(dict.fromkeys((a for a in agenti if a))), 'zones': ' '.join(dict.fromkeys(zone)), 'checks': ' '.join(dict.fromkeys(prove)), 'reviews': ' '.join(dict.fromkeys(rev)), 'signoffs': ' '.join((f'{p}:{m}@{q}' for p, m, q in firme)), 'signoff_devices_verified': all(buone) if buone else None, 'urgent_by': u.get('da') or '', 'urgent_at': (u.get('quando') or '')[:19] or None, 'urgent_reason': u.get('perche') or '', 'chain_verified': catena_ok, 'url': link, 'passes': st in PASSANO, 'signed': st in ('firmata', 'unita'), 'urgent': bool(u), 'checks_passed': all((x == 0 for x in uscite)) if uscite else None, 'author_signoffs': sum((1 for _, m, _q in firme if m == 'author')), 'reviewer_signoffs': sum((1 for _, m, _q in firme if m == 'reviewer'))})
+    return righe
+
 def _csv(commit: list, fatti: dict, catena_ok: bool) -> str:
     import csv
     import io
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator='\n')
     w.writerow(COLONNE_CSV)
-    for c in commit:
-        st, _riga = esito(c)
-        carte = [c['carta']] if c['carta'] else (c['fuori'].get('legame') or {}).get('carte') or []
-        autori, agenti, zone, prove, rev, firme, buone = ([], [], [], [], [], [], [])
-        for k in carte:
-            dalla = fatti['carte'].get(k['id']) or k
-            autori.append(dalla['autore'])
-            agenti.append(dalla.get('assistito') or '')
-            zone += [z['codice'] for z in dalla.get('zone') or []]
-            fatte = {**{x['codice']: x for x in dalla.get('controlli') or []}, **(fatti['prove'].get(k['id']) or {})}
-            prove += [f"{p['codice']}:{(fatte[p['codice']]['uscita'] if p['codice'] in fatte else '?')}" for p in dalla.get('prove') or []]
-            rev += [f"{r.get('persona') or '?'}:{ESITI_CSV.get(r['esito'], r['esito'])}" for r in fatti['revisioni'].get(k['id']) or []]
-            for f in fatti['firme'].get(k['id']) or []:
-                firme.append(f"{f['persona']}:{SIGNIFICATI_CSV.get(f['significato'], f['significato'])}@{(f.get('quando') or '')[:19]}")
-                buone.append(_dispositivo(f, k, fatti)[1])
-        ct = git('log', '-1', '--format=%cI', c['hash'])
-        u = c.get('urgenza') or {}
-        w.writerow([_cella(x) for x in (c['hash'], ct, c['soggetto'], STATI_CSV.get(st, st), ' '.join(dict.fromkeys(autori)) or git('log', '-1', '--format=%ae', c['hash']), ' '.join(dict.fromkeys((a for a in agenti if a))), ' '.join(dict.fromkeys(zone)), ' '.join(dict.fromkeys(prove)), ' '.join(dict.fromkeys(rev)), ' '.join(firme), ('yes' if all(buone) else 'no') if buone else '', u.get('da') or '', (u.get('quando') or '')[:19], u.get('perche') or '', 'yes' if catena_ok else 'no')])
+    for r in _righe(commit, fatti, catena_ok):
+        sn = {True: 'yes', False: 'no', None: ''}
+        w.writerow([_cella(sn[r[k]] if isinstance(r[k], bool) or r[k] is None else r[k]) for k in COLONNE_CSV])
     return buf.getvalue()
+
+def _json(commit: list, fatti: dict, catena_ok: bool) -> str:
+    return json.dumps({'data': [{'id': r['commit'], **r} for r in _righe(commit, fatti, catena_ok)]}, ensure_ascii=False, indent=1) + '\n'
 
 def esporta(a: list) -> int:
     d = chiedi('GET', '/api/carta/catena')
@@ -966,6 +995,70 @@ def esporta(a: list) -> int:
     verdetto, ok = _verifica(d.get('anelli') or [])
     print(F('esportata', file=dove, anelli=len(d.get('anelli') or []), esito=verdetto))
     return 0 if ok else 1
+
+def _attestazione_torna(b: dict, pem: str, h: str, tipo: str):
+    try:
+        busta = b['dsseEnvelope']
+        corpo = base64.b64decode(busta['payload'])
+        st = json.loads(corpo)
+        firma = base64.b64decode(busta['signatures'][0]['sig'])
+    except (KeyError, IndexError, ValueError, TypeError):
+        return False
+    if st.get('predicateType') != tipo or [s.get('digest', {}).get('gitCommit') for s in st.get('subject') or []] != [h]:
+        return False
+    t = busta.get('payloadType', '').encode()
+    return _firma_valida(-8, pem, firma, b'DSSEv1 %d %s %d %s' % (len(t), t, len(corpo), corpo))
+
+def attesta(a: list) -> int:
+    intervallo = intervallo_di(a[:1])
+    cartella = a[1] if len(a) > 1 else 'delminio-attestations'
+    commit = leggi(intervallo)
+    voluti = []
+    for c in commit:
+        rotte = _parole_rotte(c['hash'], c['msg'], c['carta'])
+        for rid, perche in rotte:
+            print(_dice_rotta(c['hash'], rid, perche))
+        st, riga = esito(c)
+        if st in ('firmata', 'unita') and (not rotte):
+            voluti.append(c)
+        else:
+            print(F('att_salta', riga=riga))
+    if not voluti:
+        print(F('att_nessuna', intervallo=intervallo))
+        return 0
+    remoto, scritte, rotte, cieca, chiave, d = (_remoto(), [], 0, False, '', {})
+    for i in range(0, len(voluti), COMMIT_MAX):
+        blocco = voluti[i:i + COMMIT_MAX]
+        d = chiedi('POST', '/api/carta/attesta', {'hash': [c['hash'] for c in blocco], 'remoto': remoto, 'segni': {c['hash']: segni(c['hash']) for c in blocco if c['carta'] is None}})
+        if d.get('repo_senza_firme'):
+            raise SenzaFirme(bool(d.get('repo_sconosciuto')))
+        os.makedirs(cartella, exist_ok=True)
+        chiave = os.path.join(cartella, 'delminio-attestations.pub')
+        with open(chiave, 'w', encoding='utf-8') as h:
+            h.write(d['chiave'])
+        for c in blocco:
+            b = (d.get('attestazioni') or {}).get(c['hash'])
+            if b is None:
+                print(F('att_motore_no', commit=c['hash'][:10], stato=(d.get('no') or {}).get(c['hash'], '?')))
+                continue
+            torna = _attestazione_torna(b, d['chiave'], c['hash'], d['tipo'])
+            if torna is False:
+                print(F('att_falsa', commit=c['hash'][:10]), file=sys.stderr)
+                rotte += 1
+                continue
+            cieca = cieca or torna is None
+            dove = os.path.join(cartella, c['hash'] + '.sigstore.json')
+            with open(dove, 'w', encoding='utf-8') as h:
+                json.dump(b, h, ensure_ascii=False, indent=1)
+            scritte.append(dove)
+            print(F('att_scritta', commit=c['hash'][:10], soggetto=c['soggetto'], file=dove))
+    if cieca:
+        print(F('att_cieca'))
+    if scritte:
+        print(F('att_fatte', n=len(scritte), cartella=cartella, pubblica=chiave, impronta=d.get('impronta', '')[:16]))
+        print(F('att_cosign', pubblica=chiave, file=scritte[0], tipo=d['tipo']))
+        print(F('att_soggetto'))
+    return 1 if rotte else 0
 
 def catena(a: list) -> int:
     if not a:
@@ -1403,7 +1496,7 @@ def _gh_segreto(nwo: str) -> bool:
         return False
     print(F('ci_gh_segreto_fatto', repo=nwo))
     return True
-VERBI = {'controlla': controlla, 'descrizione': descrizione, 'resoconto': resoconto, 'esporta': esporta, 'catena': catena, 'revisione': revisione, 'prove': prove, 'ci': ci, '_richiesta': _richiesta, '_messaggio': _messaggio, '_commit': _commit, '_segni': _segni, '_riscritti': _riscritti}
+VERBI = {'controlla': controlla, 'descrizione': descrizione, 'resoconto': resoconto, 'esporta': esporta, 'attesta': attesta, 'catena': catena, 'revisione': revisione, 'prove': prove, 'ci': ci, '_richiesta': _richiesta, '_messaggio': _messaggio, '_commit': _commit, '_segni': _segni, '_riscritti': _riscritti}
 
 def main(argv: list) -> int:
     verbo = argv[0] if argv else 'controlla'

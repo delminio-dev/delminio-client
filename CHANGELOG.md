@@ -5,6 +5,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.25.0 — 18 December 2026
+
+- **New**: in [change sign-off](https://delminio.com/en/guide/change-sign-off), `delminio signoffs attest` writes an attestation in in-toto format for every signed commit, signed by Delminio with your space's key: the people who check your software with cosign verify it with the tools they already use.
+- **New**: the [sign-off](https://delminio.com/en/guide/change-sign-off) report also comes out as `.json`, one record per commit, to load into the compliance platform you use and write your own rules on top.
+
 ### 2.24.2 — 16 December 2026
 
 - **New**: every version of Delminio Enterprise is also signed with cosign, together with the list of its components (SBOM) and its provenance: your company checks it with the tools it already uses. The commands are in `INSTALLA.en.md` and the key on the Security page of delminio.com; the signature written in the contract is still the one that counts.
