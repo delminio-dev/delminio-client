@@ -5,6 +5,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+**Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
+
+### 2.26.1 — 19 December 2026
+
+- **Fixed**: in the [Vault](https://delminio.com/en/guide/vault), the button to start over looks like the other red buttons, and the confirmation word's field starts empty.
+- **Fixed**: on Delminio Cloud, in a space without [sign-offs](https://delminio.com/en/guide/change-sign-off), the passkey couldn't be added (“Not Found”) and the [Vault](https://delminio.com/en/guide/vault) couldn't be turned on.
+- **Fixed**: in the [Git](https://delminio.com/en/guide/git) view, the person who closed a session shows with their name in the space, not their login.
+
 ### 2.26.0 — 19 December 2026
 
 - **New**: in the [Vault](https://delminio.com/en/guide/vault), an admin who has lost every device and the recovery code too can start over: type “start over”, confirm with your passkey, and Delminio deletes the secrets, devices, requests and delegates; then you create a new vault, with its own code. The old secrets don't come back: nobody holds their key, not even us.
@@ -64,6 +72,8 @@ What's new in Delminio, week by week: the main changes first, then every version
 - **Fixed**: when asking to delete a secret from the [vault](https://delminio.com/en/guide/vault#deleting-a-secret) with too short a reason, the agent read "write what it is for". It now asks why the secret is no longer needed.
 
 ## Week of 7 December 2026
+
+**External agents** become colleagues: they have their own tasks in the Backlog, leave a handoff and keep their memories in their repository's history. In Enterprise you can sign in with your company account, and the vault gets categories and pasting from a .env file.
 
 ### 2.22.0 — 13 December 2026
 
@@ -251,6 +261,8 @@ What's new in Delminio, week by week: the main changes first, then every version
 - **Fixed**: when you ask your agent what's new, it also brings the switched-off rules that are needed again and the mistakes that keep coming back. Before, they were only in the Dashboard.
 
 ## Week of 30 November 2026
+
+The **secrets vault** comes to every space, Cloud and Enterprise: the agent asks, you grant from your phone. The Cloud gets two-step verification, and the Dashboard proposes a rule when the same mistake comes back in three sessions.
 
 ### 2.9.0 — 6 December 2026
 
