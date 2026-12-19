@@ -5,6 +5,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.26.0 — 19 December 2026
+
+- **New**: in the [Vault](https://delminio.com/en/guide/vault), an admin who has lost every device and the recovery code too can start over: type “start over”, confirm with your passkey, and Delminio deletes the secrets, devices, requests and delegates; then you create a new vault, with its own code. The old secrets don't come back: nobody holds their key, not even us.
+
 ### 2.25.2 — 19 December 2026
 
 - **Improved**: the [Trash](https://delminio.com/en/guide/trash) has its own page in the guide: what you see, who sees what, restoring, deleting for good and having it empty itself.
