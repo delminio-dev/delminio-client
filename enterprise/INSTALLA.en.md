@@ -55,7 +55,7 @@ Then the latest version and its signature — `latest`, or a precise number (`1.
 
 It must answer “Good "delminio-rilascio" signature”, and the last word of `firma.txt` (`registry.delminio.com/delminio@sha256:…`) must be among the lines of the last command. Otherwise stop: the image doesn't come from us, or it has been tampered with; remove it (`docker image rm`) and tell them.
 
-The same image is also signed with **cosign**, together with the list of its components (an SBOM, in CycloneDX) and its provenance: it's the check a company's tools do on their own. If `cosign` is on the machine, or if the user says their company wants it, do it this way too. The cosign public key is published at https://delminio.com/en/security and in the client's `VERIFY.md` (https://github.com/delminio-dev/delminio-client): take it from one and compare it with the other, as with the release key.
+The same image is also signed with **cosign**, together with the list of its components (an SBOM, in CycloneDX) and its provenance: it's the check a company's tools do on their own. If `cosign` is on the machine, or if the user says their company wants it, do it this way too. The cosign public key is published at https://delminio.com/en/security and in the client's `VERIFY.md` (https://github.com/delminio-dev/delminio-client), and it is in the licence annex: take it from one and compare it with the others, as with the release key.
 
     cosign verify --key delminio-cosign.pub registry.delminio.com/delminio:latest
     cosign verify-attestation --key delminio-cosign.pub --type cyclonedx registry.delminio.com/delminio:latest > /dev/null

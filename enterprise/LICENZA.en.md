@@ -1,6 +1,6 @@
 # Delminio — Software Licence Agreement
 
-_English translation of version 1.8 of 8 December 2026. The Italian text prevails (art. 16)._
+_English translation of version 1.9 of 19 December 2026. The Italian text prevails (art. 16)._
 
 **Between** Luigi Casini, with registered office at Via Ubaldo Pasqui 12, 52100 Arezzo (AR), Italy, VAT no. IT02356410510, certified e-mail casini.luigi@pec.it (the "**Licensor**"), **and** the party named in the Order or, during the Trial, in the acceptance given in the installer (the "**Licensee**").
 
@@ -133,10 +133,19 @@ The specific approval is given by signing the Order. During the Trial it is give
 
 ---
 
-## Annex — The release key
+## Annex — The release key and the image key
 
-Each release of the Software is made available in the Licensor's registry together with its signature, made with the Licensor's key below. The Licensee verifies the signature of each release with this key before installing it (INSTALLA.en.md, § 2 "Getting Delminio"). A release whose signature does not verify does not come from the Licensor and must not be installed. The key written in the copy of the agreement signed by the parties is authoritative.
+Each release of the Software is made available in the Licensor's registry together with its signature, made with the Licensor's key below. The Licensee verifies the signature of each release with this key before installing it (INSTALLA.en.md, § 2 "Getting Delminio"). A release whose signature does not verify does not come from the Licensor and must not be installed.
 
     ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpJpAP6o9ATpruI8Stf85bQMwgmrVlsmY3JSvkDDwl0
 
 Identity: `rilasci@delminio.com` · signature namespace: `delminio-rilascio`.
+
+The container image of each release, with the attestations that accompany it, is also signed with the Licensor's image key below. The Licensee may also verify it with this key (INSTALLA.en.md, § 2 "Getting Delminio"). If this verification fails, the release must not be installed, even if the release key signature verifies.
+
+    -----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETPU176LEY0Al6uYVDrVC0Swz+VcS
+    pKV5ZijJ50d7lKJgU++x8wvtLXQVVgsdyeLXz0Pm0XEZk5nhCCSHt/C5xw==
+    -----END PUBLIC KEY-----
+
+For each of the two keys, the key written in the copy of the agreement signed by the parties is authoritative.

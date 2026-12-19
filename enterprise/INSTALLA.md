@@ -117,8 +117,8 @@ componenti (SBOM, in CycloneDX) e la sua provenienza: è la verifica che gli
 strumenti di un'azienda fanno da sé. Se sulla macchina c'è `cosign`, o se
 l'utente dice che la sua azienda la vuole, falla anche così. La chiave pubblica di cosign è
 pubblicata su https://delminio.com/sicurezza e nel file `VERIFY.md` del client
-(https://github.com/delminio-dev/delminio-client): prendila da una e confrontala con
-l'altra, come la chiave dei rilasci.
+(https://github.com/delminio-dev/delminio-client), e sta nell'allegato della licenza:
+prendila da uno e confrontala con gli altri, come la chiave dei rilasci.
 
     cosign verify --key delminio-cosign.pub registry.delminio.com/delminio:latest
     cosign verify-attestation --key delminio-cosign.pub --type cyclonedx registry.delminio.com/delminio:latest > /dev/null

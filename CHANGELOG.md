@@ -5,6 +5,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 14 December 2026
 
+### 2.25.2 — 19 December 2026
+
+- **Improved**: the [Trash](https://delminio.com/en/guide/trash) has its own page in the guide: what you see, who sees what, restoring, deleting for good and having it empty itself.
+- **Improved**: the Delminio Enterprise Licence, version 1.9, also carries in its annex the key the image is signed with, next to the release key, which is still the one that counts. Anyone who accepted version 1.8 does not need to accept it again.
+- **Fixed**: in [sign-off](https://delminio.com/en/guide/change-sign-off), the guide says how attestations are really checked when the computer lacks the tools to verify their signature, and that loading the `.json` report again updates the records only if your platform supports it.
+
 ### 2.25.1 — 18 December 2026
 
 - **Improved**: in the [Dashboard](https://delminio.com/en/guide/dashboard), “For you, now” also lists the tasks assigned to you, each one a tap away: an urgent task of yours did not show there before.
