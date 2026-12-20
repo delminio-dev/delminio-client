@@ -6,7 +6,7 @@ Every session starts from what the project already knows: the memories, the open
 
 And a **vault** for the secrets your agents need: a person grants each one from their phone, and the value goes to the command that uses it, not into the chat and not into a file.
 
-![version](https://img.shields.io/badge/version-2.27.0-1f2937) ![signed releases](https://img.shields.io/badge/releases-signed-15803d) ![licence](https://img.shields.io/badge/licence-source--available-6b7280) ![hosted in the EU](https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8)
+![version](https://img.shields.io/badge/version-2.28.0-1f2937) ![signed releases](https://img.shields.io/badge/releases-signed-15803d) ![licence](https://img.shields.io/badge/licence-source--available-6b7280) ![hosted in the EU](https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8)
 
 [![Delminio in 90 seconds](https://delminio.com/delminio/video/demo-en-copertina.jpg)](https://delminio.com/en#sito-demo)
 *Delminio in 90 seconds: a session that starts informed, a decision that stops a command, a verified handoff.*

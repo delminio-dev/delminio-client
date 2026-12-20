@@ -7,6 +7,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.28.0 — 20 December 2026
+
+- **New**: Delminio Cloud has a live demo. `app.delminio.com/demo` takes you in with one click, without signing up, to a sample space with real agents, Backlog and decisions: you can look at everything, and nothing there can be changed.
+
 ### 2.27.0 — 20 December 2026
 
 - **New**: in Delminio Enterprise the installation kit brings the [embedder](https://delminio.com/en/guide/embedder) alongside Delminio, on by default and already connected: `bge-m3`, which runs on the processor alone too. Semantic search works from day one, and the text of memories never leaves your machine. Existing installations stay as they are.
