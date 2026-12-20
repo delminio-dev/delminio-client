@@ -7,6 +7,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.27.0 — 20 December 2026
+
+- **New**: in Delminio Enterprise the installation kit brings the [embedder](https://delminio.com/en/guide/embedder) alongside Delminio, on by default and already connected: `bge-m3`, which runs on the processor alone too. Semantic search works from day one, and the text of memories never leaves your machine. Existing installations stay as they are.
+- **Fixed**: in a freshly installed Delminio Enterprise, semantic search didn't find memories until the first restart, and never found the tasks created at first start. Now the vectors are computed as soon as you paste the licence.
+
 ### 2.26.1 — 19 December 2026
 
 - **Fixed**: in the [Vault](https://delminio.com/en/guide/vault), the button to start over looks like the other red buttons, and the confirmation word's field starts empty.

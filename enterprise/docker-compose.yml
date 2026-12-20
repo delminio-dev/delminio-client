@@ -30,7 +30,14 @@ services:
       # quando l'amministratore la accende dalle Impostazioni. Una porta poco
       # comune, accanto alla sua: installa.sh ne sceglie una libera se è occupata.
       - "${DELMINIO_ASCOLTA:-0.0.0.0}:${DELMINIO_HTTPS_PORTA:-8402}:8443"
-    # L'embedder sulla stessa macchina (Ollama): dal container «localhost» è il
+    # Parte quando l'embedder del kit risponde: i vettori che mancano si rifanno una
+    # volta all'avvio, e con l'embedder ancora giù restavano mancanti fino all'avvio
+    # dopo. Senza il profilo «embedder» non c'è da aspettare nessuno.
+    depends_on:
+      embedder:
+        condition: service_healthy
+        required: false
+    # Un embedder vostro sulla stessa macchina (Ollama): dal container «localhost» è il
     # container, la macchina si chiama host.docker.internal.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -76,6 +83,40 @@ services:
       EMBEDDER_URL: ${DELMINIO_EMBEDDER_URL:-}
       EMBEDDER_MODELLO: ${DELMINIO_EMBEDDER_MODELLO:-}
       EMBEDDER_CHIAVE: ${DELMINIO_EMBEDDER_CHIAVE:-}
+      EMBEDDER_LOTTO: ${DELMINIO_EMBEDDER_LOTTO:-}
+    networks:
+      - delminio
+
+  # L'embedder del kit: bge-m3 su questa macchina, così il testo delle memorie
+  # non esce. Gira anche solo su processore: misurato su 6 vCPU, una ricerca 0,04 s, una
+  # memoria media 3 s, 1,6 GB di RAM al picco. Si accende col profilo «embedder» del .env
+  # (COMPOSE_PROFILES); chi ne ha uno suo lo toglie e scrive il suo indirizzo.
+  embedder:
+    profiles: [embedder]
+    # llama.cpp, la build solo processore, fissata col suo digest: una versione nuova
+    # si prova prima di cambiarla qui.
+    image: ${DELMINIO_EMBEDDER_IMMAGINE:-ghcr.io/ggml-org/llama.cpp:server-b13537@sha256:ab99642c0973d2fd4ba23b8ebfd3431b68f3008fcb2ba0273ef26958828b7131}
+    pull_policy: missing
+    container_name: ${DELMINIO_CONTAINER:-delminio}-embedder
+    restart: unless-stopped
+    user: "${DELMINIO_UID:-0}:${DELMINIO_GID:-0}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    # Il modello lo scarica installa.sh, con l'impronta controllata: qui si legge e basta.
+    volumes:
+      - ${DELMINIO_EMBEDDER_FILE:-./embedder/bge-m3-FP16.gguf}:/modelli/bge-m3.gguf:ro
+    # Il contesto è anche il lotto fisico: un testo da vettorizzare sta intero in un
+    # ubatch. Con i 512 di serie llama.cpp rifiuta ciò che è più lungo.
+    command: ["-m", "/modelli/bge-m3.gguf", "--embedding", "-c", "8192", "-b", "8192", "-ub", "8192",
+              "--host", "0.0.0.0", "--port", "8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # Nessuna porta verso fuori: lo raggiunge solo Delminio, sulla sua rete.
     networks:
       - delminio
 

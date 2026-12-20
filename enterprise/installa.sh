@@ -96,6 +96,13 @@ M_push_negato='non puoi pushare su {remoto}: serve un repo tuo e le credenziali 
 M_push_ok='memorie: {remoto}, il push funziona'
 M_alias_ssh='memorie: {alias} è un alias del tuo ~/.ssh/config; Delminio, che pusha dal suo container, usa l'"'"'host vero {host}'
 M_progetto_vuoto='{cartella} è vuota: clonaci il tuo repo (sola lettura per Delminio) quando vuoi'
+M_passo_embedder='L'"'"'embedder'
+M_embedder_scarico='scarico bge-m3 da Hugging Face ({mb} MB, una volta sola): il modello che trasforma i testi in vettori, qui su questa macchina'
+M_embedder_scarico_fallito='il modello non si scarica da {url}. Su un server senza internet scaricalo da un'"'"'altra macchina e mettilo in {file} (impronta sha256 {impronta}), poi rilancia; oppure rimuovi «embedder» da COMPOSE_PROFILES nel .env e la ricerca andrà per parole'
+M_embedder_impronta='{file} non è il modello atteso (l'"'"'impronta sha256 non è {impronta}): eliminalo e rilancia, si riscarica'
+M_embedder_ce='bge-m3 c'"'"'è ({file}, impronta controllata): Delminio lo usa da sé, e il testo delle memorie non esce da questa macchina'
+M_embedder_suo='l'"'"'embedder del kit è spento: Delminio usa {url}'
+M_embedder_nessuno='nel .env non c'"'"'è un embedder: se non l'"'"'hai scelto in Impostazioni, la ricerca va per parole. Per bge-m3 su questa macchina scrivi nel .env COMPOSE_PROFILES=embedder e DELMINIO_EMBEDDER_URL=http://embedder:8080/v1, poi rilancia (INSTALLA.md § Aggiornare)'
 M_passo_avvio=Avvio
 M_non_risponde='Delminio non risponde sulla porta {porta} dopo 40 secondi (sopra, il suo log)'
 M_non_scrive='Delminio risponde ma non scrive in {cartella} (qui sopra il suo log): di solito è l'"'"'utente del container (DELMINIO_UID nel .env) che non può scrivere nella cartella'
@@ -112,7 +119,7 @@ M_codice_perso='(sparisce dopo; se lo perdi: docker exec {container} cat /data/c
 M_si_ricollegano='I progetti collegati si ricollegano da soli alla prima apertura: non c'"'"'è altro da fare.'
 M_poi_dalla_app='Poi, dall'"'"'app:
   1. Il tuo account → Il piano: incolla la licenza che ti abbiamo dato.
-  2. Impostazioni → Memorie → L'"'"'embedder: scegli il tuo e premi Prova.
+  2. Impostazioni → Memorie → L'"'"'embedder: premi Prova (c'"'"'è già bge-m3 del kit, o scegli il tuo).
   3. Agenti → «Collega un altro computer»: ti dà il comando da lanciare
      dentro il clone del tuo repo, su questa macchina.'
 : '⟦fine frasi⟧'
@@ -460,6 +467,30 @@ scrivi_env DELMINIO_MEMORIA_SSH_ALIAS "$alias_ssh"
 scrivi_env DELMINIO_MEMORIA_SUL_DISCO "$(cd "$memoria" && pwd)"
 [ -z "$(ls -A "$progetto" 2>/dev/null)" ] && \
   echo "   $(_f "$M_progetto_vuoto" cartella "$progetto")"
+
+EMBEDDER_URL_MODELLO=https://huggingface.co/gpustack/bge-m3-GGUF/resolve/main/bge-m3-FP16.gguf
+EMBEDDER_IMPRONTA=daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c
+EMBEDDER_MB=1104
+passo "$M_passo_embedder"
+case ",$(leggi_env COMPOSE_PROFILES)," in
+  *,embedder,*)
+    modello=$(leggi_env DELMINIO_EMBEDDER_FILE); modello=${modello:-./embedder/bge-m3-FP16.gguf}
+    command -v sha256sum >/dev/null || muori "$(_f "$M_manca" cosa sha256sum)"
+    if [ ! -f "$modello" ]; then
+      echo "   $(_f "$M_embedder_scarico" mb "$EMBEDDER_MB")"
+      mkdir -p "$(dirname "$modello")"
+      curl -fL --retry 3 -o "$modello.parziale" "$EMBEDDER_URL_MODELLO" \
+        || { rm -f "$modello.parziale"; muori "$(_f "$M_embedder_scarico_fallito" url "$EMBEDDER_URL_MODELLO" file "$modello" impronta "$EMBEDDER_IMPRONTA")"; }
+      mv "$modello.parziale" "$modello"
+    fi
+    [ "$(sha256sum "$modello" | cut -d' ' -f1)" = "$EMBEDDER_IMPRONTA" ] \
+      || muori "$(_f "$M_embedder_impronta" file "$modello" impronta "$EMBEDDER_IMPRONTA")"
+    echo "   $(_f "$M_embedder_ce" file "$modello")" ;;
+  *)
+    url_emb=$(leggi_env DELMINIO_EMBEDDER_URL)
+    if [ -n "$url_emb" ]; then echo "   $(_f "$M_embedder_suo" url "$url_emb")"
+    else echo "   $M_embedder_nessuno"; fi ;;
+esac
 
 passo "$M_passo_avvio"
 docker compose up -d

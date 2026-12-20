@@ -52,14 +52,19 @@ Controlla e riporta in una riga per voce:
   macchina Linux — `LEGGIMI.md` § Cosa serve.
 - **Il progetto** con un remoto su cui pusha: se manca, si va avanti lo
   stesso — la chiusura e il merge resteranno su questa macchina — e glielo dici.
-- **L'embedder, nella sua rete**: per Delminio Enterprise è un requisito, perché
-  il testo delle memorie non esca dalla rete del cliente. Il consiglio è
-  `bge-m3` con Ollama, che gira anche solo su CPU (il modello pesa 1,2 GB), su
-  questa macchina o su un'altra della rete. Un servizio fuori (per esempio
-  `bge-m3` su Cloudflare Workers AI) solo se l'amministratore sceglie, sapendolo,
-  di far uscire il testo: diglielo con queste parole. Senza embedder le memorie
-  si cercano per parole e non per senso: si può partire e impostarlo dopo.
-  Se gira su Ollama, controllalo: `curl -s http://<la macchina>:11434/api/tags`
+- **L'embedder**: il kit lo porta già, ed è il consiglio. È `bge-m3` su questa
+  macchina, nel servizio `embedder` del compose: `installa.sh` scarica il modello
+  (1,2 GB, una volta sola, con l'impronta controllata) e il testo delle memorie non
+  esce da qui. Nelle nostre prove di ricerca è risultato il primo, e la ricerca
+  nella guida di Delminio è pronta da subito, perché i suoi vettori viaggiano già
+  fatti. Gira anche solo su processore: su 6 core una ricerca richiede 0,04 s e
+  una memoria media 3 s. Chiede circa 1,6 GB di RAM in più: se la macchina ne ha
+  poca, diglielo. Se ha già un embedder suo (una GPU, Ollama, un servizio della
+  sua rete), nel `.env` rimuove `embedder` da `COMPOSE_PROFILES` e scrive il suo
+  indirizzo in `DELMINIO_EMBEDDER_URL`, o lo sceglie dopo dal pannello. Un servizio
+  fuori (per esempio `bge-m3` su Cloudflare Workers AI) solo se l'amministratore
+  sceglie, sapendolo, di far uscire il testo: diglielo con queste parole.
+  Se sceglie Ollama, controllalo: `curl -s http://<la macchina>:11434/api/tags`
   deve elencare `bge-m3`. Se non c'è, diglielo e proponi `ollama pull bge-m3`
   su quella macchina. Se Ollama gira su questa stessa macchina, di serie ascolta solo
   sé stessa, e il container di Delminio non lo raggiunge: su questa macchina Ollama
@@ -180,7 +185,8 @@ del repo, dalla cartella d'installazione:
 
     DELMINIO_ACCETTO=si DELMINIO_APPROVO="<nome> per <chi>" DELMINIO_MEMORIA_REMOTO=<indirizzo> bash installa.sh
 
-Scrive il `.env`, clona le memorie in `memoria/`, prova il push, avvia Delminio e
+Scrive il `.env`, clona le memorie in `memoria/`, prova il push, scarica il
+modello dell'embedder (la prima volta, qualche minuto), avvia Delminio e
 aspetta che risponda. Alla fine stampa l'indirizzo e il **codice del primo
 accesso**. Riporta all'utente entrambi. Se vuole Delminio come app sul telefono,
 la accende lui da Impostazioni → Installazione → «L'app sul telefono», che gli
@@ -199,10 +205,11 @@ poi, **I primi passi** del Cruscotto seguono lo stesso ordine.
    lettura, e niente di ciò che segue si salva.
 3. **I tuoi agenti** (I primi passi): sceglie con quali CLI e quali modelli lavora
    la sua squadra.
-4. **L'embedder** (Impostazioni → Memorie → «L'embedder»): sceglie il suo,
-   aggiunge la chiave se ne ha una, preme Prova. Deve dire che risponde. Va prima
-   della prima sessione, così le prime memorie si cercano per significato fin dal
-   primo giorno. Se Ollama gira su questa stessa macchina, preme «Ollama locale»:
+4. **L'embedder** (Impostazioni → Memorie → «L'embedder»): con quello del kit
+   c'è già, `bge-m3` su `http://embedder:8080/v1`. Preme Prova, e deve dire che
+   risponde. Se ne usa uno suo, lo sceglie qui, aggiunge la chiave se ne ha una e
+   preme Prova. Va prima della prima sessione, così le prime memorie si cercano per
+   significato fin dal primo giorno. Se Ollama gira su questa stessa macchina, preme «Ollama locale»:
    l'indirizzo che mette, `http://host.docker.internal:11434/v1`, è quello giusto e
    non va cambiato. Dentro il container `localhost` è il container stesso, e
    `host.docker.internal` è il nome con cui il container vede questa macchina. Non
@@ -325,6 +332,12 @@ Se l'utente ti chiede di aggiornare un Delminio che c'è già:
    struttura) e committa nel repo delle memorie le regole di Delminio riallineate.
 3. Riporta la riga dell'aggiornamento. I progetti agganciati si riagganciano da
    soli alla prima apertura: non c'è altro da fare.
+4. Se l'installatore dice che nel `.env` non c'è un embedder, l'installazione è nata prima che il
+   kit lo portasse. Proponigli quello del kit: nel `.env` `COMPOSE_PROFILES=embedder`,
+   `DELMINIO_EMBEDDER_URL=http://embedder:8080/v1`, `DELMINIO_EMBEDDER_MODELLO=bge-m3`
+   e `DELMINIO_EMBEDDER_LOTTO=8000`, poi `bash installa.sh`. Il pannello però tiene
+   l'ultima scelta: lo accende lui da Impostazioni → Memorie → «L'embedder», premendo
+   «bge-m3 del kit». Cambiare embedder rifà tutti i vettori.
 
 ## Andarsene
 

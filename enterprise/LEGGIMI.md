@@ -60,11 +60,16 @@ E questo serve per lavorare bene, ma senza si parte lo stesso, e il collegamento
 
 - **il progetto su un git host su cui pushi** (clonato da lì, o un tuo fork):
   senza, la consegna e il merge restano su questa macchina;
-- **un embedder nella vostra rete**, configurato dall'amministratore in
-  Impostazioni → Memorie → L'embedder: per Delminio Enterprise è un requisito, perché il testo delle memorie non esca dalla vostra rete. Il consiglio è `bge-m3` con Ollama,
-  anche solo su CPU (il modello pesa 1,2 GB). Un servizio fuori, come `bge-m3`
-  su Cloudflare Workers AI, solo se scegliete di far uscire il testo. Senza
-  embedder si parte lo stesso, e le memorie si cercano per parole, senza la ricerca semantica.
+- **l'embedder**, che trasforma i testi in vettori per la ricerca per senso: il kit
+  porta `bge-m3` su questa macchina (il servizio `embedder` del compose, acceso di
+  serie), e il testo delle memorie non esce. È quello che consigliamo: nelle nostre
+  prove di ricerca è risultato il primo, la ricerca nella guida è pronta da subito,
+  e gira anche solo su processore, con circa 1,6 GB di RAM e 1,2 GB di disco per il
+  modello. Uno vostro (una GPU, Ollama, un servizio della vostra rete) si sceglie in
+  Impostazioni → Memorie → L'embedder, rimuovendo `embedder` da `COMPOSE_PROFILES` nel
+  `.env`. Un servizio fuori, come `bge-m3` su Cloudflare Workers AI, solo se
+  scegliete di far uscire il testo. Senza embedder si parte lo stesso, e le memorie
+  si cercano per parole, senza la ricerca semantica.
 
 ## Un'installazione, più spazi
 
@@ -133,7 +138,7 @@ codice del primo accesso. Dall'interfaccia web, il **Cruscotto** ti guida coi **
    quindi non li copia.
    Tornare com'era, da un tuo terminale: `delminio stacca`.
 
-E in **Impostazioni → Memorie → L'embedder** scegli il tuo e premi Prova.
+E in **Impostazioni → Memorie → L'embedder** premi Prova: deve rispondere il `bge-m3` del kit, o quello che hai scelto tu.
 
 Nomi, porta e cartelle stanno nel `.env`: cambiali prima del primo avvio se si
 scontrano con i tuoi.

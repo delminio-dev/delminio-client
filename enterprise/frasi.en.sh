@@ -88,6 +88,13 @@ M_push_negato='you can'"'"'t push to {remoto}: a repository of yours and git cre
 M_push_ok='memories: {remoto}, pushing works'
 M_alias_ssh='memories: {alias} is an alias in your ~/.ssh/config; Delminio, which pushes from its container, uses the real host {host}'
 M_progetto_vuoto='{cartella} is empty: clone your repository into it (read-only for Delminio) whenever you want'
+M_passo_embedder='The embedder'
+M_embedder_scarico='downloading bge-m3 from Hugging Face ({mb} MB, only once): the model that turns text into vectors, here on this machine'
+M_embedder_scarico_fallito='the model can'"'"'t be downloaded from {url}. On a server without internet, download it on another machine and put it in {file} (sha256 fingerprint {impronta}), then run this again; or remove “embedder” from COMPOSE_PROFILES in .env and search will go by words'
+M_embedder_impronta='{file} is not the expected model (its sha256 fingerprint is not {impronta}): delete it and run this again, it will be downloaded again'
+M_embedder_ce='bge-m3 is here ({file}, fingerprint checked): Delminio uses it on its own, and the text of the memories doesn'"'"'t leave this machine'
+M_embedder_suo='the kit'"'"'s embedder is off: Delminio uses {url}'
+M_embedder_nessuno='there is no embedder in .env: unless you chose one in Settings, search goes by words. For bge-m3 on this machine, write COMPOSE_PROFILES=embedder and DELMINIO_EMBEDDER_URL=http://embedder:8080/v1 in .env, then run this again (INSTALLA.en.md § Updating)'
 M_passo_avvio=Startup
 M_non_risponde='Delminio isn'"'"'t responding on port {porta} after 40 seconds (its log is above)'
 M_non_scrive='Delminio responds but doesn'"'"'t write in {cartella} (its log is above): usually it'"'"'s the container'"'"'s user (DELMINIO_UID in the .env) that can'"'"'t write in the folder'
@@ -104,6 +111,6 @@ M_codice_perso='(it disappears afterwards; if you lose it: docker exec {containe
 M_si_ricollegano='Connected projects reconnect by themselves at the first opening: there'"'"'s nothing else to do.'
 M_poi_dalla_app='Then, from the app:
   1. Your account → Plan: paste the licence we gave you.
-  2. Settings → Memories → The embedder: choose yours and press Test.
+  2. Settings → Memories → The embedder: press Test (the kit'"'"'s bge-m3 is already there, or choose yours).
   3. Agents → “Connect another computer”: it gives you the command to run
      inside the clone of your repository, on this machine.'
