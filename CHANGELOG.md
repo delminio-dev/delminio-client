@@ -7,6 +7,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.28.3 — 21 December 2026
+
+- **Fixed**: `delminio why` named the person in the session by their login, not by the name readers see, as in the app.
+
 ### 2.28.2 — 21 December 2026
 
 - **Fixed**: the live demo of Delminio Cloud showed the line “Your memories live only in Delminio” with “Connect a repository”, and CLI updates with “Update” and “Later”, which cannot be used there. They no longer appear.

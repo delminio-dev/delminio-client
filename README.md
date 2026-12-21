@@ -9,7 +9,7 @@
 <p align="center">Shared memory and rules for Claude Code, Codex, Qwen Code and OpenCode.<br>Every session picks up where the last one stopped, and stops where you tell it to.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.28.2-1f2937" alt="version 2.28.2">
+  <img src="https://img.shields.io/badge/version-2.28.3-1f2937" alt="version 2.28.3">
   <img src="https://img.shields.io/badge/releases-signed-15803d" alt="signed releases">
   <img src="https://img.shields.io/badge/licence-source--available-6b7280" alt="source-available licence">
   <img src="https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8" alt="cloud hosted in the EU">
@@ -192,7 +192,7 @@ Nothing, for the whole beta: up to five people and three spaces. If we ever clos
 
 ## More
 
-[Docs](https://delminio.com/en/guide) · [Your data](https://delminio.com/en/guide/your-data) · [Security](https://delminio.com/en/security) · [For teams](https://delminio.com/en/teams) · [Changelog](CHANGELOG.md) · [Licence](LICENCE)
+[Docs](https://delminio.com/en/guide) · [Your data](https://delminio.com/en/guide/your-data) · [Security](https://delminio.com/en/security) · [For teams](https://delminio.com/en/teams) · [Changelog](CHANGELOG.md) · [Contributing](https://github.com/delminio-dev/.github/blob/main/CONTRIBUTING.md) · [Licence](LICENCE)
 
 File names are in Italian, as the service serves them: `aggancia` means connect, and `FIRMA` is the signed manifest.
 
