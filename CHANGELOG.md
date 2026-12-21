@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.28.5 — 22 December 2026
+
+- **New**: Claude Code and Codex agents are named after their family — `opus`, `sonnet`, `sol`, `astra` — and follow the latest model of the family tested with Delminio: when Opus 5.6 comes out they switch to it automatically, and the Dashboard says so once, with **OK** and **Back to** for anyone who prefers the previous model. With this update `opus5.5` becomes `opus` and `sol6.2` becomes `sol`; agents with your own names keep them. To keep an agent on one model, pick that model in its card ([Agents](https://delminio.com/en/guide/agents)).
+- **Improved**: the commands of an agent that lives in several spaces on the same computer name the spaces by their name, not their technical one.
+- **Improved**: with several sessions running, the agent tells you straight away, in one line, about anything that changes direction, a fault or a choice it made, instead of only in the summary.
+- **Improved**: when a mistake comes back in several sessions, the agent looks for the cause first and, where possible, suggests fixing it at the source, instead of adding a rule or a skill.
+
 ### 2.28.4 — 21 December 2026
 
 - **New**: in the Android app and on the Delminio Cloud sign-in page, “Try the demo” under “Sign in” opens the live demo, no sign-up.

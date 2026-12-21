@@ -256,7 +256,7 @@ Se una voce non torna, non si chiude: si guarda insieme.
 Un agente parte meglio con le regole di Delminio **in cima**, nel system prompt,
 invece che lette dopo: le porta lì un comando di questa macchina, scritto dal
 registro di Delminio (la vista Agenti: gli agenti sono quelli scelti al passo «I tuoi
-agenti», ognuno col suo modello, per esempio `opus5.5` su Claude Code o `sol6.1` su
+agenti», ognuno col suo modello, per esempio `opus` su Claude Code o `sol` su
 Codex, tutti con le regole di Delminio in cima; su questa macchina si scrivono quelli
 la cui CLI c'è).
 Chiedigli se lo vuole, e come chiamarlo. Se sì, dentro il progetto — e solo se

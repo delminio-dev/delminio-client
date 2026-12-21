@@ -126,7 +126,7 @@ If an item doesn't check out, don't wrap up: look at it together.
 
 ## 8. Delminio's agent, on this machine
 
-An agent starts better with Delminio's rules **at the top**, in the system prompt, instead of read afterwards: a command on this machine puts them there, written from Delminio's register (the Agents view: the agents are the ones chosen at the “Your agents” step, each with its model, for example `opus5.5` on Claude Code or `sol6.1` on Codex, all with Delminio's rules at the top; on this machine, only those whose CLI is installed get written). Ask them whether they want it, and what to call it. If they do, inside the project — and only if they want another name, first the `rename`:
+An agent starts better with Delminio's rules **at the top**, in the system prompt, instead of read afterwards: a command on this machine puts them there, written from Delminio's register (the Agents view: the agents are the ones chosen at the “Your agents” step, each with its model, for example `opus` on Claude Code or `sol` on Codex, all with Delminio's rules at the top; on this machine, only those whose CLI is installed get written). Ask them whether they want it, and what to call it. If they do, inside the project — and only if they want another name, first the `rename`:
 
     delminio agents rename <current name> <name>
     delminio agents

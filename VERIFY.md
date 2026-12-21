@@ -91,7 +91,7 @@ On your computer, in your home folder:
 |---|---|
 | `~/.config/delminio/<project>.token` | This computer's **token**: the key the client uses to talk to Delminio. Only you can read the file (600, in a 700 folder) |
 | `~/.config/delminio/eseguibili.json`, `~/.config/delminio/ruoli/` | Which agent commands Delminio wrote here, and the channels of a role's agents |
-| `~/.local/bin/` | The agents' commands (for example `opus5.5`, `sol6.2`) and the `delminio` command |
+| `~/.local/bin/` | The agents' commands (for example `opus`, `sol`) and the `delminio` command |
 | `~/.local/share/claude/versions`, `~/.local/share/codex/versions`, `~/.local/share/qwen-code/versions` | The CLI versions chosen in the Agents view, downloaded from the official address and checked against their checksum, next to yours: your `claude` does not move |
 | `~/.local/share/delminio/<fingerprint>/memoria` | The copy of the memories repository, which Claude Code reads as its index. Only if the computer can read the repository: without it, the index comes from Delminio in the opening |
 | `~/.local/share/delminio/backup/` | The safety copy of what was there before the connection (only you can read it) |

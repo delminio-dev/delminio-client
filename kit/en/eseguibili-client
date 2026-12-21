@@ -660,6 +660,7 @@ def spazio_di(url, token):
     k = u if cli in ('', 'unico') else f'{u}#{cli}'
     return _ALIASI.get(k, k)
 _ALIASI = {}
+_NOMI = {}
 
 def _alias(mio, chiave, istanza):
     if not istanza:
@@ -682,6 +683,8 @@ def _istanza_di(url, token):
         return ''
 
 def nome_spazio(spazio):
+    if _NOMI.get(spazio):
+        return _NOMI[spazio]
     return spazio.rsplit('#', 1)[1] if '#' in spazio else F('spazio_principale')
 
 def _token_di(token_file):
@@ -3031,6 +3034,8 @@ def cartella_dello_spazio(spazio):
     return re.sub('[^A-Za-z0-9._-]', '_', spazio)
 
 def come_si_chiama(spazio):
+    if _NOMI.get(spazio):
+        return _NOMI[spazio]
     if '#' in spazio:
         return spazio.rsplit('#', 1)[1]
     return urllib.parse.urlsplit(spazio).netloc or spazio
@@ -4299,6 +4304,7 @@ def main():
     letto = _del_file(registro)
     impronte = mio.setdefault('eseguibili', {})
     _ALIASI.update(mio.get('alias') or {})
+    _NOMI.update({k: v['nome'] for k, v in (mio.get('spazi') or {}).items() if isinstance(v, dict) and v.get('nome')})
     url = spazio_di(a.url, _token_di(a.token_file))
     if a.comando == 'spazio':
         if url not in mio.get('spazi', {}) and mio.get('spazi'):
@@ -4338,6 +4344,8 @@ def main():
         url, sp = (vero, _spazio(mio, vero))
     if istanza:
         sp['istanza'] = istanza
+    if (nome := ' '.join(str(dati.get('nome_spazio') or '').split())):
+        sp['nome'] = _NOMI[url] = nome
     al_lancio = a.comando == 'allinea' and a.al_lancio
     if al_lancio and sp.get('registro') == dati.get('impronta'):
         return 3 if os.environ.get('DELMINIO_AL_LANCIO_ATTESO') else 0
