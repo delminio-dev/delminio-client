@@ -7,6 +7,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.28.4 — 21 December 2026
+
+- **New**: in the Android app and on the Delminio Cloud sign-in page, “Try the demo” under “Sign in” opens the live demo, no sign-up.
+- **Improved**: new Codex agents using GPT-6.3 Astra have a 500,000-token context window.
+- **Improved**: in the live demo of Delminio Cloud, an action that can't be done there opens a box in the page, with “Start free” and “Close”, instead of the browser's alert.
+- **Fixed**: Codex could be blocked from reading handoffs in parallel at startup. When a command ran in another project, Delminio could apply the original project's decisions.
+- **Fixed**: the live demo no longer shows memory reviews, which can't be done there and looked overdue.
+
 ### 2.28.3 — 21 December 2026
 
 - **Fixed**: `delminio why` named the person in the session by their login, not by the name readers see, as in the app.

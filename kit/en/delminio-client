@@ -14,7 +14,14 @@ M_delminio_argomenti_codex='⚠️  Delminio: Codex'"'"'s arguments can'"'"'t be
 M_ruolo_sola_sua_2='⚠️  The role'"'"'s channel is missing on this machine: run `delminio agents` again, it prepares it.'
 M_delminio_mcp_qwen='⚠️  Delminio: the MCP for Qwen Code can'"'"'t be assembled (python3?). The agent doesn'"'"'t start half-ready.'
 M_ponte_muto='Delminio is not answering right now (restarting?): try again in a few seconds. If it stays silent, tell the user.'
-M_guardia_cartella_gira='⛔ The check doesn'"'"'t know which folder this command runs in: {incerto}. Repeat it with `cd <absolute path> && …` at the start of the command, without workdir'
+M_guardia_cartella_gira='⛔ The check doesn'"'"'t know which folder this command runs in: {incerto}. Start the command with `cd <absolute path> && …`, without workdir.'
+M_cartella_errore='⛔ Cannot read the command'"'"'s working directory. Check the Delminio client and Python.'
+M_cartella_rollout='the Codex rollout doesn'"'"'t show the current call'
+M_cartella_chiamata='the call that runs this command can'"'"'t be found in code mode'
+M_cartella_multipla='the same command has multiple working directories in this call'
+M_cartella_variabile='the working directory (workdir) isn'"'"'t a literal'
+M_cartella_ambigua='the call includes a nonliteral command or working directory'
+M_cartella_cd='the initial cd needs a literal path followed by &&'
 M_piu_agenti_insieme='❌ “Multiple agents” is switched off by the admin in this project: no session worktree.'
 M_chi_sei_bash='❌ I don'"'"'t know who you are: delminio {gesto} S<N>'
 M_uso_worktree='delminio {gesto} [S<N>]: the session'"'"'s worktree next to the main one, on the branch sessione/S<N>. Without a name it takes the one of the session you run it from.'
@@ -1035,6 +1042,7 @@ evento_dove() {
   local programma
   IFS= read -r -d '' programma <<'DOVE' || true
 import json, os, re, sys
+exec(os.environ["DELMINIO_F_PY"])
 e = json.loads(sys.stdin.read() or "{}")
 t = e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
 comando = t.get("command") if isinstance(t.get("command"), str) else ""
@@ -1134,9 +1142,12 @@ def ultime_chiamate(percorso):
     viste, voci = [], 0
     for r in reversed(righe):
         try:
-            p = json.loads(r).get("payload") or {}
+            voce = json.loads(r)
         except ValueError:
-            continue
+            break
+        if not isinstance(voce, dict) or not isinstance(voce.get("payload"), dict):
+            break
+        p = voce["payload"]
         if p.get("type") == "custom_tool_call" and p.get("name") == "exec":
             voci += 1
             viste += list(chiamate_js(p.get("input") or ""))
@@ -1157,19 +1168,21 @@ def ultime_chiamate(percorso):
             if not voci:
                 return None
             break
-        elif p.get("type") in ("message", "reasoning") and voci:
+        elif p.get("type") in ("message", "reasoning"):
             break
     return viste if voci else None
 
 def cd_letterale(testo):
     ""
-    m = re.match(r"""\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*&&""", testo)
+    m = re.match(r"""\s*cd\s+("[^"]+"|'[^']*'(?:"'"'[^']*')*|[^\s;&|"']+)\s*&&""", testo)
     if not m:
         return None, testo
     token = m.group(1)
     casa = os.path.expanduser("~")
     if token.startswith("'"):
-        d = token[1:-1]
+        d = token[1:-1].replace("""'"'"'""", "'")
+        if not d:
+            return None, testo
     elif token.startswith('"'):
         d = re.sub(r"^\$(HOME\b|\{HOME\})", lambda _: casa, token[1:-1])
         if any(c in d for c in ('$', '`', '\\')):
@@ -1182,35 +1195,35 @@ def cd_letterale(testo):
 
 cwd, incerto = base, ""
 rollout = e.get("transcript_path") or ""
-if e.get("tool_name") == "Bash" and comando and os.path.basename(rollout).startswith("rollout-"):
-    viste = ultime_chiamate(rollout)
+codex = os.path.basename(rollout).startswith("rollout-") or (
+    e.get("turn_id") and (os.environ.get("DELMINIO_CLI_NOME") == "codex" or os.environ.get("DELMINIO_NO_CODEX")))
+primo, _ = cd_letterale(comando)
+if codex and e.get("tool_name") == "Bash" and comando and not (primo and os.path.isabs(primo)):
+    viste = ultime_chiamate(rollout) if os.path.basename(rollout).startswith("rollout-") else None
     if viste is None:
         viste, e["dove_non_visto"] = [], 1
-        incerto = "il rollout di Codex non mostra la chiamata di questo comando"
+        incerto = F("cartella_rollout")
     mie = {w for c, w in viste if c == comando}
     possibili = mie | {w for c, w in viste if c is None}
     if e.get("dove_non_visto"):
         pass
     elif not possibili:
-        incerto = "non trovo nel code mode la chiamata che lancia questo comando"
+        incerto = F("cartella_chiamata")
     elif len(possibili) == 1 and None not in possibili:
         w = possibili.pop()
         cwd = os.path.join(base, os.path.expanduser(w)) if w else base
     elif len(mie) > 1:
-        incerto = "lo stesso comando ha più cartelle in questa chiamata"
+        incerto = F("cartella_multipla")
     elif None in mie:
-        incerto = "la sua cartella (workdir) non è scritta per esteso"
+        incerto = F("cartella_variabile")
     else:
-        incerto = "nella chiamata ci sono un comando o una cartella non scritti per esteso"
-primo, _ = cd_letterale(comando)
-if primo is not None and os.path.isabs(primo):
-    cwd, incerto = base, ""
+        incerto = F("cartella_ambigua")
 resto = comando
 while not incerto:
     d, dopo = cd_letterale(resto)
     if d is None:
-        if re.match(r"\s*cd\b", resto) and os.path.basename(rollout).startswith("rollout-"):
-            incerto = "il cd iniziale non è una destinazione letterale seguita da &&"
+        if codex and re.match(r"\s*cd\b", resto):
+            incerto = F("cartella_cd")
         break
     cwd, resto = os.path.join(cwd, d), dopo
 e["cwd"] = os.path.normpath(cwd)
@@ -1219,6 +1232,19 @@ if incerto:
 print(json.dumps(e))
 DOVE
   python3 -c "$programma"
+}
+
+risolvi_cartella() {
+  local corretto
+  if ! corretto=$(printf '%s' "$evento" | evento_dove 2>/dev/null) || [ -z "$corretto" ]; then
+    echo "$M_cartella_errore" >&2
+    return 2
+  fi
+  evento=$corretto
+}
+
+evento_codex() {
+  [[ $evento == *rollout-* || $evento == *'"turn_id"'* ]]
 }
 segna_informativa_codex() {
   local programma
@@ -2174,8 +2200,9 @@ except Exception: print(0)')
     ;;
   condiviso)
     evento=$(cat)
-    if [[ $evento == *'cd '* || $evento == *workdir* || $evento == *exec_command* || $evento == *rollout-* ]]; then
-      evento=$(printf '%s' "$evento" | evento_dove 2>/dev/null || printf '%s' "$evento")
+    if evento_codex || [[ $evento == *'cd '* || $evento == *workdir* || $evento == *exec_command* ]]; then
+      risolvi_cartella || exit 2
+      [[ $evento == *'"dove_incerto":'* ]] && exit 0
     fi
     dove=$(printf '%s' "$evento" | campo cwd)
     radice=$(git -C "${dove:-.}" rev-parse --show-toplevel 2>/dev/null) || radice=""
@@ -2243,10 +2270,17 @@ if i.get("operation") == "dire":
       [ -n "$combacia" ] || exit 0
     fi
     dove_fatto=""
-    if [ -n "$di_shell" ] && [[ $evento == *'"workdir"'* || $evento =~ \"command\":\ ?\"[[:space:]]*cd[[:space:]] ]]; then
-      evento=$(printf '%s' "$evento" | evento_dove 2>/dev/null || printf '%s' "$evento"); dove_fatto=1
+    if [ -n "$di_shell" ] && { evento_codex || [[ $evento == *'"workdir"'* || $evento =~ \"command\":\ ?\"[[:space:]]*cd[[:space:]] ]]; }; then
+      risolvi_cartella || exit 2
+      [[ $evento == *'"dove_incerto":'* ]] && exit 0
+      dove_fatto=1
     fi
-    gira="$PWD"; [[ $evento =~ \"cwd\":\ ?\"([^\"]+)\" ]] && gira=${BASH_REMATCH[1]}
+    gira="$PWD"
+    if [ -n "$dove_fatto" ]; then
+      gira=$(printf '%s' "$evento" | campo cwd)
+    elif [[ $evento =~ \"cwd\":\ ?\"([^\"]+)\" ]]; then
+      gira=${BASH_REMATCH[1]}
+    fi
     repo_gesto=$(_remoto "$gira" || true)
     read -r -d '' _corpo_py <<'CORPO' || true
 import json, os, re, sys
@@ -2383,7 +2417,7 @@ CORPO
     pid=$(cli_pid || true); nome=""; [ -n "$pid" ] && nome=$(mia_sessione "$pid")
     detti="${pid:+$STATO/lock-detti-$pid}"
     if [ -z "$dove_fatto" ] && [[ $r =~ \"comando_gesto\":\ ?\"[^\"] ]]; then
-      evento=$(printf '%s' "$evento" | evento_dove 2>/dev/null || printf '%s' "$evento")
+      risolvi_cartella || exit 2
     fi
     read -r -d '' _gesto_py <<'GESTO' || true
 import hashlib, json, os, subprocess, sys
@@ -2541,17 +2575,20 @@ print("".join("\n     " + r for r in json.loads(u).splitlines()[-15:]), end="")'
     exit 0
     ;;
   dove)
-    evento=$(cat); printf '%s' "$evento" | evento_dove 2>/dev/null || printf '%s' "$evento"
+    evento=$(cat)
+    risolvi_cartella || exit 2
+    printf '%s\n' "$evento"
     ;;
   guardia)
     evento=$(cat)
     dove_fatto=""
-    if [[ $evento == *rollout-* || $evento =~ \"tool_name\":\ ?\"apply_patch\" ]]; then
-      evento=$(printf '%s' "$evento" | evento_dove 2>/dev/null || printf '%s' "$evento"); dove_fatto=1
+    if evento_codex || [[ $evento =~ \"tool_name\":\ ?\"apply_patch\" ]]; then
+      risolvi_cartella || exit 2
+      dove_fatto=1
     fi
     if [ -z "$dove_fatto" ] && [[ $evento =~ \"tool_name\":\ ?\"(Bash|exec_command|run_shell_command)\" ]]; then
       _guardia_serve "$evento" || exit 0
-      evento=$(printf '%s' "$evento" | evento_dove 2>/dev/null || printf '%s' "$evento")
+      risolvi_cartella || exit 2
     fi
     if incerto=$(printf '%s' "$evento" | campo dove_incerto) && [ -n "$incerto" ]; then
       _f "$M_guardia_cartella_gira" incerto "$incerto" >&2
