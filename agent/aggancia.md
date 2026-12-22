@@ -51,9 +51,11 @@ testo, con «sei qui» su quella di adesso: usate le stesse parole. Prima di toc
 niente, diglielo in poche righe:
 
 1. **I tuoi agenti** — nel riquadro accende gli agenti con cui vuole lavorare:
-   si creano solo quelli. Se non ne ha ancora acceso nessuno, digli di farlo per
-   primo, e di accendere anche quello della CLI che sei tu.
-2. **La licenza** — solo su un Delminio installato da voi: la incolla lui nel riquadro.
+   si creano solo quelli. Se ti ha avviato il comando «Prima installa» del riquadro,
+   sono già accesi: non chiederlo. Se no, digli di farlo per primo, e di accendere
+   anche quello della CLI che sei tu.
+2. **La licenza** — solo su un Delminio installato da voi, dove il riquadro la mette per
+   prima: la incolla lui lì. Su Delminio Cloud questa tappa non c'è: non nominarla.
 3. **La copia delle memorie su git (consigliata)** — il repo dove Delminio tiene le memorie (punto 2).
    Non è obbligatoria: se non la vuole adesso, preme «Lo faccio dopo» e si va avanti.
 4. **Collega il computer** — lanci il comando nella cartella del progetto, lui
@@ -63,8 +65,10 @@ niente, diglielo in poche righe:
    nuovo (punto 5). È l'ultima tappa e non si salta: solo lì il riquadro si spunta.
 
 Prima delle tappe, i controlli: cosa serve e cosa c'è già (punti 1 e 1b), e per chi comincia da zero il git e il progetto (1c). Man mano,
-digli a che tappa siete. Chiedigli **su quale progetto** lavorerà con Delminio: la
-cartella del clone, su questa macchina.
+digli a che tappa siete, coi numeri che legge nel riquadro. **Su quale progetto** lavorerà
+con Delminio: se la cartella dove sei è già un clone git, chiedi solo «Sono in
+`<la cartella>`: è questo il progetto?»; se no chiedigli la cartella del clone, su questa
+macchina.
 
 **Se un agente prima di te si è fermato a metà**, o il riquadro è già più avanti
 della prima tappa, non ripartire dall'inizio e non fidarti solo del «sei qui»: le
@@ -128,7 +132,8 @@ Cerca soprattutto:
   conosce, li riconosci solo tu leggendone l'inizio.
 
 Poi diglielo in poche righe, coi nomi veri:
-- cosa hai trovato;
+- cosa hai trovato, e solo quello: se non c'è niente, «Niente da importare, il progetto è
+  pulito», senza l'elenco di ciò che hai cercato;
 - cosa farà il collegamento: **prima una copia di sicurezza fuori dal repo**,
   nella sua cartella personale (`~/.local/share/delminio/backup/`), di tutto ciò
   che tocca e di tutte le istruzioni, le memorie e le impostazioni che vede, ogni
@@ -278,7 +283,9 @@ col tempo massimo, 10 minuti (`timeout` 600000), o in background con l'uscita in
 file che rileggi. Fermato a metà, il codice che mostrava non vale più: si rilancia, e
 l'utente approva quello nuovo.
 
-**Prima di lanciarlo, una domanda all'utente** (con ogni CLI): nel suo Delminio ci
+**Prima di lanciarlo, una domanda all'utente** (con ogni CLI) — ⚠️ solo se nel riquadro
+«Collega il computer» ha già il suo ✅, o il riquadro non c'è più: in uno spazio appena
+aperto non c'è nessun altro repo, e non si chiede. Nel suo Delminio ci
 sono già altri repo collegati? Li vede nell'app, nella vista Git. Se ci sono e
 questo è **lo stesso progetto** (lo stesso lavoro, la stessa squadra), lancia con
 la risposta già data, così lo script non si ferma dopo l'approvazione e non serve
@@ -340,7 +347,8 @@ questa sessione. Di' all'utente:
 1. di chiudere questa sessione;
 2. di aprire un terminale nella cartella del progetto e lanciare il comando del
    modello che ha scelto (per esempio `sol6.1` o `opus5.5`: i nomi li ha
-   stampati il punto 4);
+   stampati il punto 4). Se è `zen`, digli perché si chiama così: è il nome dei modelli
+   gratuiti di OpenCode, e in questo progetto si usa al posto di `opencode`;
 3. **con Codex**: al primo avvio risponde sì a «Trust this folder?», e poi con
    `/hooks` dà la fiducia ai ganci del plugin di Delminio («Trust all»): una volta
    sola, gli aggiornamenti di Delminio non la chiedono di nuovo. Senza, Codex

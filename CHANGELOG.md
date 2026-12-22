@@ -7,6 +7,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.29.3 — 22 December 2026
+
+- **Improved**: in a new space the Dashboard shows only the first steps. The rest appears when the first agent opens a session, and the tasks for setting up have a line of their own instead of sitting among the questions waiting for you.
+- **Improved**: the link that approves a computer opens a single question, with the computer's name and the code to compare, instead of taking you into your account settings.
+- **Improved**: in the first steps, if you choose “Nothing: I want to try for free” you go straight to the command to run, and the agent guiding you no longer asks for what it can see by itself.
+- **Improved**: in an English space the options of `delminio vault` have English names: `--from-file`, `--time-bound`, `--all-time-bound`, `--category`. The previous ones still work ([The vault](https://delminio.com/en/guide/vault)).
+- **Fixed**: the name you entered when signing in showed in the menu only after reloading the page, and the acceptance checkbox sat above its sentence.
+- **Fixed**: if you were already signed in and opened the live demo in the same browser, you lost your session. The demo now has a button to go back to your space, and when it expires you go back there on your own. And the demo no longer opens with a notice if you have notifications on.
+
 ### 2.29.2 — 22 December 2026
 
 - **Improved**: agents receive the guide as it is written. A long list arrives whole, instead of stopping halfway, and a command arrives together with the sentence that explains it.

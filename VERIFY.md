@@ -122,11 +122,11 @@ Scripts that a project keeps in `.delminio/` run on your computer with your perm
 - **To Delminio, with every message you send the agent:** the message and the end of the agent's previous answer, to find the relevant memories. Not kept.
 - **To Delminio, while a session works:** the model name and the token counts, kept for 90 days.
 - **To Delminio, at the end of a session:** the handoff, to be checked, and the commit references (hash and repository). Never your code.
-- **To Delminio, about the skills on this computer:** the names and descriptions of the skills, commands, agents and MCP servers your CLIs load, to show them in the app. For an MCP server, also its command or address, with anything that looks like a key masked. Never their text.
+- **To Delminio, about the skills on this computer:** for the skills, commands, agents, plugins and MCP servers of your CLIs, the name, the description and the folder, to show them in the app. For a command with no description, its first line. For an MCP server, also its command or address, without the values of the variables, without what follows the “?” in the address, and with arguments that look like a key masked. Their text arrives only when someone asks to bring them into the team.
 - **To Delminio, when you use it:** the files you and an agent exchange, kept for 7 days.
 - **To your git:** the shared memories, with the deploy key you gave it.
 
-Nothing else is read from your conversations, unless your admin turned on change sign-off in that repository. There, Delminio records a fingerprint of each message you write to the agent, and your words go into the commit message. If the repository is public, your words stay out of the commit, and Delminio keeps them instead.
+Nothing else is read from your conversations, unless your admin turned on change sign-off in that repository. There, Delminio records a fingerprint of each message you write to the agent, and your words go into the commit message. If your admin has marked the repository as public in Delminio, your words stay out of the commit, and Delminio keeps them instead. Without that mark, they go into it.
 
 The full list, server side included: [Your data](https://delminio.com/en/guide/your-data).
 

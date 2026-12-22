@@ -20,13 +20,13 @@ When a step fails: read the message (the scripts say why and what to do), explai
 
 In their browser, the “First steps” card shows the same steps as this text, with “you are here” on the current one: use the same words. Before touching anything, tell them in a few lines:
 
-1. **Your agents** — in the card they switch on the agents they want to work with: only those are created. If they haven't switched any on yet, tell them to do it first, and to switch on the one for the CLI you are.
-2. **The licence** — only on a Delminio you installed yourselves: they paste it into the card.
+1. **Your agents** — in the card they switch on the agents they want to work with: only those are created. If the card's “First install” command started you, they're already on: don't ask. Otherwise tell them to do it first, and to switch on the one for the CLI you are.
+2. **The licence** — only on a Delminio you installed yourselves, where the card puts it first: they paste it there. On Delminio Cloud this step doesn't exist: don't mention it.
 3. **A copy of the memories in git (recommended)** — the repository where Delminio keeps the memories (step 2). It isn't required: if they don't want it now, they press “I'll do it later” and you go on.
 4. **Connect the computer** — you run the command in the project folder, they approve the code in the browser (step 3), then you write the agents' commands on this machine (step 4).
 5. **Start the agent** — they close this session and open the agent again from the new command (step 5). It's the last step and it isn't skipped: only then does the card tick it off.
 
-Before the steps come the checks: what's needed and what's already there (steps 1 and 1b), and for someone starting from zero git and the project (1c). As you go, tell them which step you're on. Ask them **which project** they'll work on with Delminio: the folder of the clone, on this machine.
+Before the steps come the checks: what's needed and what's already there (steps 1 and 1b), and for someone starting from zero git and the project (1c). As you go, tell them which step you're on, with the numbers they read on the card. **Which project** they'll work on with Delminio: if the folder you're in is already a git clone, just ask “I'm in `<the folder>`: is this the project?”; otherwise ask for the folder of the clone, on this machine.
 
 **If an agent before you stopped halfway**, or the card is already past the first step, don't start again from the beginning and don't rely only on “you are here”. Delminio measures the steps before “Connect the computer”, so they hold, but “Connect the computer” counts as done as soon as *any* computer is connected. Do the checks in step 1, then look at this computer:
 
@@ -64,7 +64,7 @@ Look above all for:
 - **notes or context files with any name at all** — a `NOTES.md`, a `CONTEXT.md`, a folder of notes for the agent. The connection doesn't know them; only you can recognise them, by reading how they start.
 
 Then tell them in a few lines, with the real names:
-- what you found;
+- what you found, and only that: if there's nothing, “Nothing to import, the project is clean”, without the list of what you looked for;
 - what the connection will do: **first a backup outside the repository**, in their home folder (`~/.local/share/delminio/backup/`), of everything it touches and of all the instructions, memories and settings it sees, each file checked against the original; then it installs Delminio as a **plugin of the CLI** (the hooks, `/opening` and `/closing`, the memory server). On Claude Code it's switched on only in this project; on Codex and Qwen Code, in the folder Delminio keeps for each of its agents, never in `~/.codex` or `~/.qwen`. Their own hooks stay where they are; a project `/apertura` or `/chiusura` of theirs goes into the backup and comes back when they disconnect; nothing of theirs is deleted;
 - which of the notes files you found you'd put in the backup too.
 
@@ -143,7 +143,7 @@ If in step 1b the user chose some files to add to the backup, pass them in front
 
 **The command waits for the approval up to 10 minutes.** If your CLI stops a command after a while — Claude Code and Qwen Code by default after 2 minutes — run it with the longest time, 10 minutes (`timeout` 600000), or in the background with its output in a file you read back. Stopped halfway, the code it showed is no longer valid: run it again, and the user approves the new one.
 
-**Before running it, one question for the user** (with any CLI): are other repositories already connected to their Delminio? They can see them in the app, in the Git view. If there are and this one is **the same project** (the same work, the same team), run it with the answer already given, so the script doesn't stop after the approval and they don't have to approve twice:
+**Before running it, one question for the user** (with any CLI) — ⚠️ only if “Connect the computer” already has its ✅ on the card, or the card is gone: a space just opened has no other repository, and you don't ask. Are other repositories already connected to their Delminio? They can see them in the app, in the Git view. If there are and this one is **the same project** (the same work, the same team), run it with the answer already given, so the script doesn't stop after the approval and they don't have to approve twice:
 
     DELMINIO_SAME_PROJECT=yes bash <(curl -fsS __DELMINIO_URL__/connect.sh)
 
@@ -172,7 +172,7 @@ If none of the agents switched on is for the CLI you are, `delminio agents` writ
 You started before the connection: you can't see Delminio, and you won't in this session. Tell the user:
 
 1. to close this session;
-2. to open a terminal in the project folder and run the command for the model they chose (for example `sol6.1` or `opus5.5`: step 4 printed the names);
+2. to open a terminal in the project folder and run the command for the model they chose (for example `sol6.1` or `opus5.5`: step 4 printed the names). If it's `zen`, tell them why it's called that: it's the name of OpenCode's free models, and in this project it's used instead of `opencode`;
 3. **with Codex**: on the first start they answer yes to “Trust this folder?”, and then with `/hooks` they trust the hooks of Delminio's plugin (“Trust all”). Only once: Delminio's updates don't ask again. Without it, Codex starts but doesn't hear Delminio;
 4. to type **`/opening`** (with Claude Code and Qwen Code) or **`opening`** (with Codex, without the slash).
 
