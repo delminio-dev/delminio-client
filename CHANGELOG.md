@@ -7,6 +7,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.29.1 — 22 December 2026
+
+- **Improved**: on Delminio Cloud, if you sign in with an account that isn't in any space yet, the page tells you how to get an invitation from your team or ask for a space of your own, and the button opens the site in your language.
+- **Fixed**: when an agent gave its session while editing a memory, Delminio replied that the field had been ignored. The change was saved: the warning no longer appears.
+
 ### 2.29.0 — 22 December 2026
 
 - **New**: with GitLab the sign-off check also runs on pushes to the main branch, as on GitHub and Forgejo. Run `delminio signoffs ci gitlab` again and update the piece in your file ([Sign-offs](https://delminio.com/en/guide/change-sign-off)).
