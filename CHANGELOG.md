@@ -7,6 +7,24 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.29.0 — 22 December 2026
+
+- **New**: with GitLab the sign-off check also runs on pushes to the main branch, as on GitHub and Forgejo. Run `delminio signoffs ci gitlab` again and update the piece in your file ([Sign-offs](https://delminio.com/en/guide/change-sign-off)).
+- **New**: after a rebase, the checks of a sign-off zone run again on the last commit of the branch; for the others, the Sign-offs view and the report say which commit they ran on.
+- **Improved**: if the kit's embedder doesn't start, Delminio Enterprise turns on anyway and search goes by words; the installer says why and how to fix it.
+- **Improved**: the sign-off report works out the state of every change again from the chain, counts words that were changed or removed, and its data has one more column, `words_verified`. `delminio signoffs chain` also checks every device's signature again.
+- **Improved**: when a personal agent moves to the new model, the notice is read and decided by the person who keeps it, not by the admin.
+- **Improved**: a decision about a command, such as `git push*origin*`, also applies when the agent writes it with `git -C`, `sudo` or inside `bash -c`.
+- **Fixed**: a file renamed or moved in the memory repository sent its memory to the trash; and a change made in Delminio while the repository's changes were coming in could be lost. Now the memory stays, and the two versions become a conflict to look at.
+- **Fixed**: a memory or role shared with all spaces replaced the one a space was keeping in the trash.
+- **Fixed**: between two spaces, when many long messages arrived together, the last ones never got there.
+- **Fixed**: when a role was renamed, its agent lost its handoffs, its items and the skills given to it.
+- **Fixed**: in sign-offs, a file moved out of the zone, a change that differed only in spaces, a merge that threw away one branch's changes, and a rejected change redone as another commit all passed as already signed.
+- **Fixed**: in the vault, after starting over from scratch the earlier proposals remained, and the devices still counted the one of a person who is no longer an admin.
+- **Fixed**: when connecting a repository that carried someone else's connection with it, Delminio could read the key from a file named by that repository. Now it neither reads it nor runs it.
+- **Fixed**: when moving a repository from one Delminio to another, a refusal left it disconnected from both.
+- **Fixed**: when a new model took the place of the previous one, “A Claude subscription” in the first steps turned nothing on, and the agent's description still named the earlier model.
+
 ### 2.28.5 — 22 December 2026
 
 - **New**: Claude Code and Codex agents are named after their family — `opus`, `sonnet`, `sol`, `astra` — and follow the latest model of the family tested with Delminio: when Opus 5.6 comes out they switch to it automatically, and the Dashboard says so once, with **OK** and **Back to** for anyone who prefers the previous model. With this update `opus5.5` becomes `opus` and `sol6.2` becomes `sol`; agents with your own names keep them. To keep an agent on one model, pick that model in its card ([Agents](https://delminio.com/en/guide/agents)).

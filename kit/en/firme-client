@@ -184,7 +184,14 @@ FRASI = {
     "prova_non_accettata": "\u26a0\ufe0f  the check for sign-off zone {codice} is new or changed, and nobody on this machine has accepted it yet \u2014 I didn't run it:\n     {comando}\n   Read it and, if you trust it, from your own terminal: delminio accept. Then: delminio signoffs checks\n   Without the check having run, this commit can't be signed.",
     "prova_fallita": "\u274c the check for sign-off zone {codice} did not pass on this commit (exit {uscita}): it can't be signed until it passes on a redone commit.\n     {comando}",
     "prova_passata": "\u2705 the check for sign-off zone {codice} passed on this commit.",
-    "prove_albero_diverso": "\u26a0\ufe0f  the checks of the sign-off zone ({zone}) did not run: the files here are not the same as commit {commit}, and would test something else. When they are: delminio signoffs checks",
+    "prove_albero_diverso": "\u26a0\ufe0f  the signed zone's checks ({zone}) didn't run: the files here are not the ones in commit {commit}, and they would test something else. Outside the commit: {file}. Commit them, move them or have git ignore them, then: delminio signoffs checks",
+    "prove_senza_motore": "\u274c the checks didn't run: Delminio doesn't answer, and without it there's no knowing which ones the zone asks for. Run again when it's back",
+    "descr_controllo_da": " (run on commit {commit}, before the rebase)",
+    "res_stato_diverso": "\u274c {commit}: for Delminio's database it is \u201c{motore}\u201d, for the chain it is \u201c{catena}\u201d. The chain counts, and the database has been changed",
+    "res_urgenza_non_in_catena": "\u274c {commit}: the urgent entry isn't in the chain, Delminio's database has been changed",
+    "catena_vuota": "\u274c there's no chain in {file}: it takes the file written by \u201cdelminio signoffs export\u201d",
+    "catena_firma_no": "\u274c {commit}: {persona}'s sign-off doesn't check out \u2014 {perche}",
+    "catena_firme": "Sign-offs checked again one by one: {n}.",
     "prove_solo_testa": "Checks run on the commit that is here now (HEAD), with the files equal to the commit. For an earlier commit: git rebase --exec \"delminio signoffs checks\" <base>",
     "prove_registrate": "The checks of {commit} are recorded: {esito}.",
     "prove_nessuna": "No sign-off zone asks for checks on {commit}.",
@@ -279,8 +286,20 @@ def _albero_vuoto() -> str:
         r = subprocess.run(['git', 'hash-object', '-t', 'tree', '--stdin'], input=b'', capture_output=True)
         _VUOTO.append(r.stdout.decode().strip())
     return _VUOTO[0]
+_DOVE_NEL_DIFF = re.compile(b'^(?:index [0-9a-f]+\\.\\.[0-9a-f]+.*|@@ -\\d+(?:,\\d+)? \\+\\d+(?:,\\d+)? @@.*)$')
 
 def _patch(da: str, a: str) -> str:
+    d = subprocess.run(['git', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', '-c', 'diff.suppressBlankEmpty=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--binary', '--diff-algorithm=myers', '--no-indent-heuristic', '-U3', '--inter-hunk-context=0', '-O/dev/null', da, a], capture_output=True)
+    if d.returncode or not d.stdout.strip():
+        return ''
+    h = hashlib.sha256()
+    for r in d.stdout.split(b'\n'):
+        if _DOVE_NEL_DIFF.match(r):
+            r = b'@@' if r.startswith(b'@@') else b''
+        h.update(r + b'\n')
+    return h.hexdigest()
+
+def _patch_di_prima(da: str, a: str) -> str:
     d = subprocess.run(['git', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', '--binary', da, a], capture_output=True)
     if d.returncode or not d.stdout.strip():
         return ''
@@ -308,12 +327,15 @@ def _ramo(h: str, nome: str='') -> dict | None:
     return {'nome': nome, 'patch': _patch(base, h) if commit else '', 'commit': commit}
 
 def _file(h: str) -> list:
-    file = git('diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--root', h).split('\x00')
+    if len(_genitori(h)) > 1:
+        return _merge_suoi(h)[:FILE_ZONE_MAX]
+    file = git('diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-r', '-z', '--root', h).split('\x00')
     return [f for f in file if f.strip()][:FILE_ZONE_MAX]
 
 def segni(h: str) -> dict:
     gen = _genitori(h)
-    return {'albero': git('rev-parse', h + '^{tree}'), 'patch': _patch(gen[0] if gen else _albero_vuoto(), h), 'file': _file(h)}
+    da = gen[0] if gen else _albero_vuoto()
+    return {'albero': git('rev-parse', h + '^{tree}'), 'patch': _patch(da, h), 'patch_di_prima': _patch_di_prima(da, h), 'file': _file(h)}
 
 def _parole_nel_messaggio(msg: str) -> tuple[dict, dict]:
     dette = dict(re.findall('^Delminio-(?:Request|Richiesta): (\\d+) ([0-9a-f]{64})\\s*$', msg, re.M))
@@ -355,9 +377,53 @@ def intervallo_di(a: list) -> str:
         return '@{upstream}..HEAD'
     p = _principale()
     return f'{p}..HEAD' if p else 'HEAD~1..HEAD'
+_SUOI: dict = {}
+
+def _merge_suoi(h: str) -> list:
+    if h in _SUOI:
+        return _SUOI[h]
+    gen = _genitori(h)
+    r = subprocess.run(['git', 'merge-tree', '--write-tree', '--no-messages', *gen], capture_output=True, text=True) if len(gen) == 2 else None
+    albero = (r.stdout.split() or [''])[0] if r is not None and r.returncode in (0, 1) else ''
+    if re.fullmatch('[0-9a-f]{40,64}', albero):
+        suoi = [f for f in git('diff-tree', '--name-only', '--no-renames', '-r', '-z', albero, h).split('\x00') if f.strip()]
+    else:
+        suoi = _merge_suoi_a_mano(h, gen)
+    _SUOI[h] = suoi
+    return suoi
+
+def _merge_suoi_a_mano(h: str, gen: list) -> list:
+    base = git('merge-base', *gen[:2])
+
+    def blob(rev):
+        voci = [v.split('\t', 1) for v in git('ls-tree', '-r', '-z', rev).split('\x00') if '\t' in v]
+        return {nome: testa.split()[2] for testa, nome in voci}
+    if not base or len(gen) != 2:
+        return [f for f in git('diff-tree', '--name-only', '--no-renames', '-r', '-z', gen[0], h).split('\x00') if f.strip()]
+    b, uno, due, qui = (blob(base), blob(gen[0]), blob(gen[1]), blob(h))
+    suoi = []
+    for f in sorted(set(b) | set(uno) | set(due) | set(qui)):
+        x, y, z = (uno.get(f), due.get(f), b.get(f))
+        atteso = x if x == y or y == z else y if x == z else _unisci(z, x, y)
+        if qui.get(f) != atteso:
+            suoi.append(f)
+    return suoi
+
+def _unisci(base: str | None, uno: str | None, due: str | None) -> str:
+    import tempfile
+    if not (base and uno and due):
+        return ''
+    with tempfile.TemporaryDirectory() as d:
+        nomi = []
+        for n, o in (('uno', uno), ('base', base), ('due', due)):
+            nomi.append(os.path.join(d, n))
+            with open(nomi[-1], 'wb') as fh:
+                fh.write(subprocess.run(['git', 'cat-file', 'blob', o], capture_output=True).stdout)
+        r = subprocess.run(['git', 'merge-file', '-p', *nomi], capture_output=True)
+        return subprocess.run(['git', 'hash-object', '--stdin'], input=r.stdout, capture_output=True, text=True).stdout.strip() if r.returncode == 0 else ''
 
 def _merge_pulito(h: str) -> bool:
-    return len(_genitori(h)) > 1 and (not git('diff-tree', '--cc', '--no-commit-id', '--name-only', '-r', h))
+    return len(_genitori(h)) > 1 and (not _merge_suoi(h))
 
 class SenzaFirme(Exception):
 
@@ -446,6 +512,10 @@ def _esito(c: dict) -> tuple[str, str]:
         if lg.get('scoperte'):
             return ('zona', F('unita_scoperta', commit=corto, soggetto=sogg, ramo=ramo, zone=', '.join((z['codice'] for z in lg['scoperte']))))
         aperte = [x for x in lg.get('carte') or [] if x['stato'] not in ('firmata', 'libera')]
+        if any((x['stato'] == 'respinta' for x in aperte)):
+            return ('respinta', F('respinta', commit=corto, soggetto=sogg))
+        if any((x['stato'] == 'scartata' for x in aperte)):
+            return ('scartata', F('scartata', commit=corto, soggetto=sogg))
         if lg.get('via') == 'ripreso':
             return ('da_firmare', F('ripresa_da_firmare', commit=corto, soggetto=sogg, ramo=ramo)) if aperte else ('unita', F('ripresa', commit=corto, soggetto=sogg, ramo=ramo))
         if aperte:
@@ -616,6 +686,52 @@ def _dalla_catena(anelli: list) -> dict:
             d['governo'].append({'tipo': tipo, '_seq': a.get('seq'), **x})
     return d
 
+def _stato_in_catena(cid, fatti: dict) -> str:
+    x = fatti['carte'].get(cid)
+    if x is None:
+        return ''
+    if cid in fatti['scartate']:
+        return 'scartata'
+    zone, prove = (list(x.get('zone') or []), list(x.get('prove') or []))
+    for z in fatti['zone_dopo'].get(cid) or []:
+        zone, prove = (zone + list(z.get('zone') or []), z.get('prove') or prove)
+    if not zone:
+        return 'libera'
+    firme, revisioni = (fatti['firme'].get(cid) or [], fatti['revisioni'].get(cid) or [])
+    if any((f.get('significato') == 'respinta' for f in firme)):
+        return 'respinta'
+    dopo, autore = (fatti['prove'].get(cid) or {}, x.get('autore'))
+    girate = [c for c in x.get('controlli') or [] if c.get('codice') not in dopo] + list(dopo.values())
+    passate = {(c.get('codice'), c.get('comando')) for c in girate if c.get('uscita') == 0}
+    if any(((p.get('codice'), p.get('comando')) not in passate for p in prove)) or not any((f.get('significato') == 'autore' and f.get('persona') == autore for f in firme)):
+        return 'da_firmare'
+    altri = {f.get('persona') for f in firme if f.get('significato') == 'revisione' and f.get('persona') != autore and any((r.get('persona') == f.get('persona') or ('persona' not in r and r.get('indipendente')) for r in revisioni))}
+    for z in zone:
+        possono = set((z.get('firme') or {}).get('persone') or ())
+        if len({p for p in altri if not possono or p in possono}) < max(int((z.get('firme') or {}).get('servono') or 0), 2) - 1:
+            return 'da_firmare'
+    return 'firmata'
+
+def _fuori_dalla_catena(c: dict, carte: list, fatti: dict) -> list:
+    fuori = []
+    for k in carte:
+        vero = _stato_in_catena(k['id'], fatti)
+        if vero and vero != k['stato'] and (k['stato'] in ('firmata', 'libera')):
+            fuori.append(F('res_stato_diverso', commit=k['hash'][:10], motore=_nome_stato(k['stato']), catena=_nome_stato(vero)))
+    u = c.get('urgenza')
+    if u and (not any((g['tipo'] == 'urgenza' and g.get('hash') == u.get('hash') for g in fatti['governo']))):
+        fuori.append(F('res_urgenza_non_in_catena', commit=c['hash'][:10]))
+    return fuori
+
+def _parole_del_commit(c: dict, carte: list) -> list:
+    if c['carta'] or not carte:
+        return [(c['hash'], rid, perche) for rid, perche in _parole_rotte(c['hash'], c['msg'], c['carta'])]
+    rotte = []
+    for k in carte:
+        if subprocess.run(['git', 'cat-file', '-e', k['hash'] + '^{commit}'], capture_output=True).returncode == 0:
+            rotte += [(k['hash'], rid, perche) for rid, perche in _parole_rotte(k['hash'], git('log', '-1', '--format=%B', k['hash']), k)]
+    return rotte
+
 def _canonico(d: dict) -> str:
     return json.dumps(d, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
@@ -770,6 +886,9 @@ def _governo(g: dict) -> str:
         return F('gov_zona_ritirata', quando=quando, chi=chi, codice=g.get('codice') or '?')
     return F('gov_zona_cambiata', quando=quando, chi=chi, codice=g.get('codice') or '?', prima=detta(prima), dopo=detta(dopo))
 
+def _carte_di(c: dict) -> list:
+    return [c['carta']] if c['carta'] else (c['fuori'].get('legame') or {}).get('carte') or []
+
 def _parole_dal_git(k: dict) -> list:
     if subprocess.run(['git', 'cat-file', '-e', k['hash'] + '^{commit}'], capture_output=True).returncode:
         return None
@@ -793,6 +912,7 @@ def resoconto(a: list) -> int:
     verdetto, ok = _verifica(anelli)
     fatti = _dalla_catena(anelli)
     altrove = set(d.get('altrove') or [])
+    parole_ok = True
     fatti['governo'] = [g for g in fatti['governo'] if g.get('_seq') not in altrove]
     out = [F('res_titolo', remoto=_remoto() or '?', intervallo=intervallo), '', F('res_generato', quando=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'), anelli=len(anelli), esito=verdetto), '']
     for c in commit:
@@ -801,12 +921,15 @@ def resoconto(a: list) -> int:
         if c['pulito']:
             out.append('')
             continue
-        carte = [c['carta']] if c['carta'] else (c['fuori'].get('legame') or {}).get('carte') or []
+        carte = _carte_di(c)
         if not c['carta'] and carte:
             out.append('- ' + F('res_unita', n=len(carte), ramo=c['fuori']['legame'].get('ramo') or '?'))
             ct = git('log', '-1', '--format=%ct', c['hash'])
             quando = datetime.datetime.fromtimestamp(int(ct), datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if ct.isdigit() else ''
             out.append('- ' + F('res_unito_da', chi=git('log', '-1', '--format=%cn', c['hash']), quando=quando))
+        for riga in _fuori_dalla_catena(c, carte, fatti):
+            out.append('- ' + riga)
+            ok = False
         if not carte:
             out.append('- ' + F('res_git_dice', autore=git('log', '-1', '--format=%an <%ae>', c['hash'])))
         for k in carte:
@@ -825,7 +948,7 @@ def resoconto(a: list) -> int:
             dopo = fatti['prove'].get(k['id']) or {}
             for p in (dalla or k).get('prove') or []:
                 fatta = next((x for x in [dopo.get(p['codice'])] + list((dalla or k).get('controlli') or []) if x and x['codice'] == p['codice'] and (x['comando'] == p['comando'])), None)
-                out.append(dentro + '- ' + (F('descr_controllo', codice=p['codice'], comando=p['comando'], uscita=fatta['uscita']) if fatta else F('res_prova_mancante', codice=p['codice'], comando=p['comando'])))
+                out.append(dentro + '- ' + (F('descr_controllo', codice=p['codice'], comando=p['comando'], uscita=fatta['uscita']) + (F('descr_controllo_da', commit=str(fatta['girata_su'])[:10]) if fatta.get('girata_su') else '') if fatta else F('res_prova_mancante', codice=p['codice'], comando=p['comando'])))
             for r in fatti['revisioni'].get(k['id']) or []:
                 out.append(dentro + '- ' + F('descr_revisione', chi=detto(r['persona']) if r.get('persona') else F('chi_non_detto'), revisore=r['revisore'], esito=_esito_revisione(r), rilievi=r['rilievi'], indipendente=_indipendente(r, k.get('autore', ''))))
             firme_catena = fatti['firme'].get(k['id']) or []
@@ -851,9 +974,9 @@ def resoconto(a: list) -> int:
                     _scrivi_parole(out, parole, dentro)
         if c['carta'] or not carte:
             _scrivi_parole(out, _richieste(c), '')
-            for rid, perche in _parole_rotte(c['hash'], c['msg'], c['carta']):
-                if perche == 'tolte':
-                    out.append('- ' + _dice_rotta(c['hash'], rid, perche).strip())
+        for h, rid, perche in _parole_del_commit(c, carte):
+            out.append('- ' + _dice_rotta(h, rid, perche).strip())
+            parole_ok = False
         file = (c['carta'] or {}).get('file') or _file(c['hash'])
         out.append('- ' + F('res_file', n=len(file), elenco=', '.join((f'`{x}`' for x in file[:30])) + (f' (+{len(file) - 30})' if len(file) > 30 else '')))
         out.append('')
@@ -865,9 +988,10 @@ def resoconto(a: list) -> int:
         conti = {'firmate': 0, 'da_firmare': 0, 'libere': 0, 'senza': 0, 'rotte': 0, 'urgenti': 0}
         for c in commit:
             st = esito(c)[0]
+            conti['rotte'] += len(_parole_del_commit(c, _carte_di(c)))
             chiave = {'firmata': 'firmate', 'unita': 'firmate', 'libera': 'libere', 'pulito': 'libere', 'urgente': 'urgenti', 'senza': 'senza', 'zona': 'senza'}.get(st, 'da_firmare')
             conti[chiave] += 1
-        testo = _html(testo, F('esito', **conti), ok)
+        testo = _html(testo, F('esito', **conti), ok and parole_ok)
     elif dove.lower().endswith('.csv'):
         testo = _csv(commit, fatti, ok)
     elif dove.lower().endswith('.json'):
@@ -878,7 +1002,7 @@ def resoconto(a: list) -> int:
         print(F('res_scritto', file=dove, commit=len(commit)))
     else:
         sys.stdout.write(testo)
-    return 0 if ok else 1
+    return 0 if ok and parole_ok else 1
 _STILE = '\n:root{--fondo:#f6f4ef;--carta:#fff;--testo:#1d1b18;--piano:#6b665c;--oro:#a77d1c;--verde:#2f7d4f;--rosso:#b3362c;--ambra:#b7791f}\n*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--testo);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}\nmain{max-width:980px;margin:0 auto;padding:32px 20px 60px}h1{font:600 26px/1.25 Georgia,serif;margin:0 0 6px}\n.sotto{color:var(--piano);margin:0 0 18px}.conto{background:var(--carta);border-radius:10px;padding:14px 18px;margin:0 0 22px;\nborder-left:5px solid var(--oro);font-weight:600}.catena-ok{border-left-color:var(--verde)}.catena-no{border-left-color:var(--rosso)}\nsection{background:var(--carta);border-radius:10px;padding:16px 20px;margin:0 0 14px;border-left:5px solid #ccc;box-shadow:0 1px 2px #0001}\nsection.ok{border-left-color:var(--verde)}section.no{border-left-color:var(--rosso)}section.urgente{border-left-color:var(--ambra)}\nh2{font:600 17px/1.3 Georgia,serif;margin:0 0 8px}ul{margin:4px 0;padding-left:20px}li{margin:2px 0}\ncode{font:13px ui-monospace,Menlo,Consolas,monospace;background:#efece4;padding:1px 5px;border-radius:4px}\nli.parole{list-style:none}blockquote{margin:2px 0 8px 0;padding:4px 12px;border-left:3px solid var(--oro);background:#faf7ef;font-style:italic}\n@media print{body{background:#fff}section,.conto{box-shadow:none;break-inside:avoid}main{padding:0}}\n'
 
 def _inline_html(t: str) -> str:
@@ -939,7 +1063,7 @@ def _html(testo: str, conto: str, catena_ok: bool) -> str:
     if sezione:
         corpo.append('</section>')
     return f"""<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{html.escape(titolo)}</title><style>{_STILE}</style></head><body><main><h1>{_inline_html(titolo)}</h1><div class="conto {('catena-ok' if catena_ok else 'catena-no')}">{_inline_html(conto)}</div>""" + '\n'.join(corpo) + '</main></body></html>\n'
-COLONNE_CSV = ('commit', 'committed_at', 'subject', 'status', 'author', 'agent', 'zones', 'checks', 'reviews', 'signoffs', 'signoff_devices_verified', 'urgent_by', 'urgent_at', 'urgent_reason', 'chain_verified')
+COLONNE_CSV = ('commit', 'committed_at', 'subject', 'status', 'author', 'agent', 'zones', 'checks', 'reviews', 'signoffs', 'signoff_devices_verified', 'urgent_by', 'urgent_at', 'urgent_reason', 'chain_verified', 'words_verified')
 STATI_CSV = {'firmata': 'signed', 'unita': 'signed_in_branch', 'libera': 'outside_zones', 'pulito': 'merge', 'da_firmare': 'to_sign', 'respinta': 'rejected', 'scartata': 'discarded', 'senza': 'no_signoff', 'zona': 'no_signoff_in_zone', 'urgente': 'urgent'}
 SIGNIFICATI_CSV = {'autore': 'author', 'revisione': 'reviewer', 'respinta': 'rejected'}
 ESITI_CSV = {'pulita': 'clean', 'rilievi': 'findings'}
@@ -952,7 +1076,7 @@ def _righe(commit: list, fatti: dict, catena_ok: bool) -> list:
     righe = []
     for c in commit:
         st, _riga = esito(c)
-        carte = [c['carta']] if c['carta'] else (c['fuori'].get('legame') or {}).get('carte') or []
+        carte = _carte_di(c)
         autori, agenti, zone, prove, rev, firme, buone, uscite, link = ([], [], [], [], [], [], [], [], '')
         for k in carte:
             dalla = fatti['carte'].get(k['id']) or k
@@ -970,7 +1094,9 @@ def _righe(commit: list, fatti: dict, catena_ok: bool) -> list:
                 firme.append((f['persona'], SIGNIFICATI_CSV.get(f['significato'], f['significato']), (f.get('quando') or '')[:19]))
                 buone.append(_dispositivo(f, k, fatti)[1])
         u = c.get('urgenza') or {}
-        righe.append({'commit': c['hash'], 'committed_at': git('log', '-1', '--format=%cI', c['hash']), 'subject': c['soggetto'], 'status': STATI_CSV.get(st, st), 'author': ' '.join(dict.fromkeys(autori)) or git('log', '-1', '--format=%ae', c['hash']), 'agent': ' '.join(dict.fromkeys((a for a in agenti if a))), 'zones': ' '.join(dict.fromkeys(zone)), 'checks': ' '.join(dict.fromkeys(prove)), 'reviews': ' '.join(dict.fromkeys(rev)), 'signoffs': ' '.join((f'{p}:{m}@{q}' for p, m, q in firme)), 'signoff_devices_verified': all(buone) if buone else None, 'urgent_by': u.get('da') or '', 'urgent_at': (u.get('quando') or '')[:19] or None, 'urgent_reason': u.get('perche') or '', 'chain_verified': catena_ok, 'url': link, 'passes': st in PASSANO, 'signed': st in ('firmata', 'unita'), 'urgent': bool(u), 'checks_passed': all((x == 0 for x in uscite)) if uscite else None, 'author_signoffs': sum((1 for _, m, _q in firme if m == 'author')), 'reviewer_signoffs': sum((1 for _, m, _q in firme if m == 'reviewer'))})
+        parole = not _parole_del_commit(c, carte)
+        torna = parole and (not _fuori_dalla_catena(c, carte, fatti))
+        righe.append({'commit': c['hash'], 'committed_at': git('log', '-1', '--format=%cI', c['hash']), 'subject': c['soggetto'], 'status': STATI_CSV.get(st, st), 'author': ' '.join(dict.fromkeys(autori)) or git('log', '-1', '--format=%ae', c['hash']), 'agent': ' '.join(dict.fromkeys((a for a in agenti if a))), 'zones': ' '.join(dict.fromkeys(zone)), 'checks': ' '.join(dict.fromkeys(prove)), 'reviews': ' '.join(dict.fromkeys(rev)), 'signoffs': ' '.join((f'{p}:{m}@{q}' for p, m, q in firme)), 'signoff_devices_verified': all(buone) if buone else None, 'urgent_by': u.get('da') or '', 'urgent_at': (u.get('quando') or '')[:19] or None, 'urgent_reason': u.get('perche') or '', 'chain_verified': catena_ok, 'words_verified': parole, 'url': link, 'passes': st in PASSANO and torna, 'signed': st in ('firmata', 'unita') and torna, 'urgent': bool(u), 'checks_passed': all((x == 0 for x in uscite)) if uscite else None, 'author_signoffs': sum((1 for _, m, _q in firme if m == 'author')), 'reviewer_signoffs': sum((1 for _, m, _q in firme if m == 'reviewer'))})
     return righe
 
 def _csv(commit: list, fatti: dict, catena_ok: bool) -> str:
@@ -1064,8 +1190,22 @@ def catena(a: list) -> int:
     if not a:
         raise Rifiuto(F('uso', cmd=CMD))
     anelli = json.load(open(a[0], encoding='utf-8')).get('anelli') or []
+    if not anelli:
+        print(F('catena_vuota', file=a[0]))
+        return 1
     verdetto, ok = _verifica(anelli)
     print(F('esportata', file=a[0], anelli=len(anelli), esito=verdetto))
+    fatti, buone = (_dalla_catena(anelli), 0)
+    for cid, firme in fatti['firme'].items():
+        k = fatti['carte'].get(cid) or {}
+        for f in firme:
+            riga, torna = _dispositivo(f, k, fatti)
+            if torna:
+                buone += 1
+            else:
+                ok = False
+                print(F('catena_firma_no', commit=(k.get('hash') or '?')[:10], persona=detto(f.get('persona') or '?'), perche=riga))
+    print(F('catena_firme', n=buone))
     if len(a) > 1:
         vecchi = json.load(open(a[1], encoding='utf-8')).get('anelli') or []
         per_seq = {x.get('seq'): x.get('impronta') for x in anelli}
@@ -1239,7 +1379,7 @@ def _commit(a: list) -> int:
         os.remove(incl)
     except OSError:
         pass
-    file = [f for f in git('show', '--name-only', '--format=', '-z', 'HEAD').split('\x00') if f.strip()]
+    file = _file(git('rev-parse', 'HEAD'))
     controlli = list(d.get('controlli') or [])
     fatte = _gira_prove(git('rev-parse', 'HEAD'), file)
     if fatte:
@@ -1268,22 +1408,30 @@ def _segni(a: list) -> int:
     print(json.dumps({'albero': sg['albero'], 'patch': sg['patch'], 'ramo': _ramo(h, '' if nome == 'HEAD' else nome)}))
     return 0
 
-def _prove_chieste(h: str, file: list) -> list:
-    if not file or not URL or (not TOKEN):
+def _prove_chieste(h: str, file: list, *, dillo: bool=False) -> list:
+    if not file:
+        return []
+    if not URL or not TOKEN:
+        if dillo:
+            raise Rifiuto(F('prove_senza_motore'))
         return []
     try:
         r = chiedi('POST', '/api/lock/commit', {'staged': file, 'sessione': '', 'remoto': _remoto()}, attesa=8)
     except Rifiuto:
+        if dillo:
+            raise
         return []
     return (r.get('carta') or {}).get('prove') or []
 
-def _gira_prove(h: str, file: list) -> list | None:
-    prove = _prove_chieste(h, file)
+def _gira_prove(h: str, file: list, prove: list | None=None) -> list | None:
+    prove = _prove_chieste(h, file) if prove is None else prove
     if not prove:
         return []
-    uguale = git('rev-parse', 'HEAD') == h and subprocess.run(['git', 'diff', '--quiet', 'HEAD'], capture_output=True).returncode == 0 and (subprocess.run(['git', 'diff', '--cached', '--quiet', 'HEAD'], capture_output=True).returncode == 0)
-    if not uguale:
-        print(F('prove_albero_diverso', zone=', '.join((p['codice'] for p in prove)), commit=h[:10]), file=sys.stderr)
+    st = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=normal', '--ignore-submodules=none'], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    fuori = [r[3:] for r in st.stdout.splitlines()]
+    if st.returncode or fuori or git('rev-parse', 'HEAD') != h:
+        elenco = ', '.join(fuori[:5]) + (f' (+{len(fuori) - 5})' if len(fuori) > 5 else '')
+        print(F('prove_albero_diverso', zone=', '.join((p['codice'] for p in prove)), commit=h[:10], file=elenco or 'HEAD'), file=sys.stderr)
         return None
     try:
         accettate = set(open(os.environ.get('DELMINIO_ACCETTATE') or git('rev-parse', '--git-path', 'delminio-guardie-accettate'), encoding='utf-8').read().split())
@@ -1314,12 +1462,16 @@ def prove(a: list) -> int:
     if a and git('rev-parse', a[0]) != h:
         print(F('prove_solo_testa'))
         return 2
-    fatte = _gira_prove(h, _file(h))
+    file = _file(h)
+    chieste = _prove_chieste(h, file, dillo=True)
+    if not chieste:
+        print(F('prove_nessuna', commit=h[:10]))
+        return 0
+    fatte = _gira_prove(h, file, chieste)
     if fatte is None:
         return 1
     if not fatte:
-        print(F('prove_nessuna', commit=h[:10]))
-        return 0
+        return 1
     chiedi('POST', '/api/carta/prove', {'hash': h, 'controlli': fatte})
     esito = ', '.join((f"{x['codice']} → {x['uscita']}" for x in fatte))
     print(F('prove_registrate', commit=h[:10], esito=esito))
@@ -1332,10 +1484,21 @@ def _riscritti(a: list) -> int:
         for _vecchio, nuovo in coppie:
             s = segni(nuovo)
             sg[nuovo] = {'albero': s['albero'], 'patch': s['patch'], 'ramo': _ramo(nuovo)}
-    print(json.dumps({'vecchi': [v for v, _ in coppie], 'coppie': coppie, 'segni': sg}))
+    prove = {}
+    if len(a) > 1:
+        try:
+            prove = json.load(open(a[1], encoding='utf-8'))
+        except (OSError, ValueError):
+            prove = {}
+    print(json.dumps({'vecchi': [v for v, _ in coppie], 'coppie': coppie, 'segni': sg, 'testa': git('rev-parse', 'HEAD') if sg else '', 'prove': prove}))
+    return 0
+
+def _prove_rifatte(a: list) -> int:
+    h = git('rev-parse', 'HEAD')
+    print(json.dumps({'hash': h, 'controlli': _gira_prove(h, _file(h)) or []}))
     return 0
 _CI_GITHUB = '# {commento}\nname: delminio-firme\non:\n  pull_request:\n  push:\n    branches: [{ramo}]\njobs:\n  controlla:\n    runs-on: {macchina}\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n      - name: delminio-firme\n        env:\n          DELMINIO_URL: {url}\n          DELMINIO_FIRME_REPO: {repo}\n          DELMINIO_TOKEN: ${{{{ secrets.DELMINIO_FIRME }}}}\n          BASE: ${{{{ github.base_ref }}}}\n          PRIMA: ${{{{ github.event.before }}}}\n        run: |\n          curl -fsS -H "Authorization: Bearer $DELMINIO_TOKEN" "$DELMINIO_URL/static/kit/signoff-client" -o "$RUNNER_TEMP/signoff.py"\n          if [ -n "$BASE" ]; then\n            python3 "$RUNNER_TEMP/signoff.py" controlla "origin/$BASE..HEAD"\n          else\n            case "$PRIMA" in ""|0000000000000000000000000000000000000000) PRIMA=HEAD~1 ;; esac\n            python3 "$RUNNER_TEMP/signoff.py" controlla "$PRIMA..HEAD"\n          fi\n'
-_CI_GITLAB = 'delminio-firme:\n  image: python:3\n  variables:\n    GIT_DEPTH: "0"\n    DELMINIO_URL: {url}\n    DELMINIO_FIRME_REPO: {repo}\n  rules:\n    - if: $CI_PIPELINE_SOURCE == "merge_request_event"\n  script:\n    - git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"\n    - curl -fsS -H "Authorization: Bearer $DELMINIO_FIRME" "$DELMINIO_URL/static/kit/signoff-client" -o signoff.py\n    - DELMINIO_TOKEN="$DELMINIO_FIRME" python3 signoff.py controlla "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME..HEAD"\n'
+_CI_GITLAB = 'delminio-firme:\n  image: python:3\n  variables:\n    GIT_DEPTH: "0"\n    DELMINIO_URL: {url}\n    DELMINIO_FIRME_REPO: {repo}\n  rules:\n    - if: $CI_PIPELINE_SOURCE == "merge_request_event"\n    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n  script:\n    - curl -fsS -H "Authorization: Bearer $DELMINIO_FIRME" "$DELMINIO_URL/static/kit/signoff-client" -o /tmp/signoff.py\n    - |\n      if [ -n "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" ]; then\n        git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"\n        DA=FETCH_HEAD\n      else\n        DA=$CI_COMMIT_BEFORE_SHA\n        case "$DA" in ""|0000000000000000000000000000000000000000) DA=HEAD~1 ;; esac\n      fi\n      DELMINIO_TOKEN="$DELMINIO_FIRME" python3 /tmp/signoff.py controlla "$DA..HEAD"\n'
 
 def _servizio(a: list) -> str:
     if a and a[0] in ('github', 'forgejo', 'gitea', 'gitlab'):
@@ -1496,7 +1659,7 @@ def _gh_segreto(nwo: str) -> bool:
         return False
     print(F('ci_gh_segreto_fatto', repo=nwo))
     return True
-VERBI = {'controlla': controlla, 'descrizione': descrizione, 'resoconto': resoconto, 'esporta': esporta, 'attesta': attesta, 'catena': catena, 'revisione': revisione, 'prove': prove, 'ci': ci, '_richiesta': _richiesta, '_messaggio': _messaggio, '_commit': _commit, '_segni': _segni, '_riscritti': _riscritti}
+VERBI = {'controlla': controlla, 'descrizione': descrizione, 'resoconto': resoconto, 'esporta': esporta, 'attesta': attesta, 'catena': catena, 'revisione': revisione, 'prove': prove, 'ci': ci, '_richiesta': _richiesta, '_messaggio': _messaggio, '_commit': _commit, '_segni': _segni, '_riscritti': _riscritti, '_prove_rifatte': _prove_rifatte}
 
 def main(argv: list) -> int:
     verbo = argv[0] if argv else 'controlla'

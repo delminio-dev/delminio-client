@@ -9,7 +9,7 @@ case "${1:-}" in
       timbro=$(mio_timbro "$pid")
       git interpret-trailers --in-place --if-exists doNothing --trailer "${M_trailer_sessione:-Delminio-Sessione}: $sess${timbro:+ @$timbro}" "$file" 2>/dev/null || true
     fi
-    staged=$(git diff --cached --name-only -z | python3 -c 'import json,sys; print(json.dumps({"staged": [x for x in sys.stdin.read().split("\0") if x], "sessione": sys.argv[1], "remoto": sys.argv[2]}))' "$sess" "$(_remoto)")
+    staged=$(git diff --cached --name-only --no-renames -z | python3 -c 'import json,sys; print(json.dumps({"staged": [x for x in sys.stdin.read().split("\0") if x], "sessione": sys.argv[1], "remoto": sys.argv[2]}))' "$sess" "$(_remoto)")
     controlli_f="$STATO/carta-controlli-$$"; rm -f "$controlli_f"
     if duri=$(chiedi POST /api/lock/commit "$staged"); then
       pid=$(cli_pid || true); nome=""; [ -n "$pid" ] && nome=$(mia_sessione "$pid")
@@ -139,14 +139,21 @@ VERDETTO
     [ -n "$coppie" ] || exit 0
     segni=""; [ -f "$STATO/carta" ] && segni=segni
     f="$STATO/riscritti-$$"; printf '%s\n' "$coppie" > "$f"
+    if [ -n "$segni" ]; then
+      ultimo=$(git reflog -1 --format=%gs HEAD 2>/dev/null)
+      if [ "${ultimo#commit (amend)}" = "$ultimo" ]; then
+        DELMINIO_STATO="$STATO" DELMINIO_URL="$URL" DELMINIO_TOKEN="$TOKEN" DELMINIO_ACCETTATE="$(accettate_file)" \
+          DELMINIO_REMOTO="$(_remoto)" python3 "$(dirname "$0")/firme.py" _prove_rifatte > "$f.prove" || true
+      fi
+    fi
     _staccato bash "$0" post-rewrite-dopo "$f" "$(_remoto)" $segni >/dev/null 2>&1 < /dev/null &
     ;;
   post-rewrite-dopo)
     f=$2
-    corpo=$(python3 "$(dirname "$0")/firme.py" _riscritti ${4:-} < "$f" 2>/dev/null \
+    corpo=$(python3 "$(dirname "$0")/firme.py" _riscritti ${4:-} ${4:+"$f.prove"} < "$f" 2>/dev/null \
               | python3 -c 'import json, sys; d = json.load(sys.stdin); d["remoto"] = sys.argv[1]; print(json.dumps(d))' "$3") \
       && chiedi POST /api/repo/riscritti "$corpo" >/dev/null 2>&1
-    rm -f "$f"
+    rm -f "$f" "$f.prove"
     ;;
   post-commit)
     soggetto=$(git log -1 --format=%s 2>/dev/null)

@@ -59,7 +59,10 @@ Controlla e riporta in una riga per voce:
   nella guida di Delminio è pronta da subito, perché i suoi vettori viaggiano già
   fatti. Gira anche solo su processore: su 6 core una ricerca richiede 0,04 s e
   una memoria media 3 s. Chiede circa 1,6 GB di RAM in più: se la macchina ne ha
-  poca, diglielo. Se ha già un embedder suo (una GPU, Ollama, un servizio della
+  poca, diglielo. L'immagine del servizio viene da `ghcr.io/ggml-org/llama.cpp`: su una
+  rete che lascia passare solo il vostro registro, la si rispecchia lì e si scrive il suo
+  indirizzo in `DELMINIO_EMBEDDER_IMMAGINE`. Se l'embedder non parte, Delminio si accende
+  lo stesso e la ricerca va per parole: l'installatore lo dice, col perché. Se ha già un embedder suo (una GPU, Ollama, un servizio della
   sua rete), nel `.env` rimuove `embedder` da `COMPOSE_PROFILES` e scrive il suo
   indirizzo in `DELMINIO_EMBEDDER_URL`, o lo sceglie dopo dal pannello. Un servizio
   fuori (per esempio `bge-m3` su Cloudflare Workers AI) solo se l'amministratore

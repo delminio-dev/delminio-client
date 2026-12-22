@@ -1189,8 +1189,20 @@ def _ha_gemella(riga, vicine):
             return True
     return False
 _RISPOSTE = 'righe-uscite.md'
-_SEGNO = re.compile('^\\s*(?:##\\s+(?P<memoria>.+?)|-)\\s*\\[(?P<segno>[^\\]]*)\\]\\s*(?P<riga>.*)$')
+_SEGNO = re.compile('^\\s*(?:##\\s+(?P<memoria>.+?)|-)\\s*\\[(?P<resto>.*)$')
 _PERCHE_MIN = 3
+
+def _leggi_segno(testo):
+    m = _SEGNO.match(testo)
+    if not m:
+        return None
+    resto, dentro = (m['resto'], 1)
+    for i, c in enumerate(resto):
+        dentro += (c == '[') - (c == ']')
+        if not dentro:
+            return (m['memoria'], resto[:i], resto[i + 1:].strip())
+    segno, chiusa, riga = resto.partition(']')
+    return (m['memoria'], segno, riga.strip()) if chiusa else None
 
 def _segno_valido(segno):
     s = segno.strip()
@@ -1204,13 +1216,13 @@ def _risposte(casa):
     except OSError:
         return (righe, memorie)
     for r in testo.splitlines():
-        m = _SEGNO.match(r)
-        if not m or not _segno_valido(m['segno']):
+        memoria, segno, riga = _leggi_segno(r) or (None, '', '')
+        if not _segno_valido(segno):
             continue
-        if m['memoria']:
-            memorie[m['memoria'].strip()] = m['segno'].strip()
-        elif m['riga'].strip():
-            righe[_norma(m['riga'])] = m['segno'].strip()
+        if memoria:
+            memorie[memoria.strip()] = segno.strip()
+        elif riga:
+            righe[_norma(riga)] = segno.strip()
     return (righe, memorie)
 
 def _parole(testo):
@@ -4347,7 +4359,7 @@ def main():
     if (nome := ' '.join(str(dati.get('nome_spazio') or '').split())):
         sp['nome'] = _NOMI[url] = nome
     al_lancio = a.comando == 'allinea' and a.al_lancio
-    if al_lancio and sp.get('registro') == dati.get('impronta'):
+    if al_lancio and sp.get('registro') == dati.get('impronta') and (not os.environ.get('DELMINIO_RIALLINEATO')):
         return 3 if os.environ.get('DELMINIO_AL_LANCIO_ATTESO') else 0
     if al_lancio and (not os.environ.get('DELMINIO_AL_LANCIO_ATTESO')):
         print(F('al_lancio'), file=sys.stderr)

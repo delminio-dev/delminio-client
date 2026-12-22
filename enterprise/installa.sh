@@ -98,8 +98,11 @@ M_alias_ssh='memorie: {alias} è un alias del tuo ~/.ssh/config; Delminio, che p
 M_progetto_vuoto='{cartella} è vuota: clonaci il tuo repo (sola lettura per Delminio) quando vuoi'
 M_passo_embedder='L'"'"'embedder'
 M_embedder_scarico='scarico bge-m3 da Hugging Face ({mb} MB, una volta sola): il modello che trasforma i testi in vettori, qui su questa macchina'
-M_embedder_scarico_fallito='il modello non si scarica da {url}. Su un server senza internet scaricalo da un'"'"'altra macchina e mettilo in {file} (impronta sha256 {impronta}), poi rilancia; oppure rimuovi «embedder» da COMPOSE_PROFILES nel .env e la ricerca andrà per parole'
+M_embedder_scarico_fallito='il modello non si scarica da {url}. Su un server senza internet scaricalo da un'"'"'altra macchina e mettilo in {file} (impronta sha256 {impronta}), poi rilancia'
 M_embedder_impronta='{file} non è il modello atteso (l'"'"'impronta sha256 non è {impronta}): eliminalo e rilancia, si riscarica'
+M_embedder_non_parte='l'"'"'embedder del kit non parte: accendo Delminio lo stesso, e la ricerca va per parole finché non c'"'"'è. Le memorie ci sono tutte. Se il motivo qui sopra è l'"'"'immagine che non si scarica, il tuo server deve raggiungere {immagine}, o un tuo registro che la rispecchia, scritto in DELMINIO_EMBEDDER_IMMAGINE nel .env; se è la memoria, servono circa 1,6 GB liberi (docker logs {contenitore}). Sistemato, rilancia installa.sh. Per farne a meno rimuovi «embedder» da COMPOSE_PROFILES nel .env'
+M_embedder_tolto='rimuovo il container dell'"'"'embedder del kit, che nel .env non è più acceso'
+M_compose_vecchio='docker compose è alla versione {ha}, e il kit vuole almeno la {serve}: aggiornalo e rilancia'
 M_embedder_ce='bge-m3 c'"'"'è ({file}, impronta controllata): Delminio lo usa da sé, e il testo delle memorie non esce da questa macchina'
 M_embedder_suo='l'"'"'embedder del kit è spento: Delminio usa {url}'
 M_embedder_nessuno='nel .env non c'"'"'è un embedder: se non l'"'"'hai scelto in Impostazioni, la ricerca va per parole. Per bge-m3 su questa macchina scrivi nel .env COMPOSE_PROFILES=embedder e DELMINIO_EMBEDDER_URL=http://embedder:8080/v1, poi rilancia (INSTALLA.md § Aggiornare)'
@@ -153,6 +156,10 @@ fi
 
 command -v docker >/dev/null || muori "$(_f "$M_manca" cosa docker)"
 docker compose version >/dev/null 2>&1 || muori "$M_manca_compose"
+versione_compose=$(docker compose version --short 2>/dev/null | sed 's/^v//')
+if [[ $versione_compose =~ ^([0-9]+)\.([0-9]+) ]] && (( BASH_REMATCH[1] < 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] < 20) )); then
+  muori "$(_f "$M_compose_vecchio" ha "$versione_compose" serve 2.20)"
+fi
 docker info >/dev/null 2>&1 || muori "$M_docker_muto"
 
 if [ "${1:-}" != indietro ] && [ "${1:-}" != via ] && ! grep -q '^DELMINIO_LICENZA_ACCETTATA=.' .env 2>/dev/null; then
@@ -183,6 +190,18 @@ if [ "${1:-}" != indietro ] && [ "${1:-}" != via ] && ! grep -q '^DELMINIO_LICEN
   approvata="$(date -u +%Y-%m-%dT%H:%M:%SZ) $(printf '%s' "$approva" | tr -d '\n="' | cut -c1-120)"
 fi
 
+_contenitore() { local n; n=$(leggi_env DELMINIO_CONTAINER); printf '%s' "${n:-delminio}"; }
+senza_embedder=""
+accendi() {
+  local immagine
+  if [ -z "$senza_embedder" ]; then
+    docker compose up -d && return 0
+    case ",$(leggi_env COMPOSE_PROFILES)," in *,embedder,*) ;; *) return 1 ;; esac
+  fi
+  immagine=$(leggi_env DELMINIO_EMBEDDER_IMMAGINE)
+  COMPOSE_PROFILES="" docker compose up -d || return 1
+  echo "   ⚠️ $(_f "$M_embedder_non_parte" immagine "${immagine:-ghcr.io/ggml-org/llama.cpp}" contenitore "$(_contenitore)-embedder")" >&2
+}
 leggi_env() { grep -m1 "^$1=" .env | cut -d= -f2- || true; }
 scrivi_env() {
   if grep -q "^$1=" .env; then
@@ -244,7 +263,7 @@ else:
 open("/data/versione_ultimo_avvio", "w").write(prima)' "$ora" "$copia" "$prima" \
     || muori "$(_f "$M_db_non_tornato" volume "$volume")"
   scrivi_env DELMINIO_VERSIONE "$prima"
-  docker compose up -d
+  accendi
   porta=$(leggi_env DELMINIO_PORTA); porta=${porta:-8002}
   for _ in $(seq 1 40); do
     [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$porta/api/auth/check")" != 000 ] && break
@@ -479,21 +498,29 @@ case ",$(leggi_env COMPOSE_PROFILES)," in
     if [ ! -f "$modello" ]; then
       echo "   $(_f "$M_embedder_scarico" mb "$EMBEDDER_MB")"
       mkdir -p "$(dirname "$modello")"
-      curl -fL --retry 3 -o "$modello.parziale" "$EMBEDDER_URL_MODELLO" \
-        || { rm -f "$modello.parziale"; muori "$(_f "$M_embedder_scarico_fallito" url "$EMBEDDER_URL_MODELLO" file "$modello" impronta "$EMBEDDER_IMPRONTA")"; }
-      mv "$modello.parziale" "$modello"
+      if curl -fL --retry 3 -o "$modello.parziale" "$EMBEDDER_URL_MODELLO"; then mv "$modello.parziale" "$modello"
+      else
+        rm -f "$modello.parziale"; senza_embedder=si
+        echo "   ⚠️ $(_f "$M_embedder_scarico_fallito" url "$EMBEDDER_URL_MODELLO" file "$modello" impronta "$EMBEDDER_IMPRONTA")" >&2
+      fi
     fi
-    [ "$(sha256sum "$modello" | cut -d' ' -f1)" = "$EMBEDDER_IMPRONTA" ] \
-      || muori "$(_f "$M_embedder_impronta" file "$modello" impronta "$EMBEDDER_IMPRONTA")"
-    echo "   $(_f "$M_embedder_ce" file "$modello")" ;;
+    if [ -z "$senza_embedder" ] && [ "$(sha256sum "$modello" | cut -d' ' -f1)" != "$EMBEDDER_IMPRONTA" ]; then
+      senza_embedder=si
+      echo "   ⚠️ $(_f "$M_embedder_impronta" file "$modello" impronta "$EMBEDDER_IMPRONTA")" >&2
+    fi
+    [ -n "$senza_embedder" ] || echo "   $(_f "$M_embedder_ce" file "$modello")" ;;
   *)
+    if docker inspect "$(_contenitore)-embedder" >/dev/null 2>&1; then
+      echo "   $M_embedder_tolto"
+      docker rm -f "$(_contenitore)-embedder" >/dev/null 2>&1 || true
+    fi
     url_emb=$(leggi_env DELMINIO_EMBEDDER_URL)
     if [ -n "$url_emb" ]; then echo "   $(_f "$M_embedder_suo" url "$url_emb")"
     else echo "   $M_embedder_nessuno"; fi ;;
 esac
 
 passo "$M_passo_avvio"
-docker compose up -d
+accendi
 contenitore=$(leggi_env DELMINIO_CONTAINER); contenitore=${contenitore:-delminio}
 porta=$(leggi_env DELMINIO_PORTA); porta=${porta:-8002}
 risponde() { [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$porta/api/auth/check")" != 000 ]; }

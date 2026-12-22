@@ -68,7 +68,9 @@ E questo serve per lavorare bene, ma senza si parte lo stesso, e il collegamento
   modello. Uno vostro (una GPU, Ollama, un servizio della vostra rete) si sceglie in
   Impostazioni → Memorie → L'embedder, rimuovendo `embedder` da `COMPOSE_PROFILES` nel
   `.env`. Un servizio fuori, come `bge-m3` su Cloudflare Workers AI, solo se
-  scegliete di far uscire il testo. Senza embedder si parte lo stesso, e le memorie
+  scegliete di far uscire il testo. L'immagine del servizio viene da
+  `ghcr.io/ggml-org/llama.cpp`; se la vostra rete non la raggiunge, rispecchiatela nel
+  vostro registro e scrivetela in `DELMINIO_EMBEDDER_IMMAGINE`. Senza embedder si parte lo stesso, e le memorie
   si cercano per parole, senza la ricerca semantica.
 
 ## Un'installazione, più spazi

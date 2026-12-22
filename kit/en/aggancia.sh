@@ -25,6 +25,7 @@ M_altro_delminio_domanda='   What do I do? [1/2/3] '
 M_altro_delminio_muto=' (it is not responding now, or no longer accepts this clone'"'"'s key)'
 M_altro_delminio_senza_terminale='this clone is already connected to another Delminio ({prima}). From a terminal, choose whether to move it or work on it from both; without a terminal, run again with DELMINIO_ALTRO_DELMINIO=clone for a second clone next to it, connected to this one. Moving needs a person, because it disconnects the other one'
 M_altro_delminio_trasloco_terminale='moving is done from a terminal: it disconnects the other one, and a person decides that'
+M_altro_delminio_nel_repo='this repository carries a committed .claude/delminio.sh: it isn'"'"'t your connection, and I won'"'"'t run it. Remove it from the repository (git rm --cached .claude/delminio.sh, then delete it) and run again'
 M_altro_delminio_non_staccato='the connection to the other one is still here: nothing done. Run again whenever you like'
 M_altro_delminio_cartella_c_e='{cartella} already exists: I won'"'"'t touch it. Move it, or clone wherever you like and connect from there'
 M_altro_delminio_senza_remoto='this clone has no remote to clone another one from: clone it yourself and connect from there'
@@ -563,8 +564,9 @@ _istanza_di() {
   [ -n "$2" ] || return 0
   curl -sS -m 8 -K <(_chiave "$2") "$1/api/eseguibili" 2>/dev/null | campo istanza
 }
+_client_del_repo() { git ls-files --error-unmatch .claude/delminio.sh >/dev/null 2>&1; }
 _collegamento_di_prima() {
-  python3 - .claude/delminio.sh <<'PRIMA'
+  python3 - .claude/delminio.sh "$(_client_del_repo && echo si)" <<'PRIMA'
 import os, shlex, sys
 testa = {}
 try:
@@ -576,11 +578,15 @@ except (OSError, ValueError):
     pass
 token = testa.get("TOKEN", "")
 token = "" if token.startswith("$") else token
+nostra = os.path.realpath(os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "delminio"))
+dove = os.path.realpath(os.path.expanduser(testa.get("FILE_TOKEN") or "/"))
 if testa.get("FILE_TOKEN"):
     try:
-        token = open(os.path.expanduser(testa["FILE_TOKEN"]), encoding="utf-8").read().strip()
-    except OSError:
+        token = open(dove, encoding="utf-8").read().strip() if dove.startswith(nostra + os.sep) else ""
+    except (OSError, ValueError):
         token = ""
+if sys.argv[2] == "si":
+    token = ""
 print(testa.get("URL", "").rstrip("/"))
 print(token)
 PRIMA
@@ -620,8 +626,8 @@ if [ -f .claude/delminio.sh ]; then
     case "$scelta" in
       1|trasloca|move)
         ha_terminale || muori "$M_altro_delminio_trasloco_terminale"
-        bash .claude/delminio.sh stacca || true
-        [ ! -f .claude/delminio.sh ] || muori "$M_altro_delminio_non_staccato" ;;
+        _client_del_repo && muori "$M_altro_delminio_nel_repo"
+        trasloco=si ;;
       2|clona|clone) _secondo_clone "$accanto" ;;
       *) echo "$M_altro_delminio_niente" >&2; exit 0 ;;
     esac
@@ -630,9 +636,10 @@ fi
 remoto_repo=""
 [ -n "$nome_remoto" ] && remoto_repo=$(_senza_alias "$(git remote get-url "$nome_remoto" 2>/dev/null | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#')" || true)
 conferma=false
-{ [ -f .claude/delminio.sh ] || [ "${DELMINIO_STESSA_STORIA:-}" = si ]; } && conferma=true
+{ { [ -f .claude/delminio.sh ] && [ -z "${trasloco:-}" ]; } || [ "${DELMINIO_STESSA_STORIA:-}" = si ]; } && conferma=true
 remoto_prima=$(sed -n 's/^REMOTO=//p' .claude/delminio.sh 2>/dev/null | head -1 | sed 's/\\\(.\)/\1/g' || true)
 [ -z "$remoto_prima" ] && [ -f .claude/delminio.sh ] && [ -n "$remoto_repo" ] && remoto_prima="locale:$(basename "$radice")"
+[ -z "${trasloco:-}" ] || remoto_prima=""   # quello è il nome che aveva di là
 corpo_repo=$(python3 -c 'import json,sys; print(json.dumps({"remoto": sys.argv[1], "nome": sys.argv[2], "conferma": sys.argv[3] == "true", "prima": sys.argv[4]}))' "$remoto_repo" "$(basename "$radice")" "$conferma" "$remoto_prima")
 repo=$(curl -sS -m 10 -w '\n%{http_code}' -X POST -K <(_chiave "$token") -H "Content-Type: application/json" --data-binary "$corpo_repo" "$URL/api/repo" 2>/dev/null) || repo=""
 _no_del_motore "$repo"; repo=${repo%$'\n'*}
@@ -652,6 +659,10 @@ if [ -n "$repo" ] \
        curl -sS -m 10 -X POST -K <(_chiave "$token") -H "Content-Type: application/json" --data-binary "$corpo_repo" "$URL/api/repo" >/dev/null 2>&1 || true ;;
     *) muori "$M_altra_storia" ;;
   esac
+fi
+if [ -n "${trasloco:-}" ]; then
+  bash .claude/delminio.sh stacca || true
+  [ ! -f .claude/delminio.sh ] || muori "$M_altro_delminio_non_staccato"
 fi
 
 imp=$(curl -sS -m 10 -w '\n%{http_code}' -K <(_chiave "$token") "$URL/api/impostazioni" 2>/dev/null || true)
