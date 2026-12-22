@@ -7,6 +7,18 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.29.2 — 22 December 2026
+
+- **Improved**: agents receive the guide as it is written. A long list arrives whole, instead of stopping halfway, and a command arrives together with the sentence that explains it.
+- **Improved**: **Bring to the team**, in the Skills view, is also for members with the **Team** area, not only for the admin ([Skills](https://delminio.com/en/guide/skills)).
+- **Improved**: the guide explains what to do when the agent can't talk to Delminio, how to install and update Delminio Enterprise, and has examples for the vault, the follow-ups and the protected decisions ([Frequently asked questions](https://delminio.com/en/guide/faq)).
+- **Improved**: for the auditor there is a public document on how to verify change sign-off without Delminio, with the client alone.
+- **Fixed**: a command with an asterisk or a “greater than” sign, read from the guide by an agent, arrived without that sign.
+- **Fixed**: with “Multiple agents” off, the agent did not get the files sent from the phone, the exceptions granted and the secrets granted.
+- **Fixed**: in English spaces created from the site, the review of the memories had an Italian name and pointed to a memory that isn't there. It's now in the language of the space, also in the ones already open.
+- **Fixed**: in the first steps, the choice “Nothing: I want to try for free” (and the others under “What do you already have?”) could switch off by itself before you saved it, when the network dropped and came back.
+- **Fixed**: at closing, the agent reported a git error if you hadn't connected a repository for the memories yet. Nothing is broken, and it no longer says so.
+
 ### 2.29.1 — 22 December 2026
 
 - **Improved**: on Delminio Cloud, if you sign in with an account that isn't in any space yet, the page tells you how to get an invitation from your team or ask for a space of your own, and the button opens the site in your language.

@@ -271,7 +271,6 @@ M_aiuto='I comandi di Delminio: si lanciano nella cartella di un progetto colleg
   delminio consegna-di S<numero>    la consegna intera di una sessione
   delminio errori [giorni]          le chiamate di tool fallite su questo computer, in breve
   delminio revisione                i controlli automatici del progetto, quelli della revisione
-  delminio invia <file> ["nota"]    manda un file a chi lavora con te: lo trova nella vista File
   delminio app-codex [via|no]       Delminio nell'"'"'app desktop di Codex
   delminio firme controlla [da..a]   le modifiche di un ramo: firmate, da firmare, con le parole cambiate
   delminio firme descrizione [da..a] il testo di una pull request: le parole della persona e i fatti

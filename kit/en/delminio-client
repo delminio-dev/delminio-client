@@ -271,7 +271,6 @@ M_aiuto='Delminio'"'"'s commands: run them in the folder of a connected project.
   delminio handoff-of S<number>     a session'"'"'s whole handoff
   delminio errors [days]           the tool calls that failed on this computer, in short
   delminio review                   the project'"'"'s automatic checks, those of the review
-  delminio send <file> ["note"]     sends a file to the people you work with: they find it in the Files view
   delminio app-codex [via|no]       Delminio in the Codex desktop app
   delminio signoffs check [a..b]     a branch'"'"'s changes: signed, to sign, with changed words
   delminio signoffs description [a..b] the text of a pull request: the person'"'"'s words and the facts

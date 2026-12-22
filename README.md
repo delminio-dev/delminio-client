@@ -9,7 +9,7 @@
 <p align="center">Persistent memory and rules for Claude Code, Codex, Qwen Code and OpenCode.<br>Every session picks up where the last one stopped, and stops where you tell it to.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.29.1-1f2937" alt="version 2.29.1">
+  <img src="https://img.shields.io/badge/version-2.29.2-1f2937" alt="version 2.29.2">
   <img src="https://img.shields.io/badge/releases-signed-15803d" alt="signed releases">
   <img src="https://img.shields.io/badge/licence-source--available-6b7280" alt="source-available licence">
   <img src="https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8" alt="cloud hosted in the EU">
@@ -123,7 +123,7 @@ Each space has its own memories, Backlog and decisions, and none reads another's
 - **Past handoffs are searchable**: the agent finds the session that already solved the problem.
 - **Agent roles, skills, commands, MCP servers and plugins** reach every agent of the team, on every computer.
 - **CLI versions machine by machine**, and none updates itself unless you say so.
-- **Change sign-off** (on request): on the files you choose, a change reaches the main branch only with passing tests, a recorded review and two people's sign-off, each with a passkey.
+- **Change sign-off** (on request): on the files you choose, a change needs passing tests, a recorded review and two people's sign-off, each with a passkey. Make it a required check in your CI, and an unsigned change can't be merged. Auditors can recheck the trail without Delminio: [`SIGNOFF.md`](SIGNOFF.md).
 - **An outside agent**, such as a reviewer, with its own memory and only what you open to it. It doesn't take a seat.
 - **Usage**: every call the agents made, and the tokens each session is using, live.
 - **A photo or a PDF from your phone** straight into an agent's folder.
@@ -143,7 +143,6 @@ Your agent does almost everything by itself, and runs its own commands. These ar
 | `delminio agents` | Set up this space's agents on this computer; `agents status` shows their versions |
 | `delminio connect-all` | Connect all the space's projects on this computer at once |
 | `delminio vault list` | The secrets your agents can ask for |
-| `delminio send <file> "note"` | Send a file to the people you work with |
 | `delminio review` | The project's automatic checks |
 | `delminio errors [days]` | The tool calls that failed on this computer; they never leave it |
 | `delminio signoffs check [a..b]` | Signed, to sign, changed: exits with 1 if a sign-off is missing, for your CI |
@@ -174,7 +173,7 @@ This repository is the **client**: everything Delminio runs on your computer, pu
 ssh-keygen -Y verify -f allowed_signers -I rilasci@delminio.com -n delminio-kit -s FIRMA.sig < FIRMA
 ```
 
-How to check a release and an image yourself, what the client writes and where, and exactly what leaves your machine: [`VERIFY.md`](VERIFY.md). Security issues: [security@delminio.com](mailto:security@delminio.com) · [`SECURITY.md`](SECURITY.md)
+How to check a release and an image yourself, what the client writes and where, and exactly what leaves your machine: [`VERIFY.md`](VERIFY.md). For auditors: [`SIGNOFF.md`](SIGNOFF.md). Security issues: [security@delminio.com](mailto:security@delminio.com) · [`SECURITY.md`](SECURITY.md)
 
 ## FAQ
 

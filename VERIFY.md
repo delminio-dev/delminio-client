@@ -19,6 +19,7 @@ The same key is printed on [delminio.com/en/security](https://delminio.com/en/se
 ```
 curl -fsSO https://<your-delminio>/static/kit/FIRMA
 curl -fsSO https://<your-delminio>/static/kit/FIRMA.sig
+curl -fsSO https://<your-delminio>/static/kit/aggancia.sh
 printf 'rilasci@delminio.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpJpAP6o9ATpruI8Stf85bQMwgmrVlsmY3JSvkDDwl0\n' > allowed_signers
 ssh-keygen -Y verify -f allowed_signers -I rilasci@delminio.com -n delminio-kit -s FIRMA.sig < FIRMA
 sha256sum aggancia.sh    # the result must appear in FIRMA
@@ -100,17 +101,33 @@ On your computer, in your home folder:
 | `~/.local/share/delminio/opencode/` | The OpenCode versions chosen in the Agents view, checked against the npm registry's integrity, and the mark on the conversations to delete, if you chose it. Your OpenCode and its data (`~/.local/share/opencode`) are not touched |
 | `~/.codex/config.toml` | Only if you use the Codex app and said yes to `delminio app-codex`: Delminio's plugin, its marketplace and the permission for its two tools. The rest of the file does not change ([The desktop apps](https://delminio.com/en/guide/desktop-apps)) |
 | `~/.claude.json` | Only if Claude Code does not take the plugin: the line of Delminio's server for this project, without the token (the client reads it from its file) |
+| `~/.local/state/delminio/errori-strumenti.jsonl` | The tool calls that failed, for `delminio errors`. It never leaves the computer |
 | `~/.cache/delminio-*` | Temporary work: the state of the sessions, the commands waiting |
 
 The token in `~/.config/delminio/` is readable only by you: treat it like a password.
+
+Your agent sees Delminio as an MCP server with two tools, one that reads and one that writes. These are the names each CLI shows when it asks for a permission:
+
+| CLI | The two tools |
+|---|---|
+| Claude Code | `mcp__plugin_delminio_memoria__delminio` and `mcp__plugin_delminio_memoria__delminio_write`; without the plugin `mcp__memoria__delminio` and `mcp__memoria__delminio_write` |
+| Codex | `delminio` and `delminio_write`, in the `mcp__memoria` group |
+| Qwen Code | `mcp__memoria__delminio` and `mcp__memoria__delminio_write` |
+| OpenCode | `memoria_delminio` and `memoria_delminio_write` |
+
+Scripts that a project keeps in `.delminio/` run on your computer with your permissions. Only the ones you wrote run on their own. One that arrives in someone else's commit stays off until you've read it and run `delminio accept`.
 
 ## What leaves your computer
 
 - **To Delminio, with every message you send the agent:** the message and the end of the agent's previous answer, to find the relevant memories. Not kept.
 - **To Delminio, while a session works:** the model name and the token counts, kept for 90 days.
 - **To Delminio, at the end of a session:** the handoff, to be checked, and the commit references (hash and repository). Never your code.
+- **To Delminio, about the skills on this computer:** the names and descriptions of the skills, commands, agents and MCP servers your CLIs load, to show them in the app. For an MCP server, also its command or address, with anything that looks like a key masked. Never their text.
+- **To Delminio, when you use it:** the files you and an agent exchange, kept for 7 days.
 - **To your git:** the shared memories, with the deploy key you gave it.
 
-Nothing else is read from your conversations. The full list, server side included: [Your data](https://delminio.com/en/guide/your-data).
+Nothing else is read from your conversations, unless your admin turned on change sign-off in that repository. There, Delminio records a fingerprint of each message you write to the agent, and your words go into the commit message. If the repository is public, your words stay out of the commit, and Delminio keeps them instead.
+
+The full list, server side included: [Your data](https://delminio.com/en/guide/your-data).
 
 Security issues: [security@delminio.com](mailto:security@delminio.com) · [`SECURITY.md`](SECURITY.md)
