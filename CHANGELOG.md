@@ -5,7 +5,20 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 21 December 2026
 
-**Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
+**Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
+
+### 2.30.0 — 23 December 2026
+
+- **New**: the [first start](https://delminio.com/en/guide/first-steps#the-first-start) begins with one question, who you are and what you want to do, instead of ten tasks. If the project already exists, the agent offers a tour of the code, one area at a time. The rest arrives when the project gives a reason for it, and if you say no it isn't repeated. The tasks of the old first start that nobody had touched close by themselves; the ones you worked on stay.
+- **New**: after four weeks a follow-up suggests rereading the answers of the first day.
+- **New**: when you create a space you say who it's for. If it's for someone else, the questions about the project wait for that person.
+- **Improved**: if you are in more than one space, the box that approves a computer says which space it will join.
+- **Improved**: in the Dashboard, the tasks waiting for your decision are one line that takes you to the Backlog, where you approve or reject them. The buttons stay in the Dashboard for exceptions, because an agent is stopped there.
+- **Improved**: if you are on your own in the space, approving a task no longer asks who to give it to. You assign it afterwards, and external agents have a group of their own.
+- **Fixed**: with more than one space, the people you can assign a task to also included those who work only in another space.
+- **Fixed**: a commit with a very large number of files didn't reach Delminio, and with [sign-offs](https://delminio.com/en/guide/change-sign-off) on it was left without its own.
+- **Fixed**: when you connected an empty folder, the agent asked for a repository and a GitHub account. Now it sets up the folder by itself.
+- **Fixed**: on the phone, the text of a task with a long path ran off the screen.
 
 ### 2.29.4 — 23 December 2026
 

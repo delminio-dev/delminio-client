@@ -163,11 +163,12 @@ VERDETTO
     carta=""
     [ -f "$(dirname "$0")/firme.py" ] && carta=$(DELMINIO_STATO="$STATO" DELMINIO_URL="$URL" DELMINIO_TOKEN="$TOKEN" \
       DELMINIO_ACCETTATE="$(accettate_file)" DELMINIO_REMOTO="$(_remoto)" python3 "$(dirname "$0")/firme.py" _commit "$sess")
-    corpo=$(DELMINIO_RIGHE="$righe" DELMINIO_CARTA="$carta" python3 -c '
+    corpo=$(printf '%s\0%s' "$carta" "$righe" | python3 -c '
 import json, os, sys
+carta, _, numstat = sys.stdin.buffer.read().decode("utf-8", "replace").partition("\0")
 d = dict(zip(("remoto", "hash", "sessione", "soggetto"), sys.argv[1:]))
 file = []
-for r in os.environ.get("DELMINIO_RIGHE", "").splitlines():
+for r in numstat.splitlines():
     p = r.split("\t", 2)
     if len(p) == 3 and p[0].isdigit() and p[1].isdigit():
         file.append((p[2].split("/")[:-1], int(p[0]) + int(p[1])))
@@ -179,9 +180,9 @@ for livelli in (3, 2, 1):
     if len(righe) <= 150:
         break
 d["righe"] = righe
-if os.environ.get("DELMINIO_CARTA"):
-    d["carta"] = json.loads(os.environ["DELMINIO_CARTA"])
-if d.get("sessione") and os.environ.get("DELMINIO_RIGHE") and os.environ.get("DELMINIO_NOMI_PY"):
+if carta:
+    d["carta"] = json.loads(carta)
+if d.get("sessione") and numstat and os.environ.get("DELMINIO_NOMI_PY"):
     import subprocess
     exec(os.environ["DELMINIO_NOMI_PY"])
     try:

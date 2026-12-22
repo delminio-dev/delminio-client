@@ -26,7 +26,7 @@ In their browser, the “First steps” card shows the same steps as this text, 
 4. **Connect the computer** — you run the command in the project folder, they approve the code in the browser (step 3), then you write the agents' commands on this machine (step 4).
 5. **Start the agent** — they close this session and open the agent again from the new command (step 5). It's the last step and it isn't skipped: only then does the card tick it off.
 
-Before the steps come the checks: what's needed and what's already there (steps 1 and 1b), and for someone starting from zero git and the project (1c). As you go, tell them which step you're on, with the numbers they read on the card. **Which project** they'll work on with Delminio: if the folder you're in is already a git clone, just ask “I'm in `<the folder>`: is this the project?”; otherwise ask for the folder of the clone, on this machine.
+Before the steps come the checks: what's needed and what's already there (steps 1 and 1b), and for someone starting from zero git and the project (1c). As you go, tell them which step you're on, with the numbers they read on the card. **Which project** they'll work on with Delminio: if the folder you're in is already a git clone, just ask “I'm in `<the folder>`: is this the project?”; if it's empty, “Are we starting from scratch, in this folder?”; otherwise ask which folder on this computer holds the project.
 
 **If an agent before you stopped halfway**, or the card is already past the first step, don't start again from the beginning and don't rely only on “you are here”. Delminio measures the steps before “Connect the computer”, so they hold, but “Connect the computer” counts as done as soon as *any* computer is connected. Do the checks in step 1, then look at this computer:
 
@@ -72,7 +72,11 @@ Wait for their approval, and ask which files to add to the backup. Don't open or
 
 ## 1c. Git and the project — for someone starting from zero
 
-If the project is already a clone with a remote (step 1) and the user handles their git host on their own, skip to step 2. If not, do these steps together. At each step ask whether they already know how to do it: what they know, you skip.
+If the project is already a clone with a remote (step 1) and the user handles their git host on their own, skip to step 2.
+
+**If the folder is empty or nearly so**, the person in front of you may not know what git or a repository is, and they don't need to in order to start. Don't ask for an account: inside the folder you prepare `git init`, a `README.md` with one line and the first commit yourself, and tell them in one line: “I've set up the folder, so the work can always be taken back”. The online copy can be made whenever they like: at step 2, “I'll do it later” is enough. Go further only if they're the one to mention GitHub or their git.
+
+For everyone else, do these steps together. At each step ask whether they already know how to do it: what they know, you skip.
 
 **Where the code lives.** Ask whether they have an account on a git host (GitHub, GitLab, their company's git).
 - **They don't**: suggest **GitHub** — free, with private repositories, reachable from Delminio Cloud. They create the account themselves in the browser, at `https://github.com/signup`; you wait until they say done.

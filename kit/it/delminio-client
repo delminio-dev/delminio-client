@@ -1493,7 +1493,38 @@ if albero:
             if os.path.isfile(os.path.join(c, d, "fatti.json")) and not os.path.exists(os.path.join(c, d, "RIPASSATO")):
                 p = os.path.join(c, d)
                 prima.append(os.path.relpath(p, albero) if p.startswith(albero + os.sep) else p)
+def _progetto():
+    import re
+    def _g(*a, d=albero):
+        try:
+            return subprocess.run(["git", "-C", d, *a], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+    di_servizio = re.compile(r"\.(claude|codex|qwen|opencode|delminio)/|\.git|(README|LICEN[SC]E|CLAUDE|AGENTS|QWEN|GEMINI)\b")
+    file = [r for r in _g("ls-files").splitlines() if not di_servizio.match(r)]
+    commit = _g("rev-list", "--count", "HEAD").strip()
+    segni = {"ci": r"\.(github|gitea|forgejo)/workflows/|\.gitlab-ci\.yml$|\.circleci/|(.*/)?Jenkinsfile$|(azure|bitbucket)-pipelines",
+             "servizi": r"(.*/)?((docker-)?compose[^/]*\.ya?ml|Dockerfile[^/]*)$",
+             "migrazioni": r"(.*/)?(migrations?|alembic|migrate)/|(.*/)?prisma/schema"}
+    tutti = _g("ls-files").splitlines()
+    ci_sono = [k for k, m in segni.items() if any(re.match(m, r) for r in tutti)]
+    def _casa(d):
+        m = re.match(r"(?:\w+://)?(?:[^@/]*@)?([^/:]+)(?::\d+)?[/:]([^/]+)/", _g("config", "--get", "remote.origin.url", d=d).strip())
+        return m and (m.group(1).lower(), m.group(2).lower())
+    sopra, mia, accanto = os.path.dirname(albero), _casa(albero), False
+    for n in sorted(os.listdir(sopra))[:80] if mia else []:
+        d = os.path.join(sopra, n)
+        if d != albero and os.path.isdir(os.path.join(d, ".git")) \
+                and not os.path.isfile(os.path.join(d, ".claude", "delminio.sh")) and _casa(d) == mia:
+            accanto = True
+            break
+    return {"pieno": len(file) >= 10 or (commit.isdigit() and int(commit) >= 10), "segni": ci_sono, "accanto": accanto}
+try:
+    progetto = _progetto() if albero else None
+except Exception:
+    progetto = None
 print(json.dumps({"processo": processo, "albero": albero, "agente": agente, "dove": dove,
+                  "progetto": progetto,
                   "commit": commit, "avvisi": avvisi[:12], "propri": propri, "remoto": remoto,
                   "repo_no": json.loads(os.environ.get("DELMINIO_REPO_NO") or "[]"),
                   "conversazione": conversazione, "prima": prima,

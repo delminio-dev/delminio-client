@@ -67,8 +67,8 @@ niente, diglielo in poche righe:
 Prima delle tappe, i controlli: cosa serve e cosa c'è già (punti 1 e 1b), e per chi comincia da zero il git e il progetto (1c). Man mano,
 digli a che tappa siete, coi numeri che legge nel riquadro. **Su quale progetto** lavorerà
 con Delminio: se la cartella dove sei è già un clone git, chiedi solo «Sono in
-`<la cartella>`: è questo il progetto?»; se no chiedigli la cartella del clone, su questa
-macchina.
+`<la cartella>`: è questo il progetto?»; se è vuota, «Partiamo da zero, in questa
+cartella?»; se no chiedigli in quale cartella di questo computer sta il progetto.
 
 **Se un agente prima di te si è fermato a metà**, o il riquadro è già più avanti
 della prima tappa, non ripartire dall'inizio e non fidarti solo del «sei qui»: le
@@ -152,8 +152,17 @@ copia non li prende e il collegamento non li tocca.
 ## 1c. Il git e il progetto — per chi comincia da zero
 
 Se il progetto è già un clone con un remoto (punto 1) e l'utente usa da sé il suo
-git host, salta al punto 2. Se no, fate questi passi insieme. A ogni passo
-chiedigli se lo sa già fare: quello che sa, lo salti.
+git host, salta al punto 2.
+
+**Se la cartella è vuota o quasi**, chi hai davanti forse non sa cosa siano git o un
+repository, e per cominciare non gli serve saperlo. Non chiedergli un account: dentro la
+cartella prepari tu `git init`, un `README.md` con una riga e il primo commit, e glielo
+dici in una riga: «ho preparato la cartella, così il lavoro si può sempre riportare
+indietro». La copia online si può fare quando vuole: al punto 2 basta «Lo faccio dopo».
+Vai oltre solo se è lui a parlare di GitHub o del suo git.
+
+Per gli altri, fate questi passi insieme. A ogni passo chiedigli se lo sa già fare: quello
+che sa, lo salti.
 
 **Dove sta il codice.** Chiedigli se ha un account su un git host (GitHub,
 GitLab, il git della sua azienda).
