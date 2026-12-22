@@ -3275,8 +3275,11 @@ def raccogli_skill(radice, versioni_qwen, scelte=None):
 _COMANDI = (('.claude/commands', 'claude'), ('.qwen/commands', 'qwen'))
 _AGENTI = (('.claude/agents', 'claude'), ('.qwen/agents', 'qwen'))
 _PEZZO_PESO = 100000
-_CHIAVE_FLAG = re.compile('^--?(?:[\\w-]*(?:token|key|secret|password|passwd|pass|auth|credential)[\\w-]*)$', re.I)
-_CHIAVE_VALORE = re.compile('(?:^(?:sk-|ghp_|gho_|ghs_|github_pat_|xox[abpr]-|glpat-|AKIA|AIza)\\S+)|(?:^(?=[^/.]*\\d)(?=[^/.]*[A-Za-z])[A-Za-z0-9_+=-]{24,}$)')
+_CHIAVE_NOME = '[\\w-]*(?:token|key|secret|password|passwd|pass|auth|credential)[\\w-]*'
+_CHIAVE_FLAG = re.compile('^--?' + _CHIAVE_NOME + '$', re.I)
+_CHIAVE_ASSEGNATA = re.compile('^(' + _CHIAVE_NOME + ')=.', re.I | re.S)
+_CHIAVE_INTESTAZIONE = re.compile('^(' + _CHIAVE_NOME + '|cookie)\\s*:\\s*\\S', re.I)
+_CHIAVE_VALORE = re.compile('(?:^(?:sk[-_]|eyJ|ghp_|gho_|ghs_|github_pat_|xox[abpr]-|glpat-|AKIA|AIza)\\S+)|(?:^(?=[^/.]*\\d)(?=[^/.]*[A-Za-z])[A-Za-z0-9_+=-]{24,}$)')
 NASCOSTO = '•••'
 
 def _testa_md(testo):
@@ -3348,18 +3351,47 @@ def _cartella_da_leggere(p, radice):
         return '~/' + os.path.relpath(p, casa)
     return p
 
+def _percorso_pulito(percorso):
+    return '/'.join((NASCOSTO if _CHIAVE_VALORE.search(urllib.parse.unquote(x)) else x for x in percorso.split('/')))
+
+def _indirizzo_in_riga(a):
+    try:
+        u = urllib.parse.urlsplit(a)
+    except ValueError:
+        return NASCOSTO
+    prima, chiocciola, host = u.netloc.rpartition('@')
+    return u.scheme + '://' + (NASCOSTO + '@' if chiocciola else '') + host + _percorso_pulito(u.path) + ('?' + NASCOSTO if u.query else '') + ('#' + NASCOSTO if u.fragment else '')
+
+def _pezzo_pulito(a):
+    m = _CHIAVE_ASSEGNATA.match(a) or _CHIAVE_INTESTAZIONE.match(a)
+    if m:
+        return a[:m.end(1)] + ('=' if a[m.end(1)] == '=' else ': ') + NASCOSTO
+    if _CHIAVE_VALORE.search(a) or '${' in a:
+        return NASCOSTO
+    if re.match('[A-Za-z][\\w+.-]*://', a):
+        return _indirizzo_in_riga(a)
+    testa, uguale, valore = a.partition('=')
+    if uguale and re.fullmatch('-{0,2}[\\w.-]+', testa):
+        return testa + '=' + _pezzo_pulito(valore)
+    return a
+
 def _argomenti_puliti(argomenti):
     out, dopo_flag = ([], False)
     for a in argomenti or []:
         a = str(a)
-        if '=' in a and _CHIAVE_FLAG.match(a.split('=', 1)[0]):
-            out.append(a.split('=', 1)[0] + '=' + NASCOSTO)
-        elif dopo_flag or _CHIAVE_VALORE.search(a) or '${' in a:
-            out.append(NASCOSTO)
-        else:
-            out.append(a[:500])
-        dopo_flag = bool(_CHIAVE_FLAG.match(a)) and '=' not in a
+        flag = bool(_CHIAVE_FLAG.match(a))
+        out.append(NASCOSTO if dopo_flag and (not flag) else _pezzo_pulito(a)[:500])
+        dopo_flag = flag
     return out[:40]
+
+def _comando_pulito(comando):
+    comando = str(comando)
+    try:
+        pezzi = shlex.split(comando.replace('\\', '\\\\'))
+    except ValueError:
+        pezzi = comando.split()
+    puliti = [x for i in range(0, len(pezzi), 40) for x in _argomenti_puliti(pezzi[i:i + 40])]
+    return (comando if puliti == [x[:500] for x in pezzi] else ' '.join(puliti))[:300]
 
 def _url_pulito(url):
     try:
@@ -3369,7 +3401,7 @@ def _url_pulito(url):
     if u.scheme not in ('http', 'https') or not u.hostname:
         return ''
     host = u.netloc.rpartition('@')[2]
-    return urllib.parse.urlunsplit((u.scheme, host, u.path, '', ''))[:500]
+    return urllib.parse.urlunsplit((u.scheme, host, _percorso_pulito(u.path), '', ''))[:500]
 
 def _variabile_del_token(intestazioni):
     for k, v in (intestazioni or {}).items():
@@ -3394,7 +3426,7 @@ def _server(nome, d, cli, livello, dove, cartella):
     elif d.get('command'):
         variabili = set(d['env']) if isinstance(d.get('env'), dict) else set()
         variabili |= {str(v) for v in d.get('env_vars') or [] if isinstance(v, str)}
-        mcp = {'tipo': 'locale', 'comando': str(d['command'])[:300], 'argomenti': _argomenti_puliti(d.get('args') if isinstance(d.get('args'), list) else []), 'variabili': sorted(variabili)[:20]}
+        mcp = {'tipo': 'locale', 'comando': _comando_pulito(d['command']), 'argomenti': _argomenti_puliti(d.get('args') if isinstance(d.get('args'), list) else []), 'variabili': sorted(variabili)[:20]}
     else:
         return None
     return {'nome': str(nome), 'descrizione': str(d.get('description') or '')[:600], 'impronta': '', 'tipo': 'mcp', 'cli': [cli], 'stato': {}, 'livello': livello, 'dove': dove, 'cartella': cartella, 'mcp': mcp}

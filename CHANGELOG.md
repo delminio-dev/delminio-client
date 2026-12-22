@@ -7,6 +7,18 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
 
+### 2.29.4 — 23 December 2026
+
+- **Improved**: if you're signing in for the first time, you find a welcome instead of “Service agreements”. The agreements to read and accept are the same.
+- **Improved**: when an agent searches the guide, a table arrives whole and together with the paragraph that introduces it. An agent asking for the list of commands used to get the sentence that announces it, not the list.
+- **Improved**: in Delminio Cloud, the privacy notice for individuals now names the skills, commands, agents, plugins and MCP servers on the computer, cookies, technical only, and the words Delminio keeps when sign-offs are on in repositories marked as public. In spaces for work, the data processing agreement also names the computer's tools and those words. At your next sign-in we ask you to confirm the updated documents.
+- **Improved**: the Dashboard says what each of the two reviews looks at, and writes dates with the name of the month.
+- **Fixed**: the [Your data](https://delminio.com/en/guide/your-data) page says exactly what reaches Delminio about the skills on your computer, and that your words stay out of the commit only in repositories marked as public.
+- **Fixed**: if the command or the address of an MCP server contains something that looks like a key, it stays on your computer even when it sits in the path of the address or in a header; the card shows it as `•••` ([Skills](https://delminio.com/en/guide/skills)).
+- **Fixed**: the button in the sign-in email opens the page in the language of the email.
+- **Fixed**: the first steps in the Cloud no longer include the licence, and if you said you don't have an agent you find the command straight away, without being asked again how to connect.
+- **Fixed**: the questions of the first start are no longer at the top of the Backlog among those waiting for an answer. Your agent asks them in the chat, one at a time.
+
 ### 2.29.3 — 22 December 2026
 
 - **Improved**: in a new space the Dashboard shows only the first steps. The rest appears when the first agent opens a session, and the tasks for setting up have a line of their own instead of sitting among the questions waiting for you.
