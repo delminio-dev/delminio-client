@@ -28,7 +28,7 @@
   <a href="https://delminio.com/en"><img src="docs/readme/app.webp" alt="The Delminio app: two agents at work, Claude Code and Codex, and an exception request waiting for an answer. On the phone, the same request, ready to grant." width="900"></a>
 </p>
 
-Delminio is in closed beta, by invitation, and free for the whole beta. [Ask for an invitation](https://delminio.com/en#invite-card).
+Delminio is in open beta, free for the whole beta. [Create your space](https://delminio.com/en#invite-card).
 
 ## Highlights
 
