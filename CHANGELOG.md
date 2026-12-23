@@ -7,6 +7,12 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.34.0 — 23 December 2026
+
+- **New**: in the [vault](https://delminio.com/en/guide/vault#categories) a category can hold others, like `office/nas`. With many secrets the list starts closed, with the number next to each category, and **Rename or move** changes a whole one without touching the values.
+- **New**: you assign a [delegate](https://delminio.com/en/guide/vault#assigning-secrets) every secret in a category with one tick. It applies to the ones inside at that moment.
+- **New**: the agent can request [time-bound access](https://delminio.com/en/guide/vault#time-bound-access) for a single category instead of every time-bound secret. You read the names in the request, and the approval covers those.
+
 ### 2.33.1 — 23 December 2026
 
 - **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) that blocks a command recognises it inside a tool that wraps it to shorten its output too, like `rtk git push`. On OpenCode a plugin like that let it through.
