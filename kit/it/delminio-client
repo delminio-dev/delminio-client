@@ -139,8 +139,8 @@ M_perche_tornata='le sessioni che hai incrociato'
 M_perche_memoria='le memorie, committate da Delminio (se il push non è passato, lo dice qui sotto)'
 M_questo_repo='questo repo'
 M_tocco_ospite='🤝 {repo} è dello spazio «{di}», che lo condivide con questo: ci lavori da ospite. Ciò che impari va nelle memorie di questo spazio; le decisioni protette di «{di}» sui suoi file valgono anche per te, e quelle che toccano il file te le dico qui sotto.'
-M_tocco_altro_spazio_tuo='🧭 {repo} è collegato allo spazio «{suo}», e questa sessione scrive le memorie nello spazio «{mio}»: ciò che impari qui finisce in «{mio}». Se il lavoro è di «{suo}», dillo al tuo utente: si apre l'"'"'agente dentro {repo}.'
-M_tocco_non_condiviso='🧭 {repo} è dello spazio «{di}», e non è condiviso con questo: ciò che impari qui finisce nelle memorie di questo spazio, e le decisioni protette di «{di}» da qui non si vedono. Se il lavoro è di «{di}», dillo al tuo utente.'
+M_tocco_altro_spazio_tuo='🧭 {repo} è collegato allo spazio «{suo}», e questa sessione scrive le memorie nello spazio «{mio}»: ciò che impari qui finisce in «{mio}». Ciò che è di «{suo}» si scrive là con l'"'"'indirizzo, se amministri tutti e due gli spazi: name="<la memoria>@{suo}", «B12@{suo}» per un'"'"'attività.'
+M_tocco_non_condiviso='🧭 {repo} è dello spazio «{di}», e non è condiviso con questo: ciò che impari qui finisce nelle memorie di questo spazio. Le decisioni protette di «{di}» su questo file le vedi qui sotto solo se la tua persona sta anche lì. Ciò che è di «{di}» si scrive là con l'"'"'indirizzo, se amministra tutti e due gli spazi: name="<la memoria>@{di}".'
 M_tocco_lock='🔒 Stai per toccare {file}: lì si applica una decisione protetta dell'"'"'amministratore. Leggila prima di scrivere — se il tuo cambiamento la viola, si chiede a lui.'
 M_tocco_duro=' (BLOCCANTE: al commit gira il suo controllo, e se fallisce il commit di un membro si ferma)'
 M_tocco_duro_ospite=' (BLOCCANTE nello spazio proprietario: qui il suo controllo non gira, rispettala tu)'
@@ -180,7 +180,7 @@ M_perche_nessuna_memoria='   → nessuna memoria toccata in quella chiusura.'
 M_perche_memorie_nel_commit='   → le memorie toccate stanno nel commit {commit} del repo delle memorie.'
 M_perche_le_memorie='   → le memorie: {memorie}'
 M_fermato_codex='Fermato da Delminio: il perché l'"'"'ha ricevuto l'"'"'agente.'
-M_consegna_di_uso='❌ quale? delminio consegna-di S<N>, o il nome di un ruolo'
+M_consegna_di_uso='❌ quale? delminio consegna-di S<N>, o il nome di un ruolo; di un altro spazio: S<N>@<spazio>'
 M_consegna_di_curata='⟳ La consegna di S{numero} è CORRETTA: questa è la versione da leggere, non aprire l'"'"'originale con git.'
 M_consegna_di_testa='(La consegna è di {righe} righe e finisce con «{fine}»: se non vedi quella riga, l'"'"'hai letta a metà.)'
 M_consegna_di_fine='— fine della consegna di S{numero} —'
@@ -758,6 +758,7 @@ chiedi() {
   local r c
   local h=(-H "Content-Type: application/json")
   [ -n "${CHIEDI_SESSIONE:-}" ] && h+=(-H "X-Delminio-Sessione: $CHIEDI_SESSIONE")
+  [ -n "${CHIEDI_SPAZIO:-}" ] && h+=(-H "X-Delminio-Spazio: $(_urlenc "$CHIEDI_SPAZIO")")
   if [ -n "${3:-}" ]; then
     r=$(printf '%s' "$3" | curl -sS -m "${CHIEDI_TEMPO:-8}" -w '\n%{http_code}' -X "$1" -K <(_chiave "$TOKEN") \
           "${h[@]}" --data-binary @- "$URL$2" 2>/dev/null)
@@ -2301,6 +2302,7 @@ if r.get("ferma"):
     touch "$tregua"; exit 2
     ;;
   gesto)
+    tempo_gancio=${2:-8}; [[ $tempo_gancio =~ ^[0-9]+$ ]] || tempo_gancio=8
     evento=$(cat)
     strumento=""; [[ $evento =~ \"tool_name\":\ ?\"([^\"]+)\" ]] && strumento=${BASH_REMATCH[1]}
     if [[ $strumento == *delminio_write* && $evento == *'"dire"'* ]]; then
@@ -2480,9 +2482,11 @@ CORPO
       risolvi_cartella || exit 2
     fi
     read -r -d '' _gesto_py <<'GESTO' || true
-import hashlib, json, os, subprocess, sys
+import hashlib, json, os, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 exec(__import__("os").environ["DELMINIO_F_PY"])
 detti_f = sys.argv[1]
+FINE = time.monotonic() + max(1, int(sys.argv[2]) - int(sys.argv[3]))
 try:
     detti = set(open(detti_f, encoding="utf-8").read().split()) if detti_f else set()
 except OSError:
@@ -2522,13 +2526,14 @@ def cieco(l, motivo, secondi):
         una_volta("?" + l["codice"], F("gesto_controllo_lento_passa", codice=l["codice"], comando=cmd, secondi=secondi))
 
 
-def prova(l):
+def accettato(l):
+    impronta = hashlib.sha256(("gesto\0" + l["codice"] + "\0" + l["comando_gesto"]).encode()).hexdigest()
+    return impronta in accettate
+
+
+def gira(l):
     ""
     cmd = l["comando_gesto"]
-    impronta = hashlib.sha256(("gesto\0" + l["codice"] + "\0" + cmd).encode()).hexdigest()
-    if impronta not in accettate:
-        una_volta("?" + l["codice"], F("gesto_controllo_non_accettato", codice=l["codice"], cosa=l["cosa"], comando=cmd))
-        return None
     try:
         e = json.loads(evento)
     except ValueError:
@@ -2540,27 +2545,34 @@ def prova(l):
     amb = {**os.environ, "DELMINIO_CWD": str(e.get("cwd") or os.getcwd())}
     if len(comando) < 100000:
         amb["DELMINIO_COMANDO"] = comando
-    secondi = int(l.get("attesa") or 0) or ATTESA_DI_SERIE
+    secondi = max(1, min(int(l.get("attesa") or 0) or ATTESA_DI_SERIE, round(FINE - time.monotonic())))
     try:
         p = subprocess.run(cmd, shell=True, cwd=radice, input=evento, capture_output=True, text=True,
                            timeout=secondi, env=amb)
     except subprocess.TimeoutExpired:
-        cieco(l, "lento", secondi)
-        return None
+        return "lento", secondi
     except OSError:
         p = None
     if p is None or p.returncode in (126, 127):
-        cieco(l, "non_parte", secondi)
-        return None
-    return p.returncode != 0, (p.stdout + p.stderr).strip()
+        return "non_parte", secondi
+    return "esito", p.returncode != 0, (p.stdout + p.stderr).strip()
 
 
+da_girare = [l for l in lock if l.get("comando_gesto") and accettato(l)]
+with ThreadPoolExecutor(max_workers=max(1, len(da_girare))) as fili:
+    esiti = {l["codice"]: r for l, r in zip(da_girare, fili.map(gira, da_girare))}
 for l in lock:
     if l.get("comando_gesto"):
-        esito = prova(l)
-        if not esito or not esito[0]:
+        esito = esiti.get(l["codice"])
+        if esito is None:
+            una_volta("?" + l["codice"], F("gesto_controllo_non_accettato", codice=l["codice"], cosa=l["cosa"], comando=l["comando_gesto"]))
             continue
-        uscita = esito[1]
+        if esito[0] != "esito":
+            cieco(l, *esito)
+            continue
+        if not esito[1]:
+            continue
+        uscita = esito[2]
         if l.get("duro"):
             print("viola", l["codice"], json.dumps(uscita[-3000:]))
         else:
@@ -2577,7 +2589,7 @@ if nuovi_detti and detti_f:
     with open(detti_f, "a", encoding="utf-8") as f:
         f.write("".join(x + "\n" for x in nuovi_detti))
 GESTO
-    piano=$(printf '%s' "$evento" | DELMINIO_LOCK="$r" DELMINIO_ACCETTATE="$(accettate_file 2>/dev/null)" python3 -c "$_gesto_py" "$detti")
+    piano=$(printf '%s' "$evento" | DELMINIO_LOCK="$r" DELMINIO_ACCETTATE="$(accettate_file 2>/dev/null)" python3 -c "$_gesto_py" "$detti" "$tempo_gancio" "$SECONDS")
     [ -n "$piano" ] || exit 0
     contesto=""; impronta=$(chiave_in_uso)
     descr=$(printf '%s' "$evento" | python3 -c 'import json,sys
@@ -2891,11 +2903,13 @@ if r.get("mollate"):
     print(F("opere_avevi_mano", m=", ".join(r["mollate"])))'
     ;;
   consegna-di)
-    n=${2:-}; n=${n#[Ss]}
+    quale=${2:-}; CHIEDI_SPAZIO=""
+    [[ "$quale" == ?*@?* ]] && { CHIEDI_SPAZIO=${quale##*@}; quale=${quale%@*}; }
+    n=${quale#[Ss]}
     if ! [[ "$n" =~ ^[0-9]+$ ]]; then
-      [ -n "${2:-}" ] || { echo "$M_consegna_di_uso" >&2; exit 1; }
-      r=$(chiedi GET "/api/ruolo/$(_urlenc "$2")/consegna") || { echo "❌ $(perche_no)" >&2; exit 1; }
-      fine=$(_f "$M_consegna_di_ruolo_fine" ruolo "$2")
+      [ -n "$quale" ] || { echo "$M_consegna_di_uso" >&2; exit 1; }
+      r=$(chiedi GET "/api/ruolo/$(_urlenc "$quale")/consegna") || { echo "❌ $(perche_no)" >&2; exit 1; }
+      fine=$(_f "$M_consegna_di_ruolo_fine" ruolo "$quale")
       testo=$(printf '%s' "$r" | python3 -c 'import json, sys; c = json.load(sys.stdin); print(c["quando"][:16].replace("T", " ") + "\n\n" + c["testo"].rstrip("\n"))')
       righe=$(printf '%s\n' "$testo" | wc -l); righe=$((righe + 2))
       _f "$M_consegna_di_testa" righe "$righe" fine "$fine"
@@ -3245,12 +3259,16 @@ except Exception:
       [ "$stesso_spazio" -eq 0 ] && [ -s "$f" ] && [ "$f" != "$FILE_TOKEN" ] || continue
       t=$(cat "$f")
       [ "$(_spazio_del_token "$t")" = "$(_spazio_del_token "$TOKEN")" ] || continue
-      if ( TOKEN=$t; chiedi GET /api/eseguibili >/dev/null 2>&1 ); then stesso_spazio=1; fi
+      suo=$(cat "${f%.token}.url" 2>/dev/null || true)
+      if [ -z "$suo" ]; then stesso_spazio=1; continue; fi
+      [ "$suo" = "${URL%/}" ] \
+        || [ "$(python3 .claude/eseguibili.py --url "$suo" --token-file "$f" spazio 2>/dev/null)" = "$(spazio_qui)" ] || continue
+      if ( URL=$suo; TOKEN=$t; chiedi GET /api/eseguibili >/dev/null 2>&1 ); then stesso_spazio=1; fi
     done
     if [ "$stesso_spazio" -eq 0 ] && [ -f .claude/eseguibili.py ]; then
       python3 .claude/eseguibili.py --url "$URL" --token-file "$FILE_TOKEN" lascia || true
     fi
-    rm -f "$FILE_TOKEN"
+    rm -f "$FILE_TOKEN" "${FILE_TOKEN%.token}.url"
     if ! ls "$(dirname "$FILE_TOKEN")"/*.token >/dev/null 2>&1; then
       dati="${XDG_DATA_HOME:-$HOME/.local/share}"; cache="${XDG_CACHE_HOME:-$HOME/.cache}"
       if [ -f .claude/plugin.py ]; then

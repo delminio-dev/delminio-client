@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import math
+import mimetypes
 import os
 import platform
 import re
@@ -43,6 +44,14 @@ NODE_TARGET = {'linux-x64': 'linux-x64', 'linux-arm64': 'linux-arm64', 'darwin-x
 _VERSIONE = re.compile('^\\d+\\.\\d+\\.\\d+$')
 _NOME_OK = re.compile('[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
 FRASI = {
+    "novita_lavora_in": "Oggi lavori nello spazio \xab{spazio}\xbb: i suoi repo sono in repo/ accanto agli altri.",
+    "novita_di_un_altro_spazio": "\xc8 dello spazio \xab{spazio}\xbb: com'era all'ultimo avvio da l\xec.",
+    "invia_casa_commento": "Un file tuo all'utente che ti ha avviato, nella vista File dell'app: bash invia.sh consegne/<file> \"nota\"",
+    "aggiorna_casa_commento": "I repo dell'area al loro ramo principale di adesso, e cosa \xe8 cambiato. Se ne scrivi uno tuo, resta il tuo.",
+    "invia_casa_uso": "uso: bash invia.sh <file> [\"nota\"]",
+    "invia_casa_non_da_qui": "\u274c \xab{file}\xbb non parte: si mandano solo i file della tua area che hai scritto tu (consegne/, bozze/, schermate/\u2026), non le copie dei repo n\xe9 quelli che ti sono arrivati",
+    "invia_casa_fallito": "\u274c Il file non \xe8 partito: {perche}",
+    "invia_casa_fatto": "\u2705 Inviato: \xab{nome}\xbb. Il tuo utente lo trova nell'app di Delminio, alla voce File, e riceve la notifica.",
     "modello_gratuito_nessuno": "nessuno dei {n} modelli gratuiti di OpenCode risponde adesso: serve la chiave di un fornitore",
     "modello_gratuito_risposta": "pronto",
     "modello_gratuito_domanda": "Rispondi solo con la parola: pronto",
@@ -826,7 +835,7 @@ def lancio_delle_scelte(riga):
             scrive = 'consegne'
         web = [] if sc.get('ricerca_web') == 'spenta' else ['WebFetch', 'WebSearch']
         browser = _il_browser(riga)
-        args += ['--allowedTools', 'Read', 'Glob', 'Grep', *web, 'Bash(bash aggiorna.sh)', 'Bash(bash chiudi.sh)', f'Edit({scrive}/**)', *(['mcp__browser'] if browser else []), *browser, '--restricted', '--strict-mcp-config', '--tools', ','.join(['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash', *web])]
+        args += ['--allowedTools', 'Read', 'Glob', 'Grep', *web, 'Bash(bash aggiorna.sh)', 'Bash(bash chiudi.sh)', 'Bash(bash invia.sh:*)', f'Edit({scrive}/**)', *(['mcp__browser'] if browser else []), *browser, '--restricted', '--strict-mcp-config', '--tools', ','.join(['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash', *web])]
         env['CLAUDE_CODE_SILENT_TURN_REMINDER_TEXT'] = F('promemoria_agente_esterno')
         dalla_persona = _impostazioni_della_persona()
         if dalla_persona:
@@ -932,7 +941,7 @@ def chiudi_sh(memorie=''):
     if memorie:
         testa = testa.replace('|| exit 1\n', f'|| exit 1\n{memorie}\n', 1)
     return '\n'.join(['#!/bin/bash', *_commento(F('chiudi_commento')), testa, '  echo ' + _sh(F('chiudi_niente')), 'else\n  file=$(git diff --cached --name-only | head -8 | tr \'\\n\' \' \')\n  git commit -q -m "$(git config user.name): $(date \'+%d/%m %H:%M\') — $file" \\', '    && echo ' + _sh(F('chiudi_nella_storia', commit='{commit}'), commit="$(git log -1 --format='%h %s')"), 'fi\nif ! git remote get-url origin >/dev/null 2>&1; then', '  echo ' + _sh(F('chiudi_senza_repo')), 'elif out=$(git push -q origin HEAD 2>&1); then echo ' + _sh(F('chiudi_mandata')), 'else echo ' + _sh(F('chiudi_push_fallito', errore='{errore}'), errore='$out') + '; fi', ''])
-_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro', '/.delminio-spazio', '/schermate/')
+_IGNORATI_DELLA_CASA = ('/repo/', '/progetto/', '/NOVITA.md', '/.visto*', '/file/', '/.incontro', '/.delminio-spazio', '/schermate/', '/.altri-spazi')
 
 def _riga_exec(*pezzi):
     return 'exec ' + ' '.join((p for p in pezzi if p))
@@ -1316,6 +1325,59 @@ def giudica_casa(argv):
         return 1
     return 0
 
+def _script_della_casa(commento, *corpo):
+    return '\n'.join(['#!/bin/bash', *_commento(commento), 'CASA="$(cd "$(dirname "$0")" && pwd)"', 'cd "$CASA" || exit 1', *corpo, ''])
+
+def _gli_altri_spazi(casa, scelti, lavora_in):
+    f = os.path.join(casa, '.altri-spazi')
+    try:
+        with open(f, encoding='utf-8') as h:
+            altri = {str(k): str(v) for k, v in json.load(h).items()}
+    except (OSError, ValueError, AttributeError):
+        altri = {}
+    prima = dict(altri)
+    altri = {k: v for k, v in altri.items() if v != lavora_in and k not in scelti}
+    altri.update({n: r['spazio'] for n, r in scelti.items() if r.get('spazio')})
+    if altri != prima:
+        _scrivi_se_cambia(f, json.dumps(altri, ensure_ascii=False) + '\n')
+    return altri
+_NON_SI_INVIA = ('repo', 'progetto', 'file')
+
+def invia_casa(argv):
+    if len(argv) not in (4, 5):
+        sys.stderr.write(F('invia_casa_uso') + '\n')
+        return 2
+    client, ruolo, casa, file = argv[:4]
+    nota = argv[4] if len(argv) == 5 else ''
+    casa = os.path.realpath(casa)
+    vero = os.path.realpath(os.path.join(casa, file))
+    dentro = os.path.relpath(vero, casa).split(os.sep)
+    if dentro[0] in _NON_SI_INVIA or any((p.startswith('.') for p in dentro)) or (not os.path.isfile(vero)):
+        sys.stderr.write(F('invia_casa_non_da_qui', file=file) + '\n')
+        return 1
+    try:
+        url, token = _url_e_token(client)
+        token_ruolo = _token_del_ruolo(spazio_di(url, token), ruolo)
+        if not token_ruolo:
+            raise OSError(F('memorie_casa_senza_canale'))
+        q = urllib.parse.urlencode({'nome': os.path.basename(vero), 'nota': nota})
+        with open(vero, 'rb') as h:
+            req = urllib.request.Request(f"{url.rstrip('/')}/api/canale/ruolo/file?{q}", data=h.read(), method='POST', headers={'Authorization': f'Bearer {token_ruolo}', 'Content-Type': mimetypes.guess_type(vero)[0] or 'application/octet-stream'})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            nome = json.load(r).get('nome') or os.path.basename(vero)
+    except urllib.error.HTTPError as e:
+        try:
+            perche = json.load(e).get('error') or e
+        except ValueError:
+            perche = e
+        sys.stderr.write(F('invia_casa_fallito', perche=perche) + '\n')
+        return 1
+    except (OSError, ValueError, urllib.error.URLError) as e:
+        sys.stderr.write(F('invia_casa_fallito', perche=e) + '\n')
+        return 1
+    print(F('invia_casa_fatto', nome=nome))
+    return 0
+
 def casa_dell_agente(spazio, agente):
     return os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'case', hashlib.sha256(spazio.encode()).hexdigest()[:12], agente)
 
@@ -1327,7 +1389,13 @@ def casa(argv):
     url, token = _url_e_token(client)
     progetto = os.path.dirname(os.path.dirname(os.path.abspath(client)))
     spazio = spazio_di(url, token)
-    casa = casa_dell_agente(spazio, agente)
+    try:
+        assicura_canale(url, token, ruolo)
+    except (OSError, ValueError, KeyError, urllib.error.URLError):
+        pass
+    token_ruolo = _token_del_ruolo(spazio, ruolo)
+    suo_spazio = spazio_di(url, token_ruolo) if token_ruolo else spazio
+    casa = casa_dell_agente(suo_spazio, agente)
     vero = os.path.realpath(progetto)
     if os.path.realpath(casa) == vero or os.path.realpath(casa).startswith(vero + os.sep) or vero.startswith(os.path.realpath(casa) + os.sep):
         sys.stderr.write(F('casa_nel_progetto', agente=agente) + '\n')
@@ -1343,16 +1411,21 @@ def casa(argv):
         return 1
     avvisi = _la_casa_e_un_repo(casa, conf.get('suo') or '', agente)
     os.chmod(casa, 448)
-    _scrivi_se_cambia(os.path.join(casa, SEGNO_DELL_AREA), spazio + '\n')
+    _scrivi_se_cambia(os.path.join(casa, SEGNO_DELL_AREA), suo_spazio + '\n')
     os.makedirs(os.path.join(casa, 'consegne'), exist_ok=True)
     scelti = {r['nome']: r for r in conf.get('repo') or []}
     novita = ['# ' + F('novita_titolo'), '']
+    if conf.get('lavora_in'):
+        novita += [F('novita_lavora_in', spazio=conf['lavora_in']), '']
+    altri = _gli_altri_spazi(casa, scelti, conf.get('lavora_in') or '')
     if scelti:
         base = os.path.join(casa, 'repo')
         os.makedirs(base, exist_ok=True)
         shutil.rmtree(os.path.join(casa, 'progetto'), ignore_errors=True)
         for d in sorted(os.listdir(base)):
-            if d not in scelti and os.path.isdir(os.path.join(base, d, '.git')):
+            if d in altri and d not in scelti:
+                novita += [f'## repo/{d}', '', F('novita_di_un_altro_spazio', spazio=altri[d]), '']
+            elif d not in scelti and os.path.isdir(os.path.join(base, d, '.git')):
                 shutil.rmtree(os.path.join(base, d), ignore_errors=True)
                 novita += [f'## repo/{d}', '', F('novita_uscito'), '']
         for nome, r in scelti.items():
@@ -1401,7 +1474,11 @@ def casa(argv):
         cli = os.path.abspath(client)
         esegui = f"python3 {_q(os.path.join(os.path.dirname(cli), 'eseguibili.py'))}"
         riga_memorie = f'{esegui} memorie-casa {_q(cli)} {_q(ruolo)} "$CASA"\n{esegui} giudica-casa {_q(cli)} {_q(ruolo)} "$CASA" || exit 1'
-        _segna_l_incontro(casa)
+        if not os.environ.get('DELMINIO_CASA_AGGIORNA'):
+            _segna_l_incontro(casa)
+        _scrivi_se_cambia(os.path.join(casa, 'invia.sh'), _script_della_casa(F('invia_casa_commento'), f'exec {esegui} invia-casa {_q(cli)} {_q(ruolo)} "$CASA" "$@"'), 493)
+        if not os.path.exists(os.path.join(casa, 'aggiorna.sh')):
+            _scrivi_se_cambia(os.path.join(casa, 'aggiorna.sh'), _script_della_casa(F('aggiorna_casa_commento'), f'DELMINIO_CASA_AGGIORNA=1 {esegui} casa {_q(cli)} {_q(ruolo)} {_q(agente)} > /dev/null', 'cat NOVITA.md'), 493)
     if avvisi:
         novita += ['', '## ' + F('novita_al_tecnico'), ''] + [f'- {a}' for a in avvisi]
     _scrivi_se_cambia(os.path.join(casa, 'NOVITA.md'), '\n'.join(novita).rstrip() + '\n')
@@ -4326,6 +4403,8 @@ def main():
         return posta_ruolo(sys.argv[2:])
     if sys.argv[1:2] == ['casa']:
         return casa(sys.argv[2:])
+    if sys.argv[1:2] == ['invia-casa']:
+        return invia_casa(sys.argv[2:])
     if sys.argv[1:2] == ['memorie-casa']:
         return memorie_casa(sys.argv[2:])
     if sys.argv[1:2] == ['giudica-casa']:

@@ -67,7 +67,7 @@ def metti(sorgente, rel, gruppo):
     global peso
     if not os.path.isfile(sorgente):
         return False
-    if SEGRETO.search(sorgente):
+    if SEGRETO.search(sorgente) or SEGRETO.search(os.path.realpath(sorgente)):
         non_copiati.append({'da': mostra(sorgente), 'perche': 'credenziali'})
         return False
     n = os.path.getsize(sorgente)
@@ -88,9 +88,14 @@ def metti(sorgente, rel, gruppo):
 def metti_cartella(d, rel, gruppo):
     if not os.path.isdir(d):
         return
+    vero = os.path.realpath(radice) + os.sep
+    del_repo = os.path.realpath(d).startswith(vero)
     for su, cartelle, files in os.walk(d):
         cartelle[:] = sorted((c for c in cartelle if c not in ('.git', 'node_modules')))
         for f in sorted(files):
+            if del_repo and (not os.path.realpath(os.path.join(su, f)).startswith(vero)):
+                non_copiati.append({'da': mostra(os.path.join(su, f)), 'perche': 'fuori'})
+                continue
             metti(os.path.join(su, f), os.path.join(rel, os.path.relpath(os.path.join(su, f), d)), gruppo)
 
 def nel_progetto(rel, gruppo):
@@ -107,8 +112,12 @@ def in_casa(p, gruppo):
         metti_cartella(p, rel, gruppo)
     else:
         metti(p, rel, gruppo)
-codex = os.environ.get('CODEX_HOME') or os.path.join(casa, '.codex')
-qwen_casa = os.path.join(casa, '.qwen')
+
+def casa_di(cli, variabile, di_serie):
+    d = os.environ.get('DELMINIO_' + cli.upper() + '_PERSONA') or os.environ.get(variabile) or ''
+    return os.path.join(casa, di_serie) if not d or '/delminio/' + cli + '/' in d + '/' else os.path.expanduser(d)
+codex = casa_di('codex', 'CODEX_HOME', '.codex')
+qwen_casa = casa_di('qwen', 'QWEN_HOME', '.qwen')
 for rel in (os.environ.get('DELMINIO_KIT_FILE') or '').split() + ['.claude/mneme.sh', '.claude/commands/risveglio.md']:
     nel_progetto(rel, 'collegamento')
 for g in ('commit-msg', 'post-commit', 'post-rewrite'):
@@ -146,7 +155,11 @@ note = sorted((n for n in os.listdir(vecchia) if n.endswith('.md'))) if os.path.
 if note:
     metti_cartella(vecchia, 'memoria', 'note')
 mcp = (leggi(os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or casa, '.claude.json')).get('projects', {}).get(radice, {}).get('mcpServers') or {}).get('memoria')
-if mcp and (not str(mcp.get('url', '')).startswith(url)):
+
+def server_nostro(s):
+    a = s.get('args') if isinstance(s.get('args'), list) else []
+    return str(s.get('url', '')).startswith(url) or (len(a) == 2 and a[1] == 'ponte' and str(a[0]).endswith('/.claude/delminio.sh'))
+if mcp and (not server_nostro(mcp)):
     os.makedirs(dest, exist_ok=True)
     with open(os.path.join(dest, 'mcp-memoria.json'), 'w', encoding='utf-8') as f:
         json.dump(mcp, f, indent=2)
@@ -204,14 +217,13 @@ for base, dove in ((config, '~/.claude'), (os.path.join(radice, '.claude'), '.cl
 cj = leggi(os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or casa, '.claude.json'))
 
 def suoi_server(d):
-    return sorted((k for k, s in (d or {}).items() if not (k in ('memoria', 'delminio') and isinstance(s, dict) and str(s.get('url', '')).startswith(url))))
+    return sorted((k for k, s in (d or {}).items() if not (k in ('memoria', 'delminio') and isinstance(s, dict) and server_nostro(s))))
 if isinstance(cj, dict):
     segna('~/.claude.json', 'mcp', suoi_server(cj.get('mcpServers')))
     segna('~/.claude.json (' + F('prima_questo_progetto') + ')', 'mcp', suoi_server((cj.get('projects') or {}).get(radice, {}).get('mcpServers')))
 mj = leggi(os.path.join(radice, '.mcp.json'))
 if isinstance(mj, dict):
     segna('.mcp.json', 'mcp', suoi_server(mj.get('mcpServers')))
-codex = os.environ.get('CODEX_HOME') or os.path.join(casa, '.codex')
 ct = os.path.join(codex, 'config.toml')
 if os.path.isfile(ct):
     testo = open(ct, encoding='utf-8', errors='replace').read()
@@ -253,7 +265,7 @@ for rel in ('.cursor/rules', '.windsurf/rules', '.clinerules', '.github/instruct
     cartella_altro(rel, os.path.join(radice, rel), 'istruzioni')
 for rel in ('memory-bank', '.serena/memories'):
     cartella_altro(rel, os.path.join(radice, rel), 'memoria')
-for p, dove in ((os.path.join(config, 'CLAUDE.md'), '~/.claude/CLAUDE.md'), (os.path.join(codex, 'AGENTS.md'), '~/.codex/AGENTS.md'), (os.path.join(casa, '.gemini', 'GEMINI.md'), '~/.gemini/GEMINI.md'), (os.path.join(casa, '.qwen', 'QWEN.md'), '~/.qwen/QWEN.md')):
+for p, dove in ((os.path.join(config, 'CLAUDE.md'), '~/.claude/CLAUDE.md'), (os.path.join(codex, 'AGENTS.md'), '~/.codex/AGENTS.md'), (os.path.join(casa, '.gemini', 'GEMINI.md'), '~/.gemini/GEMINI.md'), (os.path.join(qwen_casa, 'QWEN.md'), mostra(os.path.join(qwen_casa, 'QWEN.md')))):
     file_altro(dove, p, 'istruzioni personali')
 for v in altri.values():
     if v.get('memorie'):

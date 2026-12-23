@@ -673,6 +673,8 @@ def chiedi(argomenti: list[str]) -> int:
 
 def apri_finestra(argomenti: list[str]) -> int:
     ramo, argomenti = _categoria_di(argomenti)
+    if ramo and len(argomenti) > 1 and (argomenti[0] != '--larghe') and (not any((vietato(n) for n in argomenti[0].split(',') if n))):
+        raise Rifiuto(F('uso_apri', cmd=CMD))
     if ramo and argomenti[:1] != ['--larghe']:
         argomenti = ['--larghe', *argomenti]
     if len(argomenti) < 2:

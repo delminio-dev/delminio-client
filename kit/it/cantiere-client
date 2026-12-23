@@ -4,6 +4,7 @@
 from __future__ import annotations
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -13,7 +14,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.dirname(QUI)
 CMD = 'python3 .claude/' + ('backlog.py' if os.path.basename(sys.argv[0]) == 'backlog.py' else 'cantiere.py')
 FRASI = {
-    "aiuto": "  {cmd}                         le attivit\xe0 aperte, per PRIORIT\xc0\n  {cmd} lista [dominio]         filtrate su un dominio\n  {cmd} concept [dominio]       solo i concept: cosa c'\xe8 da DECIDERE\n  {cmd} veglie [dominio]        i promemoria, quelli da guardare in cima\n  {cmd} mie                     quelle in corso con te adesso\n  {cmd} assegnate               quelle che l'amministratore ha assegnato al tuo utente\n  {cmd} domande                 quelle che si fanno con il tuo utente, e cosa gli serve dire o fare\n  {cmd} mostra <id>             la scheda intera\n  {cmd} cerca \"<parole>\"        le pi\xf9 vicine per senso, chiuse comprese (un numero: quella)\n  \u26d4 apri vuole --chiesto \"<le parole dell'amministratore>\", o alla chiusura --a-meta \"<cosa stavate facendo>\"\n  {cmd} apri --titolo \"...\" --danno \"...\" --chiusura \"...\" --dominio <d> \\\n                   [--priorita 1-4] [--owner agente|insieme|capo] [--sonda \"cmd\"] \\\n                   [--domanda \"cosa serve dal tuo utente\" [--tipo decisione|mani]] \\\n                   [--ferma \"cosa aspetta\"] [--memoria \"<nome della memoria>\"]\n                   [--aspetta B<n>]   facoltativo: si crea in attesa finch\xe9 B<n> non \xe8 chiusa\n  {cmd} apri --concept --titolo \"...\" --danno \"...\" --decide \"che decisione manca\" --dominio <d>\n  {cmd} apri --veglia --titolo \"...\" --quando <AAAA-MM-GG> \\\n                   --verifica \"cosa deve essere vero quel giorno\" --dominio <d> [--sonda \"cmd\"]\n  \u26d4 una voce che somiglia a una non chiusa non si crea: tocca quella, o\n     --diversa-da \"perch\xe9 \xe8 un'altra cosa\" (le vicine le nomina lui; resta nell'origine)\n  {cmd} rinvia <id> <AAAA-MM-GG> [\"perch\xe9\"]   guardata, non ancora decidibile\n  {cmd} lega <id> [--memoria \"X\"] [--togli \"X\"]   le memorie da leggere prima di toccarla\n  {cmd} prendi <id> \xb7 molla <id> \xb7 riapri <id>\n  {cmd} rispondi <id> \"<le sue parole>\"   la risposta del tuo utente alla domanda: l'attivit\xe0\n                                diventa dell'agente. \u26d4 Le sue parole, dette in chat, mai le tue\n  {cmd} chiedi <id> \"perch\xe9\"    serve l'approvazione dell'amministratore: si ferma finch\xe9 non decide\n                                (un membro solo sulle attivit\xe0 che ha aperto lui)\n  {cmd} assegna <id> <login>    l'amministratore d\xe0 un'attivit\xe0 a una persona (senza login la libera)\n  {cmd} tocca <id> \"<nota>\"     cosa hai scoperto, senza chiuderla (--sostituisci per riscrivere)\n  {cmd} correggi <id> [--titolo ..] [--danno ..] [--chiusura ..] [--priorita 1-4|none] [--sonda \"cmd\"|none]\n                   [--owner ..] [--domanda \"..\"|none] [--tipo decisione|mani]\n  {cmd} chiudi <id> [\"come\"]    \xe8 fatta, e come \u2014 un concept: la decisione e il perch\xe9\n  {cmd} ferma <id> \"<attesa>\"   non \xe8 debito: aspetta qualcosa\n  {cmd} aspetta <id> B<n> [B<m>]   aspetta altre attivit\xe0: si ferma, e quando si chiude l'ultima\n                                torna aperta da sola \xb7 --togli B<n> scioglie il legame\n  {cmd} sonde                   gira le sonde e chiude ci\xf2 che \xe8 vero\n\nCon insieme la domanda \xe8 obbligatoria: una decisione a parole, o un intervento (un'azione che fa solo il tuo utente).\nPriorit\xe0: P1 adesso \xb7 P2 prossima \xb7 P3 quando c'\xe8 tempo \xb7 P4 un giorno (--priorita 1-4). La decide l'amministratore.",
+    "aiuto": "  {cmd}                         le attivit\xe0 aperte, per PRIORIT\xc0\n  {cmd} lista [dominio]         filtrate su un dominio\n  {cmd} concept [dominio]       solo i concept: cosa c'\xe8 da DECIDERE\n  {cmd} veglie [dominio]        i promemoria, quelli da guardare in cima\n  {cmd} mie                     quelle in corso con te adesso\n  {cmd} assegnate               quelle che l'amministratore ha assegnato al tuo utente\n  {cmd} domande                 quelle che si fanno con il tuo utente, e cosa gli serve dire o fare\n  {cmd} mostra <id>             la scheda intera\n  {cmd} cerca \"<parole>\"        le pi\xf9 vicine per senso, chiuse comprese (un numero: quella)\n  \u26d4 apri vuole --chiesto \"<le parole dell'amministratore>\", o alla chiusura --a-meta \"<cosa stavate facendo>\"\n  {cmd} apri --titolo \"...\" --danno \"...\" --chiusura \"...\" --dominio <d> \\\n                   [--priorita 1-4] [--owner agente|insieme|capo] [--sonda \"cmd\"] \\\n                   [--domanda \"cosa serve dal tuo utente\" [--tipo decisione|mani]] \\\n                   [--ferma \"cosa aspetta\"] [--memoria \"<nome della memoria>\"]\n                   [--aspetta B<n>]   facoltativo: si crea in attesa finch\xe9 B<n> non \xe8 chiusa\n  {cmd} apri --concept --titolo \"...\" --danno \"...\" --decide \"che decisione manca\" --dominio <d>\n  {cmd} apri --veglia --titolo \"...\" --quando <AAAA-MM-GG> \\\n                   --verifica \"cosa deve essere vero quel giorno\" --dominio <d> [--sonda \"cmd\"]\n  \u26d4 una voce che somiglia a una non chiusa non si crea: tocca quella, o\n     --diversa-da \"perch\xe9 \xe8 un'altra cosa\" (le vicine le nomina lui; resta nell'origine)\n  {cmd} rinvia <id> <AAAA-MM-GG> [\"perch\xe9\"]   guardata, non ancora decidibile\n  {cmd} lega <id> [--memoria \"X\"] [--togli \"X\"]   le memorie da leggere prima di toccarla\n  {cmd} prendi <id> \xb7 molla <id> \xb7 riapri <id>\n  {cmd} rispondi <id> \"<le sue parole>\"   la risposta del tuo utente alla domanda: l'attivit\xe0\n                                diventa dell'agente. \u26d4 Le sue parole, dette in chat, mai le tue\n  {cmd} chiedi <id> \"perch\xe9\"    serve l'approvazione dell'amministratore: si ferma finch\xe9 non decide\n                                (un membro solo sulle attivit\xe0 che ha aperto lui)\n  {cmd} assegna <id> <login>    l'amministratore d\xe0 un'attivit\xe0 a una persona (senza login la libera)\n  {cmd} tocca <id> \"<nota>\"     cosa hai scoperto, senza chiuderla (--sostituisci per riscrivere)\n  {cmd} correggi <id> [--titolo ..] [--danno ..] [--chiusura ..] [--priorita 1-4|none] [--sonda \"cmd\"|none]\n                   [--owner ..] [--domanda \"..\"|none] [--tipo decisione|mani]\n  {cmd} chiudi <id> [\"come\"]    \xe8 fatta, e come \u2014 un concept: la decisione e il perch\xe9\n  {cmd} ferma <id> \"<attesa>\"   non \xe8 debito: aspetta qualcosa\n  {cmd} aspetta <id> B<n> [B<m>]   aspetta altre attivit\xe0: si ferma, e quando si chiude l'ultima\n                                torna aperta da sola \xb7 --togli B<n> scioglie il legame\n  {cmd} sonde                   gira le sonde e chiude ci\xf2 che \xe8 vero\n\nUn altro spazio che amministri: l'indirizzo accanto alla sigla, {cmd} mostra B12@<spazio>, o da solo, {cmd} lista @<spazio>.\nCon insieme la domanda \xe8 obbligatoria: una decisione a parole, o un intervento (un'azione che fa solo il tuo utente).\nPriorit\xe0: P1 adesso \xb7 P2 prossima \xb7 P3 quando c'\xe8 tempo \xb7 P4 un giorno (--priorita 1-4). La decide l'amministratore.",
     "non_collegato": "\u274c questo repo non \xe8 collegato a Delminio (.claude/delminio.sh): rilancia il collegamento.",
     "non_risponde": "\u274c Delminio non risponde ({url}): {errore} \u2014 il Backlog sta l\xec.",
     "chi_sei": "\u274c non so chi sei: il Backlog firma ogni scrittura con la sessione. Lancialo da una CLI collegata, o CANTIERE_SESSIONE=S<N> {cmd} \u2026",
@@ -38,6 +39,8 @@ FRASI = {
     "sonda_scaduta": "il tempo \xe8 finito (300 s)",
     "comando_sconosciuto": "comando sconosciuto: {comando}\n\n{aiuto}",
     "uso_rispondi": "uso: {cmd} rispondi <id> \"<le parole del tuo utente>\"",
+    "un_indirizzo": "\u274c un indirizzo solo per comando: tutte le attivit\xe0 dello stesso spazio.",
+    "sonde_di_la": "\u274c le verifiche automatiche sono comandi del repo di quello spazio: si lanciano da l\xec.",
     "priorita_numero": "\u274c priorit\xe0: 1-4, non \xab{priorita}\xbb"
 }
 
@@ -66,6 +69,26 @@ def _ambiente() -> tuple[str, str, str]:
         raise Rifiuto(F('non_collegato'))
     return (url.rstrip('/'), token, os.environ.get('CANTIERE_SESSIONE') or sessione)
 URL, TOKEN, SESSIONE = ('', '', '')
+SPAZIO = ''
+_INDIRIZZO = re.compile('([A-Za-z]?\\d+)@(\\S.*)')
+
+def senza_indirizzo(argv: list[str]) -> list[str]:
+    global SPAZIO
+    fuori, trovati = ([], [])
+    for i, a in enumerate(argv):
+        if i and argv[i - 1].startswith('--') and (argv[i - 1] not in ('--togli', '--veglia', '--concept', '--sostituisci')):
+            fuori.append(a)
+        elif (m := _INDIRIZZO.fullmatch(a)):
+            fuori.append(m.group(1))
+            trovati.append(m.group(2).strip())
+        elif i and len(a) > 1 and a.startswith('@') and ('\n' not in a):
+            trovati.append(a[1:].strip())
+        else:
+            fuori.append(a)
+    if len({t.lower() for t in trovati}) > 1:
+        raise Rifiuto(F('un_indirizzo'))
+    SPAZIO = trovati[0] if trovati else ''
+    return fuori
 
 def _http(metodo: str, percorso: str, corpo: dict | None=None, *, testo: bool=False, params: dict | None=None):
     q = dict(params or {})
@@ -73,7 +96,7 @@ def _http(metodo: str, percorso: str, corpo: dict | None=None, *, testo: bool=Fa
         q['formato'] = 'testo'
     url = f'{URL}/api/cantiere{percorso}' + (f'?{urllib.parse.urlencode(q)}' if q else '')
     dati = json.dumps(corpo).encode() if corpo is not None else None
-    req = urllib.request.Request(url, data=dati, method=metodo, headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'})
+    req = urllib.request.Request(url, data=dati, method=metodo, headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json', **({'X-Delminio-Spazio': urllib.parse.quote(SPAZIO)} if SPAZIO else {})})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             raw = r.read().decode()
@@ -393,7 +416,7 @@ def in_italiano(argv: list[str]) -> list[str]:
     return out
 
 def comando(argv: list[str]) -> int:
-    argv = in_italiano(argv)
+    argv = in_italiano(senza_indirizzo(argv))
     cmd = argv[0] if argv else 'lista'
     resto = argv[1:]
     arg = resto[0] if resto else ''
@@ -487,6 +510,8 @@ def comando(argv: list[str]) -> int:
             raise Rifiuto(F('uso_rinvia', cmd=CMD))
         print(_azione(arg, 'rinvia', {'quando': resto[1], 'perche': resto[2] if len(resto) > 2 else ''}), end='')
         return 0
+    if cmd == 'sonde' and SPAZIO:
+        raise Rifiuto(F('sonde_di_la'))
     if cmd == 'sonde':
         sonde = _http('GET', '', params={'vista': 'sonde'})['sonde']
         if not sonde:

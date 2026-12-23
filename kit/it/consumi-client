@@ -62,10 +62,12 @@ def oc_righe(db, sid, dopo):
         dove = 'session_id=? and (time_created>? or (time_created=? and id>?)) order by time_created, id'
         arg = (sid, fino[0], fino[0], fino[1])
         if 'session_message' in tabelle:
-            for mid, tc, tipo, d in c.execute('select id, time_created, type, data from session_message where ' + dove, arg).fetchall():
+            nuove = c.execute('select id, time_created, type, data from session_message where ' + dove, arg).fetchall()
+            ultima = max((i for i, r in enumerate(nuove) if r[2] == 'assistant'), default=-1)
+            for i, (mid, tc, tipo, d) in enumerate(nuove):
                 m = json.loads(d)
                 if tipo == 'assistant':
-                    if not (m.get('time') or {}).get('completed'):
+                    if i == ultima and (not (m.get('time') or {}).get('completed')):
                         break
                     mod = m.get('model') or {}
                     modello = (str(mod.get('providerID') or '') + '/' + str(mod.get('id') or '')).strip('/')

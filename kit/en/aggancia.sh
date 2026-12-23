@@ -290,7 +290,8 @@ except Exception: print("")' "$1"
 json_stringa() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }  # una stringa JSON
 export DELMINIO_GANCI_PY='def nostro(h, cosa=None):
     c = h.get("command", "")
-    return ".claude/mneme.sh" in c or ("delminio.sh" in c and (cosa is None or c.endswith(" " + cosa)))
+    nudo = lambda x: x.rstrip("0123456789").rstrip()
+    return ".claude/mneme.sh" in c or ("delminio.sh" in c and (cosa is None or nudo(c).endswith(" " + nudo(cosa))))
 def togli_ganci(s, cosa=None):
     for evento, lista in list((s.get("hooks") or {}).items()):
         for b in lista:
@@ -772,6 +773,7 @@ cartella_token="${XDG_CONFIG_HOME:-$HOME/.config}/delminio"
 mkdir -p "$cartella_token" && chmod 700 "$cartella_token"
 file_token="$cartella_token/$(printf '%s' "$radice" | _sha16).token"
 ( umask 077; printf '%s' "$token" > "$file_token" )
+printf '%s\n' "${URL%/}" > "${file_token%.token}.url"
 
 scarica_client plugin .claude/plugin.py "$(_f "$M_senza_client_plugin" indirizzo "$URL/static/kit/plugin-client")"
 scarica_client squadra .claude/squadra.py "$(_f "$M_senza_client_squadra" indirizzo "$URL/static/kit/squadra-client")"

@@ -91,6 +91,7 @@ On your computer, in your home folder:
 | Where | What |
 |---|---|
 | `~/.config/delminio/<project>.token` | This computer's **token**: the key the client uses to talk to Delminio. Only you can read the file (600, in a 700 folder) |
+| `~/.config/delminio/<project>.url` | Which Delminio that token belongs to: used when you disconnect a project |
 | `~/.config/delminio/eseguibili.json`, `~/.config/delminio/ruoli/` | Which agent commands Delminio wrote here, and the channels of a role's agents |
 | `~/.local/bin/` | The agents' commands (for example `opus`, `sol`) and the `delminio` command |
 | `~/.local/share/claude/versions`, `~/.local/share/codex/versions`, `~/.local/share/qwen-code/versions` | The CLI versions chosen in the Agents view, downloaded from the official address and checked against their checksum, next to yours: your `claude` does not move |

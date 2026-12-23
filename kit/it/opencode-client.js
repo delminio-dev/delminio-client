@@ -45,7 +45,7 @@ const PRIMA = [
   ["tocco", ["Write", "Edit", "apply_patch"]],
   ["guardia", ["Read", "Grep", "Glob", "Write", "Edit", "apply_patch", "Bash"]],
   ["condiviso", ["Bash"]],
-  ["gesto", ["*"]],   
+  ["gesto", ["*"], ["40"], 60000],   
 ]
 
 const nucleo = (radice, { ferma = null } = {}) => {
@@ -77,6 +77,8 @@ const nucleo = (radice, { ferma = null } = {}) => {
       })
       const basta = (codice) => { if (!finito) { finito = true; clearTimeout(t); fine({ codice, out, err }) } }
       const t = tempo ? setTimeout(() => { p.kill("SIGTERM"); basta(124) }, tempo) : null
+      p.stdout.setEncoding("utf8")
+      p.stderr.setEncoding("utf8")
       p.stdout.on("data", (d) => (out += d))
       p.stderr.on("data", (d) => (err += d))
       p.on("error", () => basta(127))
@@ -161,9 +163,9 @@ const nucleo = (radice, { ferma = null } = {}) => {
     const s = di(id)
     if (s.figlia) e.agent_id = id
     const detti = []
-    for (const [g, quali] of PRIMA) {
+    for (const [g, quali, piu = [], tempo = 10000] of PRIMA) {
       if (!quali.includes("*") && !quali.includes(nome)) continue
-      const r = await gesto(g, e, [], 10000)
+      const r = await gesto(g, e, piu, tempo)
       const no = rifiuto(r)
       if (no) throw new Error(no)
       const c = contesto(r)

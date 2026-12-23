@@ -7,6 +7,21 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.35.0 — 24 December 2026
+
+- **New**: an admin of several [spaces](https://delminio.com/en/guide/spaces#working-in-another-space) works in another one without opening another agent, with the address: `How we release@Backend` for a memory, `B12@Backend` for a task, `S12@Backend` for a handoff. Without the address the agent stays in its own space. It also works between the spaces of Delminio Cloud.
+- **New**: a shared [external agent](https://delminio.com/en/guide/external-agents#the-same-consultant-for-several-spaces) can be the same in every space, for people who are in the main one too: the same memories and the same handoff, plus the repos and tasks of the space it works in. You turn it on in the Agent roles view; someone who is only in one space always has their own, separate.
+- **New**: an external agent sends you a file, and you find it in the [Files](https://delminio.com/en/guide/files) view with the notification: `bash invia.sh consegne/page.html`.
+- **Improved**: an agent that touches another space's repo sees that space's [protected decisions](https://delminio.com/en/guide/protected-decisions), if the person is in both. Before, it only said the repo belonged to another space.
+- **Fixed**: a new external agent's workspace has `aggiorna.sh` from the first start, and the admin can also delete, with the tool, a memory written by an agent role.
+- **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) that blocks a command with a slow check could let it through: the agent's CLI stopped waiting after ten seconds, even when the decision gave it thirty. The check now has all its time, and with Codex it stops before the CLI does.
+- **Fixed**: on a computer connected to two different Delminio Enterprise installations, disconnecting a project from the first also sent it the key of the second. It happened only with 2.33.1 and 2.34.0. If you disconnected a project that way, revoke that computer's key in the second Delminio, from [your account](https://delminio.com/en/guide/account), **Security** tab, and connect it again.
+- **Fixed**: in the [Dashboard](https://delminio.com/en/guide/dashboard) and in the comparison with the files, the names of some memories also reached people who cannot read them: a member tied to a role, or a key that does not open the reserved ones.
+- **Fixed**: with two agents opened together on the first day, the [first start](https://delminio.com/en/guide/first-steps#the-first-start) items were created twice.
+- **Fixed**: when an OpenCode answer was cut halfway, the tokens of that conversation were no longer counted.
+- **Fixed**: the safety copy made before connecting a project does not follow links that leave the repository, and finds your Qwen Code instructions even if you moved its folder.
+- **Fixed**: on OpenCode a long text from Delminio could reach the agent with a few broken accented letters.
+
 ### 2.34.0 — 23 December 2026
 
 - **New**: in the [vault](https://delminio.com/en/guide/vault#categories) a category can hold others, like `office/nas`. With many secrets the list starts closed, with the number next to each category, and **Rename or move** changes a whole one without touching the values.
