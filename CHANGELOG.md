@@ -7,6 +7,18 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.33.1 — 23 December 2026
+
+- **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) that blocks a command recognises it inside a tool that wraps it to shorten its output too, like `rtk git push`. On OpenCode a plugin like that let it through.
+- **Fixed**: an [OpenCode agent](https://delminio.com/en/guide/agents) always starts with the role and the model chosen in Delminio, even if your OpenCode settings have a default agent of your own. Before, yours started instead, without Delminio's rules and without saying so.
+- **Fixed**: [Qwen Code agents](https://delminio.com/en/guide/agents) respect what you denied in your own Qwen Code, and receive your `QWEN.md`, your rules and your skills. A “don't read `.env`” did not apply to Delminio's agent.
+- **Fixed**: a Qwen Code agent finds the provider's key even if you moved its folder with `QWEN_HOME`, or keep it in its `.env`.
+- **Fixed**: after disconnecting a project that uses the pre-commit framework, no commit went through any more: a Delminio hook was left calling a removed file.
+- **Fixed**: with two projects connected to the same space, disconnecting one also removed the other's agents and `delminio` command from the computer.
+- **Fixed**: when connecting a computer, Delminio can install OpenCode too (`--install opencode`), like the other CLIs.
+- **Improved**: if Delminio's connection in a project is gone, for example after renaming the folder, commits go through and tell you so. The line to add to husky or lefthook does the same: a colleague who doesn't use Delminio isn't blocked.
+- **Improved**: a Qwen Code agent no longer asks you to confirm every read of Delminio's memory.
+
 ### 2.33.0 — 23 December 2026
 
 - **Improved**: when a service document changes, the page that asks you to confirm it says which ones changed and what's new.

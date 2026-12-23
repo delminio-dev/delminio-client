@@ -197,6 +197,7 @@ M_qwen_senza_plugin='Delminio'"'"'s extension did not link in Qwen Code'"'"'s fo
 M_script_da_accettare='⏸ {n} project scripts in .delminio/ don'"'"'t run on this computer until your user accepts them: they come from commits by {chi}. Ask them to run, from their own terminal: delminio accept'
 M_ganci_git_persi='⚠️ Delminio'"'"'s git hooks don'"'"'t run here ({ganci}): git takes them from {dir} (husky, lefthook or pre-commit). Handoffs and sign-offs don'"'"'t reach Delminio, with no error. Offer the person to add to {dove}: {riga}'
 M_codex_config_persona='ℹ️ This Codex agent uses a Delminio folder, not {dir}: the person'"'"'s sign-in and AGENTS.md apply here too, {cosa} don'"'"'t. Tell them once: settings go in ~/.config/delminio/mie-codex.toml, the computer'"'"'s MCP servers into the team from the Skills view.'
+M_qwen_config_persona='ℹ️ This Qwen Code agent uses a Delminio folder, not {dir}: the person'"'"'s QWEN.md, rules, skills and denials apply here too, {cosa} don'"'"'t. Tell them once: MCP servers go in ~/.config/delminio/mie-qwen.json or in the team (Skills view), the rest in the project'"'"'s .qwen/.'
 M_ganci_git_husky='.husky/<gancio>'
 M_accetta_script_elenco='
 The project scripts that run on this computer at the opening or the closing, which came from other people'"'"'s commits and aren'"'"'t accepted yet:
@@ -744,6 +745,15 @@ if trovati:
     sys.exit(1)
 print("OK\t" + str(len(pezzi)))
 '
+_spazio_del_token() {
+  printf '%s' "$1" | python3 -c '
+import base64, json, sys
+try:
+    p = sys.stdin.read().split(".")[1]
+    print(json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4))).get("cli") or "")
+except Exception:
+    print("")'
+}
 chiedi() {
   local r c
   local h=(-H "Content-Type: application/json")
@@ -1421,7 +1431,7 @@ if albero and os.path.isfile(os.path.join(albero, ".claude", "delminio.sh")):
     persi = [g for g in ("commit-msg", "post-commit", "post-rewrite")
              if cartella and not _nostro(os.path.join(cartella, g)) and not _nostro(os.path.join(cartella, g + ".legacy"))]
     if persi:
-        riga = 'bash .claude/delminio.sh <gancio> "$@"'
+        riga = '[ ! -f .claude/delminio.sh ] || bash .claude/delminio.sh <gancio> "$@"'
         file_gancio = F("ganci_git_husky") if percorso.rstrip("/").endswith(".husky/_") else os.path.join(percorso or cartella, "<gancio>")
         avvisi.insert(0, F("ganci_git_persi", ganci=", ".join(persi), dir=percorso or cartella, dove=file_gancio, riga=riga))
 import glob
@@ -1468,12 +1478,32 @@ def _config_codex_detta():
         toml = ""
     sue = sorted(set(re.findall(r"(?m)^\s*\[(mcp_servers|profiles)\.", toml))
                  | ({"notify"} if re.search(r"(?m)^\s*notify\s*=", toml) else set())
-                 | ({"hooks.json"} if os.path.isfile(os.path.join(persona, "hooks.json")) else set()))
+                 | ({"hooks.json"} if os.path.isfile(os.path.join(persona, "hooks.json")) else set())
+                 | ({"rules/"} if os.path.isdir(os.path.join(persona, "rules")) and os.listdir(os.path.join(persona, "rules")) else set()))
     if sue:
         avvisi.append(F("codex_config_persona", dir=persona, cosa=", ".join(sue)))
         open(segno, "w").close()
+def _config_qwen_detta():
+    persona, casa = os.environ.get("DELMINIO_QWEN_PERSONA", ""), os.environ.get("QWEN_HOME", "")
+    segno = os.path.join(casa, ".delminio-config-detta")
+    if os.environ.get("DELMINIO_CLI_NOME") != "qwen" or not persona or not casa or persona == casa \
+            or os.path.exists(segno):
+        return
+    import re
+    try:
+        with open(os.path.join(persona, "settings.json"), encoding="utf-8") as h:
+            conf = json.loads(re.sub(r"(\x22(?:\\.|[^\x22\\])*\x22)|//[^\n]*|/\*.*?\*/", lambda m: m.group(1) or " ",
+                                     h.read(), flags=re.S))
+    except (OSError, ValueError):
+        conf = {}
+    sue = [k for k in ("mcpServers", "hooks") if isinstance(conf, dict) and conf.get(k)] \
+        + [d + "/" for d in ("commands", "agents") if os.path.isdir(os.path.join(persona, d)) and os.listdir(os.path.join(persona, d))]
+    if sue:
+        avvisi.append(F("qwen_config_persona", dir=persona, cosa=", ".join(sue)))
+        open(segno, "w").close()
 try:
     _config_codex_detta()
+    _config_qwen_detta()
 except Exception:
     pass
 propri = 0
@@ -3175,10 +3205,11 @@ sys.exit(0 if str(s.get("url", "")).startswith(sys.argv[3]) or ponte else 1)' "$
     done
     ganci=$(git config core.hooksPath || git rev-parse --git-path hooks)
     for g in commit-msg post-commit post-rewrite; do
-      f="$ganci/$g"
-      [ -f "$f" ] && grep -q "delminio.sh" "$f" || continue
-      if sed -n 2p "$f" | grep -q '^# Delminio (aggancia.sh)'; then rm -f "$f"
-      else _f "$M_tuo_chiama_delminio" f "$f"; fi
+      for f in "$ganci/$g" "$ganci/$g.legacy"; do
+        [ -f "$f" ] && grep -q "delminio.sh" "$f" || continue
+        if sed -n 2p "$f" | grep -q '^# Delminio (aggancia.sh)'; then rm -f "$f"
+        else _f "$M_tuo_chiama_delminio" f "$f"; fi
+      done
     done
     escludi=$(git rev-parse --git-path info/exclude)
     if [ -f "$escludi" ]; then
@@ -3209,7 +3240,14 @@ except Exception:
     else
       _f "$M_token_revocato_fallo" perche "$(perche_no)"
     fi
-    if [ "$altri" -eq 0 ] 2>/dev/null && [ -f .claude/eseguibili.py ]; then
+    stesso_spazio=$altri
+    for f in "$(dirname "$FILE_TOKEN")"/*.token; do
+      [ "$stesso_spazio" -eq 0 ] && [ -s "$f" ] && [ "$f" != "$FILE_TOKEN" ] || continue
+      t=$(cat "$f")
+      [ "$(_spazio_del_token "$t")" = "$(_spazio_del_token "$TOKEN")" ] || continue
+      if ( TOKEN=$t; chiedi GET /api/eseguibili >/dev/null 2>&1 ); then stesso_spazio=1; fi
+    done
+    if [ "$stesso_spazio" -eq 0 ] && [ -f .claude/eseguibili.py ]; then
       python3 .claude/eseguibili.py --url "$URL" --token-file "$FILE_TOKEN" lascia || true
     fi
     rm -f "$FILE_TOKEN"

@@ -151,6 +151,7 @@ FRASI = {
     "commento_settings_qwen": "Qwen Code's settings for this agent: provider and model, and nothing that talks to Alibaba.",
     "commento_mie_qwen": "The person's layer: ~/.config/delminio/mie-qwen.json and, for this agent only, mie.json in this folder, merged over the settings above at every start. Delminio never writes them; only the keys in QWEN_DI_DELMINIO stay Delminio's, and its options give way to the keys the layer writes.",
     "mie_qwen_illeggibili": "\u26a0\ufe0f  {file} is not valid JSON, and the agent starts with Delminio's settings only: {errore}",
+    "divieti_qwen_illeggibili": "\u26a0\ufe0f  {file} can't be read, and the denials you wrote there (permissions.deny) don't apply to this agent: {errore}",
     "commento_mie_codex": "The person's layer: ~/.config/delminio/mie-codex.toml, merged at every start into the config.toml Delminio prepares for Codex. Delminio never writes it; only the keys in CODEX_DI_DELMINIO stay Delminio's, and its options give way to the keys the layer writes.",
     "mie_di_delminio": "\u26a0\ufe0f  {nome} stays Delminio's: in your settings it does not count, and the agent uses Delminio's.",
     "mie_della_riga": "\u26a0\ufe0f  {nome} is chosen by the agent (Agents view): in your settings it does not count.",
@@ -2174,6 +2175,7 @@ def wrapper_codex(riga, cli, modo, url, token_file):
 MIE_QWEN = 'mie-qwen.json'
 MIE_CODEX = 'mie-codex.toml'
 QWEN_DI_DELMINIO = ('hooks', 'general.enableAutoUpdate', 'mcpServers.delminio', 'mcpServers.memoria')
+QWEN_SI_SOMMANO = (('permissions', 'deny'), ('permissions', 'ask'), ('permissions', 'allow'))
 CODEX_DI_DELMINIO = (('hooks',), ('mcp_servers', 'delminio'), ('mcp_servers', 'memoria'), ('plugins', 'delminio@delminio'), ('marketplaces', 'delminio'), ('model_instructions_file',), ('check_for_update_on_startup',))
 OPZIONI_CHIAVE = {'codex': {'-m': 'model', '--model': 'model', '-s': 'sandbox_mode', '--sandbox': 'sandbox_mode', '-a': 'approval_policy', '--ask-for-approval': 'approval_policy'}, 'qwen': {'-m': 'model.name', '--model': 'model.name', '--approval-mode': 'tools.approvalMode', '--exclude-tools': 'tools.exclude'}}
 
@@ -2202,6 +2204,24 @@ def _sotto(percorso, chiavi):
 def _sopra(percorso, chiavi):
     return [k for k in chiavi if len(k) > len(percorso) and k[:len(percorso)] == percorso]
 
+def _somma(a, b):
+    a = a if isinstance(a, list) else []
+    return a + [x for x in b if x not in a]
+
+def _divieti_di_qwen(persona):
+    file = os.path.join(persona, 'settings.json')
+    if not persona or not os.path.isfile(file):
+        return {}
+    try:
+        with open(file, encoding='utf-8') as h:
+            sue = json.loads(re.sub('("(?:\\\\.|[^"\\\\])*")|//[^\\n]*|/\\*.*?\\*/', lambda m: m.group(1) or ' ', h.read(), flags=re.S))
+        permessi = sue.get('permissions') or {}
+        esclusi = (sue.get('tools') or {}).get('exclude') or []
+        return {'deny': [x for x in [*(permessi.get('deny') or []), *esclusi] if isinstance(x, str)], 'ask': [x for x in permessi.get('ask') or [] if isinstance(x, str)]}
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        print(F('divieti_qwen_illeggibili', file=file, errore=e), file=sys.stderr)
+        return {}
+
 def unisci_mie_qwen(argomenti):
     argomenti, della_riga = _della_riga(argomenti)
     casa = argomenti[0]
@@ -2228,6 +2248,9 @@ def unisci_mie_qwen(argomenti):
                     print(F('mie_di_delminio', nome='.'.join(x)), file=sys.stderr)
                 for x in dentro_r:
                     print(F('mie_della_riga', nome='.'.join(x)), file=sys.stderr)
+            elif percorso in QWEN_SI_SOMMANO and isinstance(v, list):
+                a[k] = _somma(a.get(k), v)
+                scritte.append(percorso)
             else:
                 a[k] = v
                 scritte.extend([percorso + p for p in _percorsi_json(v)] if isinstance(v, dict) else [percorso])
@@ -2242,6 +2265,9 @@ def unisci_mie_qwen(argomenti):
             print(F('mie_qwen_illeggibili', file=file, errore=e), file=sys.stderr)
             continue
         unisci(base, mie)
+    for quale, regole in _divieti_di_qwen(os.environ.get('DELMINIO_QWEN_PERSONA') or '').items():
+        permessi = base.setdefault('permissions', {})
+        permessi[quale] = _somma(permessi.get(quale), regole)
     with open(os.path.join(casa, 'settings.json'), 'w', encoding='utf-8') as h:
         json.dump(base, h, indent=2, ensure_ascii=False)
     _stampa_chiavi(scritte)
@@ -2553,7 +2579,7 @@ def impostazioni_qwen(riga):
             auth_v, indirizzo_v = ('anthropic', fa['indirizzo'])
         fornitori.setdefault(auth_v, []).append({'id': veloce, 'name': veloce, 'envKey': chiave_qwen(riga), **({'baseUrl': indirizzo_v} if indirizzo_v else {})})
         extra = {'fastModel': veloce if auth_v == auth else f'{auth_v}:{veloce}'}
-    return {'modelProviders': fornitori, **extra, 'security': {'auth': {'selectedType': auth}}, 'model': {'name': modello}, **spente, **compatta, 'memory': {'enableManagedAutoMemory': memoria, 'enableManagedAutoDream': memoria, 'enableAutoSkill': False, 'enableTeamMemory': False}, 'general': {'enableAutoUpdate': False}, 'ui': {'enableFollowupSuggestions': False, 'showToolCallDetails': False}, 'tools': {'approvalMode': 'default', 'toolSearch': {'enabled': False}}, 'permissions': {'deny': list(QWEN_TOOL_FUORI + (QWEN_TOOL_LARGHI if 0 < contesto < 65536 else ())), 'ask': list(QWEN_CHIEDI)}, 'review': {**QWEN_REVIEW, **({'effort': base['qwen.review']} if base.get('qwen.review') else {})}, 'skills': skill_qwen(riga.get('_skill'))}
+    return {'modelProviders': fornitori, **extra, 'security': {'auth': {'selectedType': auth}}, 'model': {'name': modello}, **spente, **compatta, 'memory': {'enableManagedAutoMemory': memoria, 'enableManagedAutoDream': memoria, 'enableAutoSkill': False, 'enableTeamMemory': False}, 'general': {'enableAutoUpdate': False}, 'ui': {'enableFollowupSuggestions': False, 'showToolCallDetails': False}, 'tools': {'approvalMode': 'default', 'toolSearch': {'enabled': False}}, 'permissions': {'deny': list(QWEN_TOOL_FUORI + (QWEN_TOOL_LARGHI if 0 < contesto < 65536 else ())), 'ask': list(QWEN_CHIEDI), 'allow': list(QWEN_SENZA_CHIEDERE)}, 'review': {**QWEN_REVIEW, **({'effort': base['qwen.review']} if base.get('qwen.review') else {})}, 'skills': skill_qwen(riga.get('_skill'))}
 
 def della_riga_qwen(riga):
     sc, f = (riga.get('scelte') or {}, riga.get('fornitore') or {})
@@ -2583,6 +2609,7 @@ def skill_qwen(scelte):
             a_scelta.append(nome)
     return {'disabled': spente, 'defaultDisabled': a_scelta}
 QWEN_TOOL_FUORI = ('artifact', 'autofix_pr', 'cron_create', 'cron_delete', 'cron_list', 'display_image', 'enter_worktree', 'exit_worktree', 'get_goal', 'list_agents', 'loop_wakeup', 'monitor', 'propose_goal', 'read_mcp_resource', 'record_artifact', 'report_findings', 'send_message', 'update_goal', 'zoom_image')
+QWEN_SENZA_CHIEDERE = tuple((f'mcp__{s}__{x}' for s in ('memoria', 'delminio') for x in ('delminio', 'delminio_write')))
 QWEN_TOOL_LARGHI = ('agent', 'enter_plan_mode', 'exit_plan_mode')
 QWEN_SKILL_ACCESE = ('agent-delegation', 'batch', 'dataviz', 'extension-creator', 'new-app', 'review', 'simplify', 'stuck', 'zvec-grep-install')
 QWEN_SKILL_A_SCELTA = ()
@@ -2595,6 +2622,7 @@ QWEN_CLAUDE_1M = re.compile('claude-(opus|sonnet|fable)-(5|4-[6-9])')
 
 def explore_qwen():
     return '\n'.join(['---', 'name: Explore', 'description: ' + json.dumps(F('explore_descrizione'), ensure_ascii=False), 'tools:', '  - read_file', '  - grep_search', '  - glob', '---', '', F('explore_prompt')])
+LEGGI_CHIAVE_DI_QWEN = 'import json, os, re, sys\nk, casa = sys.argv[1:3]\nv = ""\ntry:\n    t = open(os.path.join(casa, "settings.json"), encoding="utf-8").read()\n    t = re.sub(r"(\\"(?:\\\\.|[^\\"\\\\])*\\")|//[^\\n]*|/\\*.*?\\*/", lambda m: m.group(1) or " ", t, flags=re.S)\n    v = (json.loads(t).get("env") or {}).get(k) or ""\nexcept (OSError, ValueError, AttributeError):\n    pass\nfor f in (os.path.join(casa, ".env"), os.path.expanduser("~/.env")):\n    try:\n        for r in [] if v else open(f, encoding="utf-8"):\n            a, _, x = re.sub(r"^\\s*export\\s+", "", r).partition("=")\n            if a.strip() == k:\n                v = x.strip().strip("\\"\\x27")\n    except (OSError, ValueError):\n        pass\nprint(v)'
 
 def _righe_della_chiave(riga, chiave, tipo, nome, dal_repo, url, token_file):
     out = []
@@ -2609,7 +2637,7 @@ def _righe_della_chiave(riga, chiave, tipo, nome, dal_repo, url, token_file):
     elif tipo == 'casa':
         out.append(f'[ -n "${{{chiave}:-}}" ] || export {chiave}=nessuna')
     else:
-        leggi = f"""python3 -c 'import json, os, sys\ntry:\n    e = json.load(open(os.path.expanduser("~/.qwen/settings.json"), encoding="utf-8")).get("env") or {{}}\n    print(e.get(sys.argv[1]) or "")\nexcept (OSError, ValueError, AttributeError):\n    pass' {chiave}"""
+        leggi = f'''python3 -c '{LEGGI_CHIAVE_DI_QWEN}' {chiave} "${{DELMINIO_QWEN_PERSONA:-${{QWEN_HOME:-$HOME/.qwen}}}}"'''
         out += [f'if [ -z "${{{chiave}:-}}" ]; then', *_commento(F('commento_chiave_di_qwen')), f'  {chiave}=$({leggi} 2>/dev/null) || {chiave}=""', f'  [ -n "${chiave}" ] && export {chiave}', 'fi', f'if [ -z "${{{chiave}:-}}" ]; then', '  echo ' + _sh(F('wrapper_senza_chiave', nome=nome, fornitore=riga['_fornitori'][tipo]['nome'], variabile=chiave)) + ' >&2', '  exit 1', 'fi']
     return out
 
@@ -2628,7 +2656,7 @@ def wrapper_qwen(riga, cli, modo, url, token_file):
     fissi = ' '.join((_q(a) for a in delle_scelte + list(riga.get('argomenti') or [])))
     casa = hashlib.sha256(spazio_di(url, _token_di(token_file)).encode()).hexdigest()[:12]
     node = os.path.join(node_di(os.path.dirname(os.path.dirname(os.path.dirname(cli)))), 'bin')
-    righe = [*_testa_del_wrapper(riga), f'export QWEN_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/delminio/qwen/{casa}-{nome}"', 'export DELMINIO_CLI_NOME=qwen', 'export QWEN_CODE_MODELS_DEV=off', 'export QWEN_CODE_DISABLE_ARTIFACT=1', 'export QWEN_CODE_LEGACY_MCP_BLOCKING=1', *([f"export DELMINIO_CONTESTO={int((riga.get('fornitore') or {}).get('contesto') or 0)}"] if int((riga.get('fornitore') or {}).get('contesto') or 0) > 0 else []), f'export PATH={_q(node)}:"$PATH"', f'export DELMINIO_CLI={_q(cli)}']
+    righe = [*_testa_del_wrapper(riga), 'case "${QWEN_HOME:-}" in ""|*/delminio/qwen/*) p="$HOME/.qwen" ;; *) p="$QWEN_HOME" ;; esac', 'export DELMINIO_QWEN_PERSONA="${DELMINIO_QWEN_PERSONA:-$p}"', f'export QWEN_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/delminio/qwen/{casa}-{nome}"', 'export DELMINIO_CLI_NOME=qwen', 'export QWEN_CODE_MODELS_DEV=off', 'export QWEN_CODE_DISABLE_ARTIFACT=1', 'export QWEN_CODE_LEGACY_MCP_BLOCKING=1', *([f"export DELMINIO_CONTESTO={int((riga.get('fornitore') or {}).get('contesto') or 0)}"] if int((riga.get('fornitore') or {}).get('contesto') or 0) > 0 else []), f'export PATH={_q(node)}:"$PATH"', f'export DELMINIO_CLI={_q(cli)}']
     if riga.get('ordine'):
         righe.append(f"export DELMINIO_MODELLO={_q(riga['ordine'])}")
     for k, v in sorted({**env_scelte, **ambiente_della_riga(riga)}.items()):
@@ -2638,7 +2666,7 @@ def wrapper_qwen(riga, cli, modo, url, token_file):
     if dal_repo:
         righe += _righe_del_repo(riga, spazio_di(url, _token_di(token_file)), F('wrapper_senza_repo', nome=nome))
     righe += _righe_della_chiave(riga, chiave, tipo, nome, dal_repo, url, token_file)
-    righe += ['mkdir -p "$QWEN_HOME" && chmod 700 "$QWEN_HOME"', *_commento(F('commento_settings_qwen')), 'cat > "$QWEN_HOME/settings.json" <<\'IMPOSTAZIONI\'', json.dumps(impostazioni, indent=2, ensure_ascii=False), 'IMPOSTAZIONI', *_commento(F('commento_mie_qwen')), 'python3 ' + ('"$r/.claude/eseguibili.py"' if dal_repo else _q(os.path.abspath(__file__))) + ' mie-qwen "$QWEN_HOME"' + (f' --della-riga {_q(chiavi)}' if (chiavi := ','.join((x for x in (della_riga_qwen(riga), chiavi_della_riga('qwen', delle_scelte + list(riga.get('argomenti') or []))) if x))) else '') + ' >/dev/null', 'mkdir -p "$QWEN_HOME/agents"', 'cat > "$QWEN_HOME/agents/Explore.md" <<\'EXPLORE\'', explore_qwen(), 'EXPLORE']
+    righe += ['mkdir -p "$QWEN_HOME" && chmod 700 "$QWEN_HOME"', *([] if canale else ['mkdir -p "$QWEN_HOME/skills" && find "$QWEN_HOME/skills" -maxdepth 1 -type l ! -exec test -e {} \\; -exec rm -f {} \\;', 'for x in QWEN.md AGENTS.md rules $(cd "$DELMINIO_QWEN_PERSONA" 2>/dev/null && ls -d skills/*/ 2>/dev/null); do', '  x="${x%/}"; [ -e "$QWEN_HOME/$x" ] || [ ! -e "$DELMINIO_QWEN_PERSONA/$x" ] || ln -sfn "$DELMINIO_QWEN_PERSONA/$x" "$QWEN_HOME/$x"', 'done']), *_commento(F('commento_settings_qwen')), 'cat > "$QWEN_HOME/settings.json" <<\'IMPOSTAZIONI\'', json.dumps(impostazioni, indent=2, ensure_ascii=False), 'IMPOSTAZIONI', *_commento(F('commento_mie_qwen')), 'python3 ' + ('"$r/.claude/eseguibili.py"' if dal_repo else _q(os.path.abspath(__file__))) + ' mie-qwen "$QWEN_HOME"' + (f' --della-riga {_q(chiavi)}' if (chiavi := ','.join((x for x in (della_riga_qwen(riga), chiavi_della_riga('qwen', delle_scelte + list(riga.get('argomenti') or []))) if x))) else '') + ' >/dev/null', 'mkdir -p "$QWEN_HOME/agents"', 'cat > "$QWEN_HOME/agents/Explore.md" <<\'EXPLORE\'', explore_qwen(), 'EXPLORE']
     if canale:
         righe.append('mkdir -p "$QWEN_HOME/commands"')
         for gesto, (descrizione, _corpo) in _SKILL_DEL_RITO.items():

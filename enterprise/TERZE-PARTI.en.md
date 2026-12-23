@@ -14,12 +14,12 @@ inside the image and on the projects' websites.
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.15.1 | MIT |
 | attrs | 26.1.0 | MIT |
-| authlib | 1.8.0 | BSD-3-Clause |
+| authlib | 1.9.12 | BSD-3-Clause |
 | beartype | 0.22.9 | MIT License |
 | cachetools | 7.2.1 | MIT |
 | caio | 0.12.9 | Apache-2.0 |
 | cbor2 | 6.3.0 | MIT |
-| certifi | 2026.7.22 | MPL-2.0 |
+| certifi | 2026.11.20 | MPL-2.0 |
 | cffi | 2.1.1 | MIT-0 |
 | click | 8.5.0 | BSD-3-Clause |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |

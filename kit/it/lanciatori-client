@@ -208,7 +208,9 @@ c = json.loads(os.environ.get("DELMINIO_OPENCODE_CONFIG") or "{}")
 if os.environ.get("DELMINIO_GRATUITO_SCELTO"):
     c["model"] = os.environ["DELMINIO_GRATUITO_SCELTO"]
 porta = "{file:" + os.environ["DELMINIO_F"] + "}"
-c.setdefault("agents", {}).setdefault("build", {})["system"] = porta
+c["default_agent"] = "build"
+b = c.setdefault("agents", {}).setdefault("build", {})
+b.update({"system": porta, "mode": "primary", "hidden": False}, **({"model": c["model"]} if c.get("model") else {}))
 def unisci(a, b):
     for k, v in b.items():
         if isinstance(v, dict) and isinstance(a.get(k), dict):
