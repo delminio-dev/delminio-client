@@ -5,7 +5,28 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 21 December 2026
 
-**Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over.
+**Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
+
+### 2.33.0 — 23 December 2026
+
+- **Improved**: when a service document changes, the page that asks you to confirm it says which ones changed and what's new.
+
+### 2.32.1 — 23 December 2026
+
+- **Improved**: in Delminio Cloud, the first time you sign in with GitHub to an [account](https://delminio.com/en/guide/account#profile) you already have, we also ask for the code by email; after that, GitHub is enough. GitHub does not check addresses again: one from an old job would still have let someone in.
+
+### 2.32.0 — 23 December 2026
+
+- **New**: in Delminio Cloud you can also sign in [with Google](https://delminio.com/en/guide/account#profile), and if you don't have a space yet, you create it from there. If you already have an account and the address is neither Gmail nor Google Workspace, the first time we also ask for the code by email: Google does not guarantee that it is still yours. From Google we keep the account identifier and, if you sign up from there, the email address you choose: the privacy notice for individuals says so.
+
+### 2.31.0 — 23 December 2026
+
+- **New**: in Delminio Cloud you can also sign in [with GitHub](https://delminio.com/en/guide/account#profile), if your account's email address is verified there. If you don't have a space yet, you create it from there, without going through the site. From GitHub we keep the account identifier and, if you sign up from there, the email address you choose: the privacy notice for individuals says so, and at your next sign-in we ask you to confirm it.
+- **Improved**: when you update Delminio, Codex keeps the approval you already gave to its hooks. It asks again only for the ones that changed.
+- **Fixed**: in Delminio Cloud the sign-in page follows the language chosen in the app, no longer the browser's.
+- **Fixed**: if you are in more than one space, you are greeted with the name you gave yourself, not the one taken from your email address.
+- **Fixed**: in the Dashboard, a review past its threshold read “18 of 7 days”. Now it says how many days have passed and when it was due.
+- **Fixed**: on a device without the vault's key, the recovery code reminder said that device still opened the vault. Now it tells you to create the new code from a device that has the key.
 
 ### 2.30.0 — 23 December 2026
 

@@ -359,9 +359,10 @@ questa sessione. Di' all'utente:
    stampati il punto 4). Se è `zen`, digli perché si chiama così: è il nome dei modelli
    gratuiti di OpenCode, e in questo progetto si usa al posto di `opencode`;
 3. **con Codex**: al primo avvio risponde sì a «Trust this folder?», e poi con
-   `/hooks` dà la fiducia ai ganci del plugin di Delminio («Trust all»): una volta
-   sola, gli aggiornamenti di Delminio non la chiedono di nuovo. Senza, Codex
-   parte ma non sente Delminio;
+   `/hooks` dà la fiducia ai ganci del plugin di Delminio («Trust all»).
+   Gli aggiornamenti si applicano automaticamente e non chiedono di ridare la
+   fiducia ai ganci invariati. Se Codex segnala ganci nuovi o modificati,
+   rivedete solo quelli. Senza fiducia, quei ganci non partono;
 4. di scrivere **`/apertura`** (con Claude Code e Qwen Code) o **`apertura`** (con
    Codex, senza la barra).
 

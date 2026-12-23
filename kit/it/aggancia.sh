@@ -60,7 +60,7 @@ M_chi_sei_nome='git non sa ancora chi sei. Il nome che firmerà il tuo lavoro (p
 M_chi_sei_mail='La tua email: '
 M_installo_cli='   Installo {cli} su questa macchina, nella versione scelta in Delminio: la prima volta qualche minuto.'
 M_installa_non_riuscita='il computer è collegato, ma {cli} non si è installato (il perché è nelle righe sopra): rilancia questo comando, e se si ferma di nuovo mostra quelle righe all'"'"'amministratore'
-M_parto_codex='   Con Codex, dopo la cartella: scrivi /hooks e scegli «Trust all», una volta sola. Senza, Codex parte ma non sente Delminio.
+M_parto_codex='   Al primo avvio di Codex, dopo aver dato fiducia alla cartella, scrivi /hooks e approva i ganci di Delminio. Gli aggiornamenti non chiedono di riapprovare i ganci invariati.
 '
 M_parto_qwen='   Con Qwen Code il modello e il fornitore sono quelli dell'"'"'agente nella vista Agenti, e la chiave del fornitore la legge dal tuo ambiente.
 '
@@ -140,8 +140,9 @@ M_scrivi_eseguibile='   L'"'"'agente si avvia meglio dal comando di Delminio, co
 M_path_nuovo='   ℹ️  Il comando «delminio» sta in {cartella}, che questo terminale non ha nel PATH: finché non c'"'"'è, scrivilo intero,
    {comando}. Su Linux di solito un terminale nuovo lo trova già col nome.'
 M_con_codex='   Con Codex: se è già aperto, chiudilo e rilancialo dal comando di Delminio (quello che scrive «eseguibili»):
-   un Codex aperto prima del collegamento non vede Delminio. Al primo avvio Codex chiede se fidarsi della
-   cartella e degli hook (/hooks → Trust all): di'"'"' di sì, poi scrivi apertura, senza la barra.'
+   un Codex aperto prima del collegamento non vede Delminio. Al primo avvio dai fiducia alla cartella,
+   poi approva i ganci di Delminio da /hooks e scrivi apertura, senza la barra.
+   Dopo un aggiornamento, rivedi solo i ganci nuovi o modificati che Codex ti segnala.'
 M_senza_cli='   Su questa macchina non c'"'"'è ancora la CLI di un agente (claude, codex, qwen o opencode). Per installarne
    una, rilancia il collegamento con quella che vuoi: il comando giusto sta in Delminio → Agenti →
    «Collega un altro computer» → «Non ho un agente».'

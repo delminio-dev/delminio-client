@@ -71,6 +71,7 @@ FRASI = {
     "installo_qwen": "   installing Qwen Code {versione}\u2026",
     "installo_browser": "   installing the consultant's browser: Playwright MCP {versione} and Chromium (about 400 MB, only once)\u2026",
     "browser_non_installato": "\u26a0\ufe0f  {nome}: there is no browser on this computer ({perche}). The agent starts without it; the Agents view says so.",
+    "codex_plugin_al_lancio": "\u26a0\ufe0f  Delminio's Codex plugin did not update. Delminio will retry the next time the agent starts.",
     "browser_npm": "Playwright MCP {versione} did not install: {perche}",
     "browser_chromium": "Chromium did not download: {perche}",
     "browser_non_parte": "Chromium does not start: {perche}",
@@ -2101,6 +2102,25 @@ def _testa_del_wrapper(riga):
     chi = ' '.join(str(riga.get('descrizione') or F('wrapper_descrizione_serie')).split())
     return ['#!/bin/sh', f"# {riga['nome']} — {chi}", *_commento(F('wrapper_commento'))]
 
+def _nome_casa_codex(spazio):
+    return hashlib.sha256(spazio.encode()).hexdigest()[:12]
+
+def aggiorna_plugin_codex(spazio, cli):
+    if os.environ.get('DELMINIO_SENZA_PLUGIN') or os.environ.get('DELMINIO_PROVA'):
+        return
+    dati = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+    casa = os.path.join(dati, 'delminio', 'codex', _nome_casa_codex(spazio))
+    if not os.path.isfile(os.path.join(casa, 'config.toml')):
+        return
+    plugin = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'plugin.py')
+    try:
+        r = subprocess.run([sys.executable, plugin, 'codex', casa], env={**os.environ, 'DELMINIO_CODEX': cli, 'DELMINIO_PREPARA_CODEX': '1'}, timeout=30, stdin=subprocess.DEVNULL, capture_output=True)
+        if r.returncode == 0:
+            return
+    except (OSError, subprocess.SubprocessError):
+        pass
+    print(F('codex_plugin_al_lancio'), file=sys.stderr)
+
 def wrapper_codex(riga, cli, modo, url, token_file):
     nome, porta = (riga['nome'], riga.get('porta'))
     if personaggio(riga):
@@ -2119,7 +2139,7 @@ def wrapper_codex(riga, cli, modo, url, token_file):
         di_serie += ['-c', f"model_auto_compact_token_limit={int(contesto['compatta'])}"]
     delle_scelte, env_scelte = lancio_delle_scelte(riga)
     della_riga += delle_scelte + list(riga.get('argomenti') or [])
-    casa = hashlib.sha256(spazio_di(url, _token_di(token_file)).encode()).hexdigest()[:12]
+    casa = _nome_casa_codex(spazio_di(url, _token_di(token_file)))
     righe = [*_testa_del_wrapper(riga), 'case "${CODEX_HOME:-}" in ""|*/delminio/codex/*) p="$HOME/.codex" ;; *) p="$CODEX_HOME" ;; esac', 'export DELMINIO_CODEX_PERSONA="${DELMINIO_CODEX_PERSONA:-$p}"', f'export CODEX_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/delminio/codex/{casa}"', 'export DELMINIO_CLI_NOME=codex', f"export DELMINIO_PERMESSI={_q((riga.get('scelte') or {}).get('permessi') or '')}", f'export DELMINIO_CLI={_q(cli)}']
     if riga.get('ordine'):
         righe.append(f"export DELMINIO_MODELLO={_q(riga['ordine'])}")
@@ -4587,6 +4607,10 @@ def main():
     ferme = {x['nome'] for x in fermi}
     r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme, browser=browser_stato)
     installate = {c for c, percorsi in binari.items() if not prova and any((os.path.isfile(p) and os.access(p, os.X_OK) for p in percorsi))}
+    if a.modo == 'kit' and (not al_lancio) and ('codex' in installate):
+        presenti = (p for p in binari['codex'] if os.path.isfile(p) and os.access(p, os.X_OK))
+        cli = max(presenti, key=lambda p: _v(os.path.basename(os.path.dirname(os.path.dirname(p)))))
+        aggiorna_plugin_codex(url, cli)
     if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme, browser=browser_stato, senza_cli=senza_cli, installate=installate) and (not os.environ.get('DELMINIO_RIALLINEATO')):
         os.environ['DELMINIO_RIALLINEATO'] = '1'
         sys.stdout.flush()

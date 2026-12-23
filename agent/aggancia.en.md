@@ -177,7 +177,7 @@ You started before the connection: you can't see Delminio, and you won't in this
 
 1. to close this session;
 2. to open a terminal in the project folder and run the command for the model they chose (for example `sol6.1` or `opus5.5`: step 4 printed the names). If it's `zen`, tell them why it's called that: it's the name of OpenCode's free models, and in this project it's used instead of `opencode`;
-3. **with Codex**: on the first start they answer yes to “Trust this folder?”, and then with `/hooks` they trust the hooks of Delminio's plugin (“Trust all”). Only once: Delminio's updates don't ask again. Without it, Codex starts but doesn't hear Delminio;
+3. **with Codex**: on the first start they answer yes to “Trust this folder?”, and then with `/hooks` they trust the hooks of Delminio's plugin (“Trust all”). Updates apply automatically and don't ask you to trust unchanged hooks again. If Codex reports new or changed hooks, review only those. Without trust, those hooks don't run;
 4. to type **`/opening`** (with Claude Code and Qwen Code) or **`opening`** (with Codex, without the slash).
 
 From there the new agent starts with Delminio, and it explains the rest. The last of the first steps, “Start the agent”, ticks itself off as soon as it starts.

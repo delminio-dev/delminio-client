@@ -60,7 +60,7 @@ M_chi_sei_nome='git does not know who you are yet. The name that will sign your 
 M_chi_sei_mail='Your email: '
 M_installo_cli='   Installing {cli} on this machine, at the version chosen in Delminio: a few minutes the first time.'
 M_installa_non_riuscita='the computer is connected, but {cli} was not installed (the reason is in the lines above): run this command again, and if it stops again show those lines to your administrator'
-M_parto_codex='   With Codex, after the folder: type /hooks and choose “Trust all”, just once. Without it Codex starts but does not hear Delminio.
+M_parto_codex='   On the first Codex launch, after trusting the folder, type /hooks and approve Delminio'"'"'s hooks. Updates don'"'"'t ask you to approve unchanged hooks again.
 '
 M_parto_qwen='   With Qwen Code the model and provider are those of the agent in the Agents view, and it reads the provider key from your environment.
 '
@@ -140,8 +140,9 @@ M_scrivi_eseguibile='   The agent starts best from Delminio'"'"'s command, with 
 M_path_nuovo='   ℹ️  The “delminio” command is in {cartella}, which isn'"'"'t in this terminal'"'"'s PATH: until it is, write it in full,
    {comando}. On Linux a new terminal usually finds it by name.'
 M_con_codex='   With Codex: if it'"'"'s already open, close it and start it again from Delminio'"'"'s command (the one “eseguibili” writes):
-   a Codex opened before the connection doesn'"'"'t see Delminio. At the first start Codex asks whether to trust the
-   folder and the hooks (/hooks → Trust all): say yes, then type opening, without the slash.'
+   a Codex opened before the connection doesn'"'"'t see Delminio. On the first launch, trust the folder,
+   then approve Delminio'"'"'s hooks from /hooks and type opening, without the slash.
+   After an update, review only the new or changed hooks that Codex flags.'
 M_senza_cli='   This machine doesn'"'"'t have an agent CLI yet (claude, codex, qwen or opencode). To install one, run the
    connection again with the one you want: the right command is in Delminio → Agents →
    “Connect another computer” → “I don'"'"'t have an agent”.'
