@@ -811,6 +811,26 @@ for nome in ("memoria", "delminio"):
                 json.dump(s, f, indent=2)
 MCP_LOCALI
 }
+for parte in lanciatori:lanciatori.sh ganci-git:ganci-git.sh worktree:worktree.sh consumi:consumi.py firme:firme.py; do
+  scarica_client "${parte%%:*}" ".claude/${parte#*:}" "$(_f "$M_senza_client" indirizzo "$URL/static/kit/${parte%%:*}-client")"
+done
+client_scaricato=$(mktemp) || muori "$(_f "$M_senza_client" indirizzo "$URL/static/kit/delminio-client")"
+curl -fsS -K <(_chiave "$token") "$URL/static/kit/delminio-client" -o "$client_scaricato" \
+  || { rm -f "$client_scaricato"; muori "$(_f "$M_senza_client" indirizzo "$URL/static/kit/delminio-client")"; }
+_firmato "$URL" delminio-client "$client_scaricato" \
+  || { rm -f "$client_scaricato"; muori "$(_f "$M_kit_non_firmato" file delminio-client url "$URL")"; }
+{
+  echo '#!/usr/bin/env bash'
+  echo "# Il client di Delminio per gli hook di Claude Code, scritto da aggancia.sh."
+  echo "# Il token sta fuori dal repo, nel file qui sotto (600). Per cambiarlo, rilancia l'aggancio."
+  printf 'URL=%q\nFILE_TOKEN=%q\nMEMORIA=%q\nCLONE=%q\nKIT=%q\nREMOTO=%q\n' "$URL" "$file_token" "$memoria" "$clone" "$kit" "$remoto_repo"
+  echo 'TOKEN=$(cat "$FILE_TOKEN" 2>/dev/null || true)'
+  printf '%s\n' "$PORTABILI"
+  cat "$client_scaricato"
+} > .claude/delminio.sh.nuovo
+rm -f "$client_scaricato"
+mv -f .claude/delminio.sh.nuovo .claude/delminio.sh
+chmod 700 .claude/delminio.sh
 con_plugin=""
 if [ -z "${DELMINIO_SENZA_PLUGIN:-}" ] && command -v claude >/dev/null && python3 .claude/plugin.py claude "$radice"; then
   con_plugin=si
@@ -854,26 +874,6 @@ sys.exit(0 if s.get("headersHelper") else 1)' "$cj" "$radice" 2>/dev/null; then
 elif [ -z "$con_plugin" ] && [ -z "$installa" ] && ! cli_presente codex && ! cli_presente qwen; then
   avvisa "$M_mcp_senza_claude"
 fi
-for parte in lanciatori:lanciatori.sh ganci-git:ganci-git.sh worktree:worktree.sh consumi:consumi.py firme:firme.py; do
-  scarica_client "${parte%%:*}" ".claude/${parte#*:}" "$(_f "$M_senza_client" indirizzo "$URL/static/kit/${parte%%:*}-client")"
-done
-client_scaricato=$(mktemp) || muori "$(_f "$M_senza_client" indirizzo "$URL/static/kit/delminio-client")"
-curl -fsS -K <(_chiave "$token") "$URL/static/kit/delminio-client" -o "$client_scaricato" \
-  || { rm -f "$client_scaricato"; muori "$(_f "$M_senza_client" indirizzo "$URL/static/kit/delminio-client")"; }
-_firmato "$URL" delminio-client "$client_scaricato" \
-  || { rm -f "$client_scaricato"; muori "$(_f "$M_kit_non_firmato" file delminio-client url "$URL")"; }
-{
-  echo '#!/usr/bin/env bash'
-  echo "# Il client di Delminio per gli hook di Claude Code, scritto da aggancia.sh."
-  echo "# Il token sta fuori dal repo, nel file qui sotto (600). Per cambiarlo, rilancia l'aggancio."
-  printf 'URL=%q\nFILE_TOKEN=%q\nMEMORIA=%q\nCLONE=%q\nKIT=%q\nREMOTO=%q\n' "$URL" "$file_token" "$memoria" "$clone" "$kit" "$remoto_repo"
-  echo 'TOKEN=$(cat "$FILE_TOKEN" 2>/dev/null || true)'
-  printf '%s\n' "$PORTABILI"
-  cat "$client_scaricato"
-} > .claude/delminio.sh.nuovo
-rm -f "$client_scaricato"
-mv -f .claude/delminio.sh.nuovo .claude/delminio.sh
-chmod 700 .claude/delminio.sh
 comando_client=$(python3 -c 'import shlex,sys; print("bash " + shlex.quote(sys.argv[1]))' "$radice/.claude/delminio.sh")
 
 mkdir -p .claude/commands

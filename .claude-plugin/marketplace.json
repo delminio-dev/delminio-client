@@ -1,0 +1,16 @@
+{
+  "name": "delminio-dev",
+  "owner": {
+    "name": "Delminio",
+    "email": "info@delminio.com"
+  },
+  "description": "Delminio, the shared memory for coding agents.",
+  "plugins": [
+    {
+      "name": "delminio",
+      "source": "./plugin",
+      "description": "Shared memory for coding agents: memories, open work, protected decisions and checked handoffs. This plugin connects your project to your Delminio.",
+      "homepage": "https://delminio.com/en"
+    }
+  ]
+}
