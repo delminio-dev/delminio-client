@@ -7,6 +7,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.36.1 — 24 December 2026
+
+- **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) that blocks a command also recognises it after `sudo -n`, `xargs -n 1`, `timeout -s KILL` and the other options of these commands. Before, for example, `sudo -n git push --force` got through.
+
 ### 2.36.0 — 24 December 2026
 
 - **New**: a plugin for Claude Code connects a project to Delminio. Install it with `/plugin install delminio --marketplace delminio-dev/delminio-client`, then tell the agent “connect this project to Delminio”. Before running the [connection](https://delminio.com/en/guide/first-steps), it checks that it's signed by us.
