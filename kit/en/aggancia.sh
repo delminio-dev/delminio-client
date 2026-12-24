@@ -39,7 +39,7 @@ M_agente_opencode_nessuno='no free OpenCode model answers right now: run this co
 M_agente_opencode_chiave_no='the key was not added: run this command again, or choose the free models'
 M_agente_opencode_senza_terminale='   OpenCode is installed. To start it needs a terminal: run this command again from there, and choose the key or the free models.'
 M_agente_non_installato='{cli} did not install (the reason is in the lines above): run this command again, and if it stops again show those lines to the person who gave you Delminio'
-M_agente_quale='“--agent” wants claude, codex, qwen or opencode and the version (you wrote “{cli} {versione}”)'
+M_agente_quale='“--agent” wants claude, codex, qwen, opencode or grok and the version (you wrote “{cli} {versione}”)'
 M_agente_frase='Read {url}/connect.md with curl -fsSL and follow that text word for word.'
 M_agente_entra_account='the first time it asks you to sign in with your account (the browser opens) and whether to trust this folder: say yes.'
 M_agente_entra_qwen='the first time it asks which model to connect to: a Qwen account, or a provider with its key (pick it from the list and paste the key). Then, if it asks, say you trust this folder.'
@@ -54,8 +54,8 @@ M_non_parte='“{c}” is there ({dove}) but does not run: {perche}. Fix it and 
 M_mac_strumenti='On this Mac git and python3 are Apple'"'"'s, and they only run with Apple'"'"'s command line tools (about 1 GB, one click).
    I asked the Mac to install them: in Apple'"'"'s window press “Install”, wait for it to finish and run this command again.
    If the window did not open, run: xcode-select --install'
-M_argomento_ignoto='I don'"'"'t know “{arg}”: the arguments are --install claude, codex, qwen or opencode, and --agent claude, codex, qwen or opencode with the version'
-M_installa_quale='“--install” wants claude, codex, qwen or opencode (you wrote “{cli}”)'
+M_argomento_ignoto='I don'"'"'t know “{arg}”: the arguments are --install claude, codex, qwen, opencode or grok, and --agent claude, codex, qwen, opencode or grok with the version'
+M_installa_quale='“--install” wants claude, codex, qwen, opencode or grok (you wrote “{cli}”)'
 M_chi_sei_nome='git does not know who you are yet. The name that will sign your work (for example Mary Smith): '
 M_chi_sei_mail='Your email: '
 M_installo_cli='   Installing {cli} on this machine, at the version chosen in Delminio: a few minutes the first time.'
@@ -143,7 +143,7 @@ M_con_codex='   With Codex: if it'"'"'s already open, close it and start it agai
    a Codex opened before the connection doesn'"'"'t see Delminio. On the first launch, trust the folder,
    then approve Delminio'"'"'s hooks from /hooks and type opening, without the slash.
    After an update, review only the new or changed hooks that Codex flags.'
-M_senza_cli='   This machine doesn'"'"'t have an agent CLI yet (claude, codex, qwen or opencode). To install one, run the
+M_senza_cli='   This machine doesn'"'"'t have an agent CLI yet (claude, codex, qwen, opencode or grok). To install one, run the
    connection again with the one you want: the right command is in Delminio → Agents →
    “Connect another computer” → “I don'"'"'t have an agent”.'
 M_con_qwen='   With Qwen Code: start it from Delminio'"'"'s command (the one “delminio agents” writes), which gives it the model
@@ -185,6 +185,24 @@ M_qwen_comando_chiusura='Delminio: end the session — what you write after the 
 M_senza_client_plugin='Delminio doesn'"'"'t provide the package client for the CLIs ({indirizzo})'
 M_senza_client_squadra='Delminio does not serve the team client ({indirizzo})'
 M_kit_non_firmato='{file} from {url} doesn'"'"'t carry Delminio'"'"'s release signature, or isn'"'"'t the signed file: not installing it. If this Delminio is a development build and you know it, run again with DELMINIO_KIT_SENZA_FIRMA=1.'
+M_con_grok='   With Grok Build: open grok in this folder (restart one that is already open) and, when it asks whether you
+   trust the folder, say yes: memory, checks, /opening and /closing come from Delminio'"'"'s plugin in
+   .grok/plugins. Then type /opening.'
+M_con_grok_spento='   With Grok Build: this project already has your own .grok/config.toml, and I leave it alone. Delminio'"'"'s
+   plugin is ready but off: open grok in this folder, say yes when it asks whether you trust it, then
+   type /plugins, press Enter on “Project”, go down to “delminio” and press Space. Just once, then restart grok.'
+M_regola_repo='# This repo is connected to Delminio
+
+If nothing from Delminio has reached you in this session — neither the opening (the text that
+starts with “# Delminio —”) nor the warning that Delminio is not answering —, the CLI was
+started from outside this repo, or before the connection, or (Codex) without Delminio'"'"'s
+command: no memory, no messages, no verified handoff, and the `delminio` tool is not there.
+Before going on, tell the person: close the agent and start it again inside {radice}
+(or one of its subfolders), with the command that `delminio agents` writes — with Codex
+it'"'"'s the only way, because the launch is what gives it Delminio.
+
+On Grok Build you ask for the opening: if `.grok/rules/delminio.md` exists, follow that first.
+What is written here applies only if its command does not answer you.'
 : '⟦fine frasi⟧'
 export ${!M_@}
 
@@ -309,7 +327,7 @@ def metti_ganci(s, comando, gesti, matcher_sempre=False):
         lista[:] = [b for b in lista if b.get("hooks")]
         lista.append({**({"matcher": matcher} if matcher or matcher_sempre else {}),
                       "hooks": [{"type": "command", "command": comando + " " + cosa, **extra}]})'
-KIT_FILE=".claude/delminio.sh .claude/lanciatori.sh .claude/ganci-git.sh .claude/worktree.sh .claude/consumi.py .claude/cantiere.py .claude/backlog.py .claude/eseguibili.py .claude/cassaforte.py .claude/firme.py .claude/plugin.py .claude/squadra.py .claude/settings.local.json .claude/commands/apertura.md .claude/commands/chiusura.md .claude/commands/start.md .claude/commands/handoff.md .claude/commands/opening.md .claude/commands/closing.md .claude/rules/delminio.md .codex/hooks.json .qwen/settings.json .qwen/commands/apertura.md .qwen/commands/chiusura.md .qwen/commands/start.md .qwen/commands/handoff.md .qwen/commands/opening.md .qwen/commands/closing.md .claude/opencode.js .opencode/plugins/delminio.js"
+KIT_FILE=".claude/delminio.sh .claude/lanciatori.sh .claude/ganci-git.sh .claude/worktree.sh .claude/consumi.py .claude/cantiere.py .claude/backlog.py .claude/eseguibili.py .claude/cassaforte.py .claude/firme.py .claude/plugin.py .claude/squadra.py .claude/grok.py .claude/settings.local.json .claude/commands/apertura.md .claude/commands/chiusura.md .claude/commands/start.md .claude/commands/handoff.md .claude/commands/opening.md .claude/commands/closing.md .claude/rules/delminio.md .codex/hooks.json .qwen/settings.json .qwen/commands/apertura.md .qwen/commands/chiusura.md .qwen/commands/start.md .qwen/commands/handoff.md .qwen/commands/opening.md .qwen/commands/closing.md .claude/opencode.js .opencode/plugins/delminio.js"
 KIT_DI_PRIMA=".claude/guardia.py .claude/commands/risveglio.md"
 PORTABILI
 )
@@ -324,7 +342,7 @@ while [ $# -gt 0 ]; do
     *) muori "$(_f "$M_argomento_ignoto" arg "$1")" ;;
   esac
 done
-case "$installa" in ''|claude|codex|qwen|opencode) ;; *) muori "$(_f "$M_installa_quale" cli "$installa")" ;; esac
+case "$installa" in ''|claude|codex|qwen|opencode|grok) ;; *) muori "$(_f "$M_installa_quale" cli "$installa")" ;; esac
 [ -z "${DELMINIO_STESSA_STORIA:-}" ] && DELMINIO_STESSA_STORIA=${DELMINIO_SAME_PROJECT:-}
 [ -z "${DELMINIO_MEMORIA_SUA:-}" ] && DELMINIO_MEMORIA_SUA=${DELMINIO_OWN_MEMORY:-}
 [ -z "${DELMINIO_COPIA_ANCHE:-}" ] && DELMINIO_COPIA_ANCHE=${DELMINIO_ALSO_COPY:-}
@@ -334,7 +352,7 @@ case "$DELMINIO_MEMORIA_SUA" in yes|Yes|YES|y) DELMINIO_MEMORIA_SUA=si ;; esac
 [ -n "$DELMINIO_MEMORIA_SUA" ] && export DELMINIO_MEMORIA_SUA
 [ -n "$DELMINIO_COPIA_ANCHE" ] && export DELMINIO_COPIA_ANCHE
 if [ -n "$agente_cli" ]; then
-  case "$agente_cli" in claude|codex|qwen|opencode) ;; *) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
+  case "$agente_cli" in claude|codex|qwen|opencode|grok) ;; *) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
   case "$agente_versione" in ''|*[!A-Za-z0-9.]*) muori "$(_f "$M_agente_quale" cli "$agente_cli" versione "$agente_versione")" ;; esac
 fi
 
@@ -367,7 +385,7 @@ if [ -n "$agente_cli" ]; then
     || muori "$(_f "$M_senza_client_eseguibili" indirizzo "$URL/static/kit/eseguibili-client")"
   _firmato "$URL" eseguibili-client "$cartella_agente/eseguibili.py" \
     || muori "$(_f "$M_kit_non_firmato" file eseguibili-client url "$URL")"
-  case $agente_cli in claude) nome_cli="Claude Code" ;; codex) nome_cli=Codex ;; qwen) nome_cli="Qwen Code" ;; *) nome_cli=OpenCode ;; esac
+  case $agente_cli in claude) nome_cli="Claude Code" ;; codex) nome_cli=Codex ;; qwen) nome_cli="Qwen Code" ;; grok) nome_cli="Grok Build" ;; *) nome_cli=OpenCode ;; esac
   _f "$M_installo_cli" cli "$nome_cli"
   uscita=$(python3 "$cartella_agente/eseguibili.py" installa-agente "$agente_cli" "$agente_versione") \
     && lancia=$(printf '%s\n' "$uscita" | tail -1) && [ -x "$lancia" ] \
@@ -415,12 +433,13 @@ cli_presente() {
     codex) d=${DELMINIO_VERSIONI_CODEX:-$HOME/.local/share/codex/versions} ;;
     qwen) d=${DELMINIO_VERSIONI_QWEN:-$HOME/.local/share/qwen-code/versions} ;;
     opencode) d=${DELMINIO_OPENCODE_BIN:-$HOME/.opencode/bin} ;;
+    grok) d=${DELMINIO_VERSIONI_GROK:-$HOME/.local/share/delminio/grok/versions}; [ -d "$d" ] || d=$HOME/.grok/bin ;;
   esac
   command -v "$1" >/dev/null || [ -n "$(ls -A "$d" 2>/dev/null)" ] \
     || { [ "$1" = opencode ] && [ -n "$(ls -A "${DELMINIO_VERSIONI_OPENCODE:-$HOME/.local/share/delminio/opencode/versions}" 2>/dev/null)" ]; }
 }
 senza_cli=""
-cli_presente claude || cli_presente codex || cli_presente qwen || cli_presente opencode || senza_cli=1
+cli_presente claude || cli_presente codex || cli_presente qwen || cli_presente opencode || cli_presente grok || senza_cli=1
 chiedi_una_riga() {
   local r="" giri=0
   while [ -z "$r" ] && [ $giri -lt 3 ]; do read -rp "$1" r </dev/tty; giri=$((giri + 1)); done
@@ -551,15 +570,16 @@ risposta=$(curl -sS -m 10 -w '\n%{http_code}' -K <(_chiave "$token") "$URL/api/a
   || muori "$(_f "$M_non_risponde" url "$URL")"
 codice=${risposta##*$'\n'}
 [ "$codice" = 200 ] || muori "$(_f "$M_token_rifiutato" url "$URL" codice "$codice")"
-if frasi=$(curl -fsS -m 10 -K <(_chiave "$token") "$URL/aggancia.sh" 2>/dev/null | python3 -c '
+while IFS= read -r -d '' voce; do
+  printf -v "${voce%%=*}" '%s' "${voce#*=}"
+done < <(curl -fsS -m 10 -K <(_chiave "$token") "$URL/aggancia.sh" 2>/dev/null | python3 -c '
 import re, shlex, sys
 m = re.search(r"^: .⟦frasi: aggancia⟧.\n(.*?)^: .⟦fine frasi⟧.\n", sys.stdin.read(), re.S | re.M)
 voci = shlex.split(m.group(1), comments=True) if m else []
 if voci and all(re.fullmatch(r"M_\w+=.*", v, re.S) for v in voci):
-    print("".join("%s=%s\n" % (k, shlex.quote(v)) for k, _, v in (x.partition("=") for x in voci)))
-') && [ -n "$frasi" ]; then
-  eval "$frasi"; export ${!M_@}
-fi
+    sys.stdout.write("".join(v + "\0" for v in voci))
+' || true)
+export ${!M_@}
 chi=$(python3 -c 'import json,sys; u=json.loads(sys.stdin.read().strip().rsplit(chr(10),1)[0]).get("utente") or {}; print((u.get("mostrato") or u.get("nome") or "?") + " (" + (u.get("ruolo_detto") or u.get("ruolo") or "?") + ")")' <<<"$risposta")
 etichetta=$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read().strip().rsplit(chr(10),1)[0]).get("etichetta") or "")' <<<"$risposta" 2>/dev/null)
 
@@ -599,13 +619,15 @@ _secondo_clone() {
   [ -n "$nome_remoto" ] && origine=$(git remote get-url "$nome_remoto" 2>/dev/null) || origine=""
   [ -n "$origine" ] || muori "$M_altro_delminio_senza_remoto"
   [ ! -e "$dove" ] || muori "$(_f "$M_altro_delminio_cartella_c_e" cartella "$dove")"
+  script_aggancio=$(mktemp)
+  curl -fsS -m 30 -K <(_chiave "$token") "$URL/aggancia.sh?segnaposto=1" -o "$script_aggancio" \
+    || { rm -f "$script_aggancio"; muori "$(_f "$M_non_risponde" url "$URL")"; }
+  _firmato "$URL" aggancia.sh "$script_aggancio" \
+    || { rm -f "$script_aggancio"; muori "$(_f "$M_kit_non_firmato" file aggancia.sh url "$URL")"; }
   remoto=$(printf '%s' "$origine" | senza_credenziali)
   _f "$M_altro_delminio_clono" remoto "$remoto" cartella "$dove" qui "$URL" >&2
   errore_git=$(git clone -q "$origine" "$dove" 2>&1) \
     || muori "$(_f "$M_altro_delminio_clone_fallito" errore "$(printf '%s' "$errore_git" | tail -1 | senza_credenziali)")"
-  script_aggancio=$(mktemp)
-  curl -fsS -m 30 -K <(_chiave "$token") "$URL/aggancia.sh" -o "$script_aggancio" \
-    || muori "$(_f "$M_non_risponde" url "$URL")"
   cd "$dove"
   DELMINIO_TOKEN="$token" DELMINIO_URL="$URL" exec bash "$script_aggancio"
 }
@@ -811,7 +833,7 @@ for nome in ("memoria", "delminio"):
                 json.dump(s, f, indent=2)
 MCP_LOCALI
 }
-for parte in lanciatori:lanciatori.sh ganci-git:ganci-git.sh worktree:worktree.sh consumi:consumi.py firme:firme.py; do
+for parte in lanciatori:lanciatori.sh ganci-git:ganci-git.sh worktree:worktree.sh consumi:consumi.py firme:firme.py grok:grok.py; do
   scarica_client "${parte%%:*}" ".claude/${parte#*:}" "$(_f "$M_senza_client" indirizzo "$URL/static/kit/${parte%%:*}-client")"
 done
 client_scaricato=$(mktemp) || muori "$(_f "$M_senza_client" indirizzo "$URL/static/kit/delminio-client")"
@@ -1133,19 +1155,13 @@ done
 fi
 fi
 
-mkdir -p .claude/rules
-cat > .claude/rules/delminio.md <<REGOLA
-# Questo repo è agganciato a Delminio
+grok_nel_progetto=""
+if [ -f .claude/grok.py ] && { cli_presente grok || [ -d .grok/plugins/delminio ]; }; then
+  grok_nel_progetto=0; python3 .claude/grok.py progetto "$radice" || grok_nel_progetto=$?
+fi
 
-Se in questa sessione non ti è arrivato niente da Delminio — né l'apertura (il
-contesto che comincia con «# Delminio —») né l'avviso che Delminio non risponde —,
-la CLI è partita da fuori di questo repo, o prima dell'aggancio, o (Codex) senza
-il comando di Delminio: niente memoria, niente posta, niente consegna verificata, e
-il tool \`delminio\` non c'è. Prima di continuare dillo al tuo umano: chiudere e
-rilanciare l'agente dentro $radice (o una sua sottocartella), col comando che scrive
-\`delminio eseguibili\` — con Codex è l'unico modo, perché è il
-lancio a dargli Delminio.
-REGOLA
+mkdir -p .claude/rules
+_f "$M_regola_repo" radice "$radice" > .claude/rules/delminio.md
 
 scarica_client cantiere .claude/cantiere.py "$(_f "$M_senza_client_cantiere" indirizzo "$URL/static/kit/cantiere-client")"
 ln -sfn cantiere.py .claude/backlog.py
@@ -1287,6 +1303,7 @@ fi
 if [ -f .opencode/plugins/delminio.js ]; then
   echo "$M_con_opencode"
 fi
+case "$grok_nel_progetto" in 0) echo "$M_con_grok" ;; 4) echo "$M_con_grok_spento" ;; esac
 if command -v claude >/dev/null; then
   echo "$M_solo_claude"
 fi

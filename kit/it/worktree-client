@@ -33,6 +33,12 @@ print("" if x.get("accesa", True) else "licenza" if x.get("concessa") is False e
         for f in $KIT_FILE; do
           [ -e "$principale/$f" ] && mkdir -p "$wt/$(dirname "$f")" && ln -sfn "$principale/$f" "$wt/$f"
         done
+        if [ -d "$principale/.grok/plugins/delminio" ]; then
+          if [ -L "$wt/.claude/settings.local.json" ]; then
+            rm -f "$wt/.claude/settings.local.json"; cp -p "$principale/.claude/settings.local.json" "$wt/.claude/" || true
+          fi
+          python3 "$wt/.claude/grok.py" progetto "$wt" || true
+        fi
         _f "$M_ramo" wt "$wt" ramo "$ramo"
         case "$( [ -n "$pid" ] && cli_di "$pid")" in
           codex)

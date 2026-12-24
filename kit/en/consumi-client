@@ -6,6 +6,11 @@ POSTA = re.compile('^  \\S+ → \\S+  \\d\\d:\\d\\d UTC$', re.M)
 stato_f = sys.argv[1]
 try:
     e = json.load(sys.stdin)
+    if e.get('cli') == 'grok':
+        s = json.load(open(e['conto'], encoding='utf-8'))['session']
+        letta, scritta = (int(s.get('cachedReadTokens') or 0), int(s.get('cacheCreationTokens') or 0))
+        print(json.dumps({'conversazione': str(e.get('session_id') or '')[:80], 'cli': 'grok', 'modello': str(e.get('modello') or s.get('primaryModelId') or '')[:80], 'risposte': int(s.get('modelCalls') or 0), 'cache_letta': letta, 'cache_scritta': scritta, 'input': max(0, int(s.get('inputTokens') or 0) - letta - scritta), 'output': int(s.get('outputTokens') or 0)}))
+        sys.exit(0)
     p = e.get('transcript_path') or ''
     dim = os.path.getsize(p)
 except Exception:

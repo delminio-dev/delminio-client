@@ -1,6 +1,6 @@
 # Collegare un progetto a Delminio — il testo per l'agente
 
-_Sei l'agente — Claude Code, Codex, Qwen Code o OpenCode — a cui l'utente ha chiesto di collegare il
+_Sei l'agente — Claude Code, Codex, Qwen Code, OpenCode o Grok Build — a cui l'utente ha chiesto di collegare il
 suo progetto a Delminio. Delminio è la memoria del progetto: dopo il collegamento,
 chi si avvia in quella cartella trova le regole, le memorie e il lavoro lasciato da
 chi c'era prima. Adesso tu Delminio non lo vedi ancora: questo testo ti porta
@@ -86,14 +86,14 @@ guarda questo computer:
 Controlla e riporta in una riga per voce:
 
     git --version && python3 -c 'import json, ssl' && curl --version | head -1
-    command -v claude codex qwen opencode
+    command -v claude codex qwen opencode grok
     git config user.name && git config user.email
     git -C <il progetto> rev-parse --show-toplevel
     git -C <il progetto> remote -v
 
 - `git`, `curl`, `python3`, e almeno una CLI: **Claude Code** (`claude`), **Codex**
-  (`codex`), **Qwen Code** (`qwen`) o **OpenCode** (`opencode`). Chi non ne aveva
-  nessuna l'ha installata col comando «Prima installa» del riquadro dei primi passi,
+  (`codex`), **Qwen Code** (`qwen`), **OpenCode** (`opencode`) o **Grok Build**
+  (`grok`). Chi non ne aveva nessuna l'ha installata col comando «Prima installa» del riquadro dei primi passi,
   e la sua CLI di solito sei tu. Quella CLI sta nella cartella di Delminio, fuori dal
   PATH: `command -v` non la trova, ed è giusto così — non serve un collegamento né un
   PATH per lei, i comandi degli agenti del punto 4 la ritrovano da soli. Qwen Code
@@ -115,16 +115,16 @@ memorie di un altro strumento, server MCP, comandi e ganci suoi, file di note
 che l'agente si rileggeva. Il collegamento non deve rompere niente di questo.
 Prima di lanciarlo, guarda e diglielo:
 
-    ls -la <il progetto> <il progetto>/.claude <il progetto>/.codex <il progetto>/.qwen
-    ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ~/.codex ~/.qwen
+    ls -la <il progetto> <il progetto>/.claude <il progetto>/.codex <il progetto>/.qwen <il progetto>/.grok
+    ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ~/.codex ~/.qwen ~/.grok
     git -C <il progetto> status --short --ignored
 
 Cerca soprattutto:
 - le istruzioni per gli agenti: `CLAUDE.md`, `AGENTS.md`, `QWEN.md`, `GEMINI.md`,
   le regole di Cursor, Copilot, Windsurf o Cline;
 - le memorie di un altro strumento (`memory-bank/`, `.serena/`, le note di Claude Code);
-- i server MCP, i ganci, i comandi e gli agenti suoi, in `.claude/`, `.codex/`, `.qwen/`
-  e nelle stesse cartelle della sua cartella personale (per Claude Code
+- i server MCP, i ganci, i comandi e gli agenti suoi, in `.claude/`, `.codex/`, `.qwen/`,
+  `.grok/` e nelle stesse cartelle della sua cartella personale (per Claude Code
   `$CLAUDE_CONFIG_DIR`, se l'ha spostata: lì stanno le sue impostazioni e
   il suo `.claude.json`);
 - **i file di note o di contesto con un nome qualsiasi** — un `NOTE.md`, un
@@ -140,7 +140,8 @@ Poi diglielo in poche righe, coi nomi veri:
   file confrontato con l'originale; poi installa Delminio come **plugin della
   CLI** (i ganci, `/apertura` e `/chiusura`, il server della memoria): su Claude
   Code acceso solo in questo progetto, su Codex e Qwen Code nella cartella che
-  Delminio tiene per ogni suo agente, mai in `~/.codex` o `~/.qwen`; i ganci suoi
+  Delminio tiene per ogni suo agente, mai in `~/.codex` o `~/.qwen`; su Grok Build in
+  `.grok/plugins/delminio` del progetto, mai in `~/.grok`; i ganci suoi
   restano dove sono; un suo `/apertura` o `/chiusura` del progetto va nella copia
   e torna quando si stacca; non elimina niente di suo;
 - quali dei file di note che hai trovato metteresti anche tu nella copia.
@@ -349,6 +350,13 @@ la vista dice «Pronto su …». Se non arriva, rilanci `delminio eseguibili`. C
 persona, mai in chat.
 
 ## 5. Ripartire con Delminio — tappa «Avvia l'agente»
+
+**Se sei Grok Build** è più corto: Delminio sta già nel progetto, e l'utente continua a usare il
+suo `grok`. Digli di chiudere questa sessione, riaprire `grok` nella cartella del progetto,
+rispondere di sì quando chiede se si fida della cartella, e scrivere **`/apertura`**. Il punto 4 non gli
+serve, a meno che voglia un agente col modello e il ruolo scelti nella vista Agenti. Se il collegamento
+ha detto che c'è già un `.grok/config.toml` del progetto, ripetigli i passi che ha stampato: lì il
+plugin lo accende lui, una volta. Per tutte le altre CLI:
 
 Tu ti sei avviato prima del collegamento: Delminio non lo vedi, e non lo vedrai in
 questa sessione. Di' all'utente:

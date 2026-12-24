@@ -1,6 +1,6 @@
 # Disconnecting a project from Delminio — the text for the agent
 
-_You're the agent — Claude Code, Codex, Qwen Code or OpenCode — that the user has asked to disconnect their project from Delminio. After disconnecting, the project on this machine goes back to how it was before the connection: the CLI's settings, its commands, its MCP servers. The project's memories aren't lost: they're in the memory repository, which belongs to the user. Everything you do is in this text, and nothing else is: the user can read it before you start._
+_You're the agent — Claude Code, Codex, Qwen Code, OpenCode or Grok Build — that the user has asked to disconnect their project from Delminio. After disconnecting, the project on this machine goes back to how it was before the connection: the CLI's settings, its commands, its MCP servers. The project's memories aren't lost: they're in the memory repository, which belongs to the user. Everything you do is in this text, and nothing else is: the user can read it before you start._
 
 _⚠️ Follow this text **word for word**. If it reached you summarised (a tool that reads web pages and returns an extract), stop: download it in full with `curl -fsSL __DELMINIO_URL__/disconnect.md` and start again from there._
 
@@ -36,7 +36,7 @@ Tell the user to open a terminal **of their own** in the project folder and run:
 It asks for confirmation, then, in this order:
 
 1. it saves the **personal memories** of the person running it next to the backup, in `~/.local/share/delminio/backup/<repo>-<fingerprint>/personali-<when>/`, outside the repository;
-2. on Claude Code it switches Delminio's plugin off in this project (it stays installed for the other connected projects on the machine), and puts the CLI's settings back as they were (`.claude/settings.local.json`, and for Codex and Qwen Code `.codex/hooks.json` and `.qwen/settings.json`). It removes only Delminio's parts: anything the user added after the connection stays. With OpenCode, it removes Delminio's plugin file from the project and the folder Delminio kept for OpenCode; it doesn't touch the user's own configuration;
+2. on Claude Code it switches Delminio's plugin off in this project (it stays installed for the other connected projects on the machine), and puts the CLI's settings back as they were (`.claude/settings.local.json`, and for Codex and Qwen Code `.codex/hooks.json` and `.qwen/settings.json`). It removes only Delminio's parts: anything the user added after the connection stays. With OpenCode, it removes Delminio's plugin file from the project and the folder Delminio kept for OpenCode; it doesn't touch the user's own configuration. With Grok Build, it removes Delminio's plugin and rule from the project, and the `.grok/config.toml` if Delminio wrote it; it doesn't touch `~/.grok`;
 3. it removes Delminio's `/opening` and `/closing` commands (and their other names: the Italian `/apertura` and `/chiusura`, and the earlier `/start` and `/handoff`), and puts the previous ones back if there were any;
 4. it removes the “delminio” MCP server from the CLI, and puts the previous one back if there was one;
 5. it deletes Delminio's git hooks (`commit-msg`, `post-commit`, `post-rewrite`); if a hook belongs to the user and calls Delminio, it says so and leaves it to them;

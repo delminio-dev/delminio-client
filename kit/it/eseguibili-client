@@ -6,6 +6,7 @@ import base64
 import collections
 import datetime
 import difflib
+import gzip
 import hashlib
 import io
 import json
@@ -17,6 +18,7 @@ import re
 import runpy
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -37,7 +39,7 @@ CODEX_RILASCI = 'https://releases.openai.com/codex/releases'
 CODEX_TARGET = {'linux-x64': 'x86_64-unknown-linux-musl', 'linux-x64-musl': 'x86_64-unknown-linux-musl', 'linux-arm64': 'aarch64-unknown-linux-musl', 'linux-arm64-musl': 'aarch64-unknown-linux-musl', 'darwin-x64': 'x86_64-apple-darwin', 'darwin-arm64': 'aarch64-apple-darwin'}
 NODE_QWEN = '22.23.4'
 BROWSER_MCP = '0.0.83'
-CLI_NOMI = {'claude': 'Claude Code', 'codex': 'Codex', 'qwen': 'Qwen Code', 'opencode': 'OpenCode'}
+CLI_NOMI = {'claude': 'Claude Code', 'codex': 'Codex', 'qwen': 'Qwen Code', 'opencode': 'OpenCode', 'grok': 'Grok Build'}
 SERVER_RUOLO = 'memoria-ruolo'
 NODE_RILASCI = 'https://nodejs.org/dist'
 NODE_TARGET = {'linux-x64': 'linux-x64', 'linux-arm64': 'linux-arm64', 'darwin-x64': 'darwin-x64', 'darwin-arm64': 'darwin-arm64'}
@@ -56,7 +58,7 @@ FRASI = {
     "modello_gratuito_risposta": "pronto",
     "modello_gratuito_domanda": "Rispondi solo con la parola: pronto",
     "modello_gratuito_uso": "uso: modello-gratuito <il binario di opencode>",
-    "installa_agente_uso": "uso: installa-agente claude|codex|qwen|opencode <versione>",
+    "installa_agente_uso": "uso: installa-agente claude|codex|qwen|opencode|grok <versione>",
     "installa_agente_no": "{cli} non si \xe8 installato: {errore}",
     "skill_riferite": "\U0001f9e9 Le skill di qui dette a Delminio, con i comandi, gli agenti e i server MCP: {n}; le scelte della vista Skill applicate: {scelte}.",
     "posta_arrivata": "\U0001f4ec Delminio: \xe8 arrivato un messaggio da un'altra sessione \u2014 lo trovi qui sotto.",
@@ -250,7 +252,7 @@ FRASI = {
     "al_lancio": "\u23f3 nella vista Agenti \xe8 cambiato qualcosa: allineo i comandi prima di partire\u2026",
     "al_lancio_attesa": "\u23f3 un allineamento \xe8 gi\xe0 in corso su questa macchina: aspetto che finisca, poi parto sulla versione nuova\u2026",
     "senza_cli_qui": "   {nome}: su questa macchina non c'\xe8 {cli}, e non la scarico senza che tu la scelga. Per installarla qui: delminio eseguibili --vuoi {cli}",
-    "aiuto_persona": "Gli agenti dello spazio su questo computer: quelli che l'amministratore mette nella vista Agenti.\n  delminio eseguibili                 scrive i comandi degli agenti e li tiene sincronizzati (lo fa anche ogni sessione)\n  delminio eseguibili stato           quali agenti ci sono qui, e a che versione\n  delminio eseguibili --vuoi <cli>    installa anche una CLI che qui non c'\xe8: claude, codex, qwen o opencode\n  delminio eseguibili no              non scrivere gli agenti di questo spazio su questo computer",
+    "aiuto_persona": "Gli agenti dello spazio su questo computer: quelli che l'amministratore mette nella vista Agenti.\n  delminio eseguibili                 scrive i comandi degli agenti e li tiene sincronizzati (lo fa anche ogni sessione)\n  delminio eseguibili stato           quali agenti ci sono qui, e a che versione\n  delminio eseguibili --vuoi <cli>    installa anche una CLI che qui non c'\xe8: claude, codex, qwen, opencode o grok\n  delminio eseguibili no              non scrivere gli agenti di questo spazio su questo computer",
     "gesto_sconosciuto": "\u274c delminio eseguibili non ha questo comando.",
     "passo_controllo": "{nome}: controllo {cli} {versione}",
     "passo_scarico": "{nome}: scarico {cli} {versione}, {mb} MB",
@@ -288,7 +290,11 @@ FRASI = {
     "accetta_senza_terminale": "delminio accetta si lancia da un terminale: un agente non pu\xf2 accettare al posto tuo.",
     "accetta_riga_domanda": "\nL'agente \xab{nome}\xbb ({cli}) dello spazio {spazio} partirebbe con:\n  argomenti: {argomenti}\n  ambiente:  {ambiente}\n\nGirano su questo computer, coi tuoi permessi, ogni volta che lo lanci. Li accetti? [s/N] ",
     "accetta_si": "s si s\xec y yes",
-    "accetta_righe_esito": "\u2705 agenti: {nuovi} accettati ora \xb7 {restano} restano fermi (se uno cambia, lo richiedo). I comandi si riscrivono alla prossima apertura."
+    "accetta_righe_esito": "\u2705 agenti: {nuovi} accettati ora \xb7 {restano} restano fermi (se uno cambia, lo richiedo). I comandi si riscrivono alla prossima apertura.",
+    "installo_grok": "   installo Grok Build {versione}\u2026",
+    "grok_integrita": "Grok Build {versione}: il file scaricato non ha l'impronta pubblicata da chi lo fa, e non si installa",
+    "wrapper_grok_solo_kit": "\u26a0\ufe0f  {nome}: un agente Grok Build si lancia da un progetto collegato a Delminio, che gli porta memoria, controlli e i comandi di apertura e chiusura.",
+    "commento_config_grok": "La configurazione di Grok Build per questo agente: fornitore e modello. Il resto lo scrive il client al lancio, nella cartella dell'agente."
 }
 
 def F(chiave, **sost):
@@ -590,31 +596,62 @@ def assicura_opencode(versione, cartella, prova, su=None):
     shutil.rmtree(dove, ignore_errors=True)
     os.replace(tappa, dove)
     return binario
+GROK_RILASCI = 'https://x.ai/cli/unified'
+GROK_PIATTAFORME = {'linux-x64': 'linux-x86_64', 'linux-arm64': 'linux-aarch64', 'darwin-x64': 'macos-x86_64', 'darwin-arm64': 'macos-aarch64'}
+
+def assicura_grok(versione, cartella, prova, su=None):
+    if prova:
+        return prova
+    dove = os.path.join(cartella, versione)
+    binario = os.path.join(dove, 'bin', 'grok')
+    if os.path.isfile(binario) and os.access(binario, os.X_OK):
+        return binario
+    p = GROK_PIATTAFORME.get(piattaforma() or '')
+    if not p:
+        raise RuntimeError(F('senza_cli_ufficiale', sistema=f'{platform.system()} {platform.machine()}'))
+    file = f'{GROK_RILASCI}/agent-host-{versione}-{p}'
+    try:
+        attesa = _get(file + '.sha256', timeout=20).decode('ascii', 'replace').split()[0]
+    except Exception:
+        raise RuntimeError(F('versione_assente', versione=versione, piattaforma=p)) from None
+    print(F('installo_grok', versione=versione), flush=True)
+    dati = gzip.decompress(_scarica(file + '.gz', 900, su=su))
+    if hashlib.sha256(dati).hexdigest() != attesa:
+        raise RuntimeError(F('grok_integrita', versione=versione))
+    tappa = dove + '.nuovo'
+    shutil.rmtree(tappa, ignore_errors=True)
+    os.makedirs(os.path.join(tappa, 'bin'))
+    with open(os.path.join(tappa, 'bin', 'grok'), 'wb') as f:
+        f.write(dati)
+    os.chmod(os.path.join(tappa, 'bin', 'grok'), 493)
+    shutil.rmtree(dove, ignore_errors=True)
+    os.replace(tappa, dove)
+    return binario
 
 def _q(s):
     return shlex.quote(str(s))
 
-def cli_qui(cli, versioni, versioni_codex, prova, versioni_qwen='', volute=(), versioni_opencode=''):
+def cli_qui(cli, versioni, versioni_codex, prova, versioni_qwen='', volute=(), versioni_opencode='', versioni_grok=''):
     if prova:
         return True
     nome = cli if cli in CLI_NOMI else 'claude'
     if shutil.which(nome) or cli in volute:
         return True
-    cartella = {'codex': versioni_codex, 'qwen': versioni_qwen, 'opencode': versioni_opencode}.get(cli) or versioni
+    cartella = {'codex': versioni_codex, 'qwen': versioni_qwen, 'opencode': versioni_opencode, 'grok': versioni_grok}.get(cli) or versioni
     try:
         return any((_VERSIONE.match(f) for f in os.listdir(cartella)))
     except OSError:
         return False
 
 def installa_agente(argv):
-    if len(argv) != 2 or argv[0] not in ('claude', 'codex', 'qwen', 'opencode'):
+    if len(argv) != 2 or argv[0] not in CLI_NOMI:
         print(F('installa_agente_uso'), file=sys.stderr)
         return 2
     cli, versione = argv
     prova = os.environ.get('DELMINIO_CLI_PROVA', '')
     registro = os.path.expanduser(os.environ.get('DELMINIO_ESEGUIBILI') or '~/.config/delminio/eseguibili.json')
     try:
-        v = versione if cli in ('qwen', 'opencode') else versione_voluta({'versione': versione, 'cli': cli}, {})
+        v = versione if cli not in ('claude', 'codex') else versione_voluta({'versione': versione, 'cli': cli}, {})
         if not _VERSIONE.match(v):
             raise RuntimeError(F('non_versione', versione=v))
         if cli == 'claude':
@@ -626,6 +663,8 @@ def installa_agente(argv):
             binario = assicura_qwen(v, versioni_qwen, prova)
             if not prova:
                 print('DELMINIO_NODE=' + os.path.join(node_di(versioni_qwen), 'bin'), flush=True)
+        elif cli == 'grok':
+            binario = assicura_grok(v, os.path.expanduser(os.environ.get('DELMINIO_VERSIONI_GROK') or '~/.local/share/delminio/grok/versions'), prova)
         else:
             binario = assicura_opencode(v, os.path.expanduser(os.environ.get('DELMINIO_VERSIONI_OPENCODE') or '~/.local/share/delminio/opencode/versions'), prova)
     except (RuntimeError, OSError, ValueError, urllib.error.URLError) as e:
@@ -637,6 +676,35 @@ def installa_agente(argv):
     print(binario)
     return 0
 
+def _primo_che_risponde(oc, modelli, tempo=90):
+    giri = {}
+    try:
+        for m in modelli:
+            uscita = tempfile.TemporaryFile('w+', encoding='utf-8', errors='replace')
+            giri[m] = (subprocess.Popen([oc, '--standalone', 'run', '-m', m, F('modello_gratuito_domanda')], stdin=subprocess.DEVNULL, stdout=uscita, stderr=subprocess.DEVNULL, cwd=tempfile.gettempdir(), start_new_session=True), uscita)
+        fine, finiti = (time.monotonic() + tempo, set())
+        while len(finiti) < len(giri) and time.monotonic() < fine:
+            for m, (p, uscita) in giri.items():
+                if m in finiti or p.poll() is None:
+                    continue
+                finiti.add(m)
+                uscita.seek(0)
+                if p.returncode == 0 and F('modello_gratuito_risposta').lower() in uscita.read().lower():
+                    return m
+            time.sleep(0.2)
+    except OSError:
+        pass
+    finally:
+        for p, uscita in giri.values():
+            if p.poll() is None:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except OSError:
+                    pass
+                p.wait()
+            uscita.close()
+    return ''
+
 def modello_gratuito(argv):
     if len(argv) != 1 or not os.access(argv[0], os.X_OK):
         print(F('modello_gratuito_uso'), file=sys.stderr)
@@ -647,12 +715,8 @@ def modello_gratuito(argv):
     except (OSError, subprocess.TimeoutExpired):
         elenco = ''
     candidati = [r.strip() for r in elenco.splitlines() if r.strip().startswith('opencode/') and r.strip().endswith('-free')]
-    for m in candidati:
-        try:
-            r = subprocess.run([oc, '--standalone', 'run', '-m', m, F('modello_gratuito_domanda')], capture_output=True, text=True, timeout=90, cwd=tempfile.gettempdir())
-        except (OSError, subprocess.TimeoutExpired):
-            continue
-        if r.returncode == 0 and F('modello_gratuito_risposta').lower() in r.stdout.lower():
+    for i in range(0, len(candidati), 4):
+        if (m := _primo_che_risponde(oc, candidati[i:i + 4])):
             print(m)
             return 0
     print(F('modello_gratuito_nessuno', n=len(candidati)), file=sys.stderr)
@@ -799,7 +863,7 @@ def con_le_impostazioni(args, extra, cosa):
         sys.stderr.write(F('settings_file', cosa=cosa) + '\n')
         return args
     return args + ['--settings', json.dumps(extra, ensure_ascii=False, separators=(',', ':'))]
-PERMESSI = {'claude': {'chiede': ['--permission-mode', 'manual'], 'modifiche': ['--permission-mode', 'acceptEdits'], 'classificatore': ['--permission-mode', 'auto']}, 'codex': {'chiede': ['-s', 'read-only', '-a', 'on-request'], 'modifiche': ['-s', 'workspace-write', '-a', 'on-request'], 'classificatore': ['--approve-for-me']}, 'qwen': {'chiede': ['--approval-mode', 'default'], 'modifiche': ['--approval-mode', 'auto-edit'], 'classificatore': ['--approval-mode', 'auto']}}
+PERMESSI = {'claude': {'chiede': ['--permission-mode', 'manual'], 'modifiche': ['--permission-mode', 'acceptEdits'], 'classificatore': ['--permission-mode', 'auto']}, 'codex': {'chiede': ['-s', 'read-only', '-a', 'on-request'], 'modifiche': ['-s', 'workspace-write', '-a', 'on-request'], 'classificatore': ['--approve-for-me']}, 'qwen': {'chiede': ['--approval-mode', 'default'], 'modifiche': ['--approval-mode', 'auto-edit'], 'classificatore': ['--approval-mode', 'auto']}, 'grok': {'chiede': ['--permission-mode', 'default'], 'modifiche': ['--permission-mode', 'acceptEdits'], 'classificatore': ['--permission-mode', 'auto']}}
 
 def ambiente_della_riga(riga):
     return {k: v for k, v in (riga.get('ambiente') or {}).items() if not str(k).startswith('DELMINIO_')}
@@ -811,6 +875,8 @@ def lancio_delle_scelte(riga):
         env['DELMINIO_CONVERSAZIONI'] = sc['conversazioni']
     if cli == 'opencode':
         return (args, env)
+    if cli == 'grok':
+        return (args + (['--disable-web-search'] if sc.get('ricerca_web') == 'spenta' else []), env)
     if cli == 'qwen':
         if sc.get('ricerca_web') == 'spenta':
             args += ['--exclude-tools', 'web_search', '--exclude-tools', 'web_fetch']
@@ -2008,6 +2074,92 @@ def pulizia_opencode(argv):
             if not attese:
                 return 0
             time.sleep(3)
+_UUID = re.compile('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+
+def _pulisci_grok(mia, fine, giorni):
+    casa = _casa_delminio('GROK_HOME', 'grok')
+    cli = os.environ.get('DELMINIO_CLI') or ''
+    if not casa or os.path.basename(cli) != 'grok' or (not os.path.isfile(cli)):
+        return
+    stato = os.path.join(casa, 'delminio', 'pulizia')
+    os.makedirs(stato, mode=448, exist_ok=True)
+    if fine and _UUID.fullmatch(mia):
+        open(os.path.join(stato, mia + '.fine'), 'a').close()
+    env = {k: os.environ[k] for k in ('HOME', 'PATH', 'LANG', 'GROK_HOME', 'DELMINIO_CLI', 'XDG_DATA_HOME') if k in os.environ}
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), 'pulizia-grok', str(giorni)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True, env=env)
+
+def _grok_vive(casa):
+    try:
+        with open(os.path.join(casa, 'active_sessions.json'), encoding='utf-8') as h:
+            return {str(x['session_id']) for x in json.load(h) if _pid_vivo(x.get('pid'))}
+    except FileNotFoundError:
+        return set()
+
+def _avanzi_grok(casa):
+    ospite = os.path.join(casa, 'agent-host')
+    c_e = lambda sid: os.path.isdir(os.path.join(ospite, 'sessions', sid))
+    for p in glob_ordinato(os.path.join(casa, 'sessions', '*', 'prompt_history.jsonl')):
+        with open(p, encoding='utf-8') as h:
+            righe = h.readlines()
+        restano = [r for r in righe if any((c_e(s) for s in _UUID.findall(r.split('"prompt"', 1)[0])))]
+        if len(restano) < len(righe):
+            with open(p + '.nuova', 'w', encoding='utf-8', opener=lambda f, m: os.open(f, m, 384)) as h:
+                h.writelines(restano)
+            os.replace(p + '.nuova', p)
+    for p in glob_ordinato(os.path.join(casa, 'delminio', 'stato', '*')):
+        sid = os.path.basename(p)[:36]
+        if _UUID.fullmatch(sid) and (not c_e(sid)):
+            _via(p)
+    for progetto in glob_ordinato(os.path.join(ospite, 'projects', '*')):
+        nominate = set()
+        for d, _, file in os.walk(os.path.join(progetto, 'agent-transcripts')):
+            for f in file:
+                with open(os.path.join(d, f), encoding='utf-8', errors='replace') as h:
+                    nominate |= set(re.findall('terminals/(\\w+)\\.txt', h.read()))
+        for p in glob_ordinato(os.path.join(progetto, 'terminals', '*.txt')):
+            if os.path.basename(p)[:-4] not in nominate:
+                _via(p)
+
+def pulizia_grok(argv):
+    import fcntl
+    casa = _casa_delminio('GROK_HOME', 'grok')
+    cli = os.environ.get('DELMINIO_CLI') or ''
+    if not casa or not os.path.isfile(cli):
+        return 0
+    giorni = int(argv[0]) if argv and argv[0].isdigit() else GIORNI_DOPO_UN_CRASH
+    stato = os.path.join(casa, 'delminio', 'pulizia')
+    os.makedirs(stato, mode=448, exist_ok=True)
+    ospite = os.path.join(casa, 'agent-host')
+    del_lancio = len(argv) > 1 and argv[1].isdigit()
+    while del_lancio and _pid_vivo(argv[1]):
+        time.sleep(3)
+    with open(os.path.join(stato, 'lock'), 'w') as lk:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | (0 if del_lancio else fcntl.LOCK_NB))
+        except OSError:
+            return 0
+        while True:
+            vive = _grok_vive(casa)
+            figli = {}
+            for p in glob_ordinato(os.path.join(ospite, 'projects', '*', 'agent-transcripts', '*', 'subagents', '*.jsonl')):
+                figli[os.path.basename(p)[:-6]] = os.path.basename(os.path.dirname(os.path.dirname(p)))
+            finite = {os.path.basename(p)[:-5] for p in glob_ordinato(os.path.join(stato, '*.fine'))}
+            for d in glob_ordinato(os.path.join(ospite, 'sessions', '*')):
+                sid = os.path.basename(d)
+                madre = figli.get(sid, sid)
+                if not _UUID.fullmatch(sid) or vive & {sid, madre}:
+                    continue
+                ferma = _vecchia([d, *glob_ordinato(os.path.join(d, 'session.sqlite*'))], giorni)
+                if finite & {sid, madre} or (ferma and time.time() - os.path.getmtime(d) > 120):
+                    subprocess.run([cli, 'sessions', 'delete', sid], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+            for sid in finite - vive:
+                if not os.path.isdir(os.path.join(ospite, 'sessions', sid)):
+                    _via(os.path.join(stato, sid + '.fine'))
+            if not vive:
+                _avanzi_grok(casa)
+            if not finite & vive:
+                return 0
+            time.sleep(3)
 
 def pulizia(argv):
     modo = os.environ.get('DELMINIO_CONVERSAZIONI') or ''
@@ -2031,6 +2183,8 @@ def pulizia(argv):
             _pulisci_codex(mia, fine, giorni)
         elif cli == 'opencode':
             _pulisci_opencode(mia, fine, giorni)
+        elif cli == 'grok':
+            _pulisci_grok(mia, fine, giorni)
         elif cli == 'claude':
             _pulisci_claude(evento, mia, fine, subito, giorni)
     except Exception:
@@ -2827,6 +2981,60 @@ def wrapper_opencode(riga, cli, modo, url, token_file):
     righe += _righe_al_lancio(modo, url, token_file)
     righe.append(_riga_exec('bash "$r/.claude/delminio.sh" opencode', fissi, '"$@"'))
     return '\n'.join(righe) + '\n'
+GROK_CLAUDE_200K = re.compile('claude-(3|haiku-4|(opus|sonnet)-4(-[0-5])?(-[0-9]{8})?$)')
+GROK_SOGLIA = 300000
+
+def config_grok(riga):
+    f = riga.get('fornitore') or {}
+    tipo = f.get('tipo')
+    info = (riga.get('_fornitori') or {}).get(tipo) or {}
+    if not info:
+        raise RuntimeError(F('fornitore_ignoto', fornitore=tipo or ''))
+    modello = riga.get('modello') or ''
+    if tipo == 'grok':
+        return {'models': {'default': modello}} if modello else {}
+    chiave = chiave_qwen(riga)
+    anthropic = info.get('auth') == 'anthropic'
+    finestra = int(f.get('contesto') or 0) or (1000000 if anthropic and (not GROK_CLAUDE_200K.search(modello)) else 200000)
+    soglia = min(int(f.get('compatta') or 0) or min(int(finestra * 0.85), GROK_SOGLIA), finestra)
+    voce = {'model': modello, 'name': modello, 'context_window': finestra, 'auto_compact_threshold_percent': max(10, min(95, soglia * 100 // finestra))}
+    if anthropic:
+        voce |= {'base_url': 'https://api.anthropic.com/v1', 'api_backend': 'messages', 'extra_headers': {'anthropic-version': '2023-06-01'}, 'env_http_headers': {'x-api-key': chiave}}
+        if GROK_CLAUDE_200K.search(modello):
+            voce['max_completion_tokens'] = 64000
+    else:
+        voce |= {'base_url': f.get('indirizzo') or info.get('indirizzo') or '', 'env_key': chiave}
+    return {'models': {'default': 'delminio'}, 'model': {'delminio': voce}}
+
+def wrapper_grok(riga, cli, modo, url, token_file):
+    nome, porta = (riga['nome'], riga.get('porta'))
+    if modo != 'kit':
+        return '\n'.join([*_testa_del_wrapper(riga), 'echo ' + _sh(F('wrapper_grok_solo_kit', nome=nome)) + ' >&2', 'exit 1']) + '\n'
+    tipo = (riga.get('fornitore') or {}).get('tipo')
+    delle_scelte, env_scelte = lancio_delle_scelte(riga)
+    if riga.get('effort'):
+        delle_scelte = ['--effort', riga['effort'], *delle_scelte]
+    if 0 < int((riga.get('fornitore') or {}).get('contesto') or 0) < 65536:
+        delle_scelte = [*delle_scelte, '--disallowed-tools', 'Agent,SwitchMode,Execute']
+    fissi = ' '.join((_q(a) for a in delle_scelte + list(riga.get('argomenti') or [])))
+    casa = hashlib.sha256(spazio_di(url, _token_di(token_file)).encode()).hexdigest()[:12]
+    righe = [*_testa_del_wrapper(riga), 'case "${GROK_HOME:-}" in ""|*/delminio/grok/*) p="$HOME/.grok" ;; *) p="$GROK_HOME" ;; esac', 'export DELMINIO_GROK_PERSONA="${DELMINIO_GROK_PERSONA:-$p}"', *(['export GROK_AUTH_PATH="${GROK_AUTH_PATH:-$p/auth.json}"'] if tipo == 'grok' else []), f'export GROK_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/delminio/grok/{casa}-{nome}"', 'export DELMINIO_CLI_NOME=grok', *_commento(F('commento_config_grok')), f'export DELMINIO_GROK_CONFIG={_q(json.dumps(config_grok(riga), ensure_ascii=False, sort_keys=True))}', f'export DELMINIO_SQUADRA={casa}', f'export DELMINIO_CLI={_q(cli)}']
+    if riga.get('ordine'):
+        righe.append(f"export DELMINIO_MODELLO={_q(riga['ordine'])}")
+    for k, v in sorted({**env_scelte, **ambiente_della_riga(riga)}.items()):
+        if re.fullmatch('[A-Z_][A-Z0-9_]*', k):
+            righe.append(f'export {k}={_q(v)}')
+    righe += _righe_del_repo(riga, spazio_di(url, _token_di(token_file)), F('wrapper_senza_repo', nome=nome))
+    if tipo != 'grok':
+        righe += _righe_della_chiave(riga, chiave_qwen(riga), tipo, nome, True, url, token_file)
+    if porta:
+        righe.append(f"export DELMINIO_PORTA={_q(porta)} DELMINIO_NASCITA={_q(riga.get('nascita') or 'intera')}")
+        righe += righe_della_casa(riga, nome, spazio_di(url, _token_di(token_file)))
+    elif riga.get('cartella'):
+        righe.append(f"cd {_q(riga['cartella'])} || exit 1")
+    righe += _righe_al_lancio(modo, url, token_file)
+    righe.append(_riga_exec('bash "$r/.claude/delminio.sh" grok', fissi, '"$@"'))
+    return '\n'.join(righe) + '\n'
 
 def _fuori_dal_suo_spazio(nome, spazio):
     return ['qui=$(python3 "$r/.claude/eseguibili.py" spazio --da "$r/.claude/delminio.sh" 2>/dev/null)', f'if [ -n "$qui" ] && [ "$qui" != {_q(spazio)} ]; then', '  echo ' + _sh(F('wrapper_altro_spazio', nome=nome, spazio=nome_spazio(spazio))) + ' >&2', '  exit 1', 'fi']
@@ -2843,6 +3051,8 @@ def wrapper(riga, cli, modo, url, token_file):
         return wrapper_qwen(riga, cli, modo, url, token_file)
     if riga.get('cli') == 'opencode':
         return wrapper_opencode(riga, cli, modo, url, token_file)
+    if riga.get('cli') == 'grok':
+        return wrapper_grok(riga, cli, modo, url, token_file)
     nome = riga['nome']
     args = []
     if riga.get('modello'):
@@ -4360,7 +4570,7 @@ def comando_stato(a, righe, canali, base, token, bin_dir, versioni, impronte, pa
             voluta = f'? ({e})'
         ora = _del_file(p)
         stato = F('stato_assente') if ora is None else F('stato_cambiato') if impronte.get(p) not in (None, ora) else F('stato_non_suo') if impronte.get(p) is None else F('stato_intatto') if url in padroni.get(p, [url]) else F('stato_altro_spazio', spazi=', '.join(padroni[p]))
-        cli = os.path.join(os.path.expanduser(a.versioni_codex), voluta, 'bin', 'codex') if r.get('cli') == 'codex' else os.path.join(os.path.expanduser(a.versioni_qwen), voluta, 'bin', 'qwen') if r.get('cli') == 'qwen' else os.path.join(os.path.expanduser(a.versioni_opencode), voluta, 'bin', 'opencode') if r.get('cli') == 'opencode' else os.path.join(versioni, voluta)
+        cli = os.path.join(os.path.expanduser(a.versioni_codex), voluta, 'bin', 'codex') if r.get('cli') == 'codex' else os.path.join(os.path.expanduser(a.versioni_qwen), voluta, 'bin', 'qwen') if r.get('cli') == 'qwen' else os.path.join(os.path.expanduser(a.versioni_opencode), voluta, 'bin', 'opencode') if r.get('cli') == 'opencode' else os.path.join(os.path.expanduser(a.versioni_grok), voluta, 'bin', 'grok') if r.get('cli') == 'grok' else os.path.join(versioni, voluta)
         print(F('stato_riga', nome=r['nome'], versione=voluta, da_scaricare='' if os.path.isfile(cli) or prova else F('da_scaricare'), modello=r.get('modello') or F('modello_di_serie'), porta=r.get('porta') or '—', stato=stato))
     if sp.get('rifiutato'):
         print(F('stato_rifiutato'))
@@ -4423,6 +4633,8 @@ def main():
         return pulizia_codex(sys.argv[2:])
     if sys.argv[1:2] == ['pulizia-opencode']:
         return pulizia_opencode(sys.argv[2:])
+    if sys.argv[1:2] == ['pulizia-grok']:
+        return pulizia_grok(sys.argv[2:])
     if sys.argv[1:2] == ['installa-agente']:
         return installa_agente(sys.argv[2:])
     if sys.argv[1:2] == ['modello-gratuito']:
@@ -4456,6 +4668,7 @@ def main():
     ap.add_argument('--versioni-codex', default=os.environ.get('DELMINIO_VERSIONI_CODEX') or '~/.local/share/codex/versions')
     ap.add_argument('--versioni-qwen', default=os.environ.get('DELMINIO_VERSIONI_QWEN') or '~/.local/share/qwen-code/versions')
     ap.add_argument('--versioni-opencode', default=os.environ.get('DELMINIO_VERSIONI_OPENCODE') or '~/.local/share/delminio/opencode/versions')
+    ap.add_argument('--versioni-grok', default=os.environ.get('DELMINIO_VERSIONI_GROK') or '~/.local/share/delminio/grok/versions')
     ap.add_argument('--registro', default=os.environ.get('DELMINIO_ESEGUIBILI') or '~/.config/delminio/eseguibili.json')
     a = ap.parse_args()
     if a.da:
@@ -4582,7 +4795,7 @@ def main():
         p = os.path.join(bin_dir, r['nome'])
         nomi.add(p)
         quota, nome_cli = (100.0 * i / quante, nomi_cli.get(r.get('cli') or 'claude', r.get('cli') or 'claude'))
-        if not cli_qui(r.get('cli') or 'claude', versioni, os.path.expanduser(a.versioni_codex), prova, os.path.expanduser(a.versioni_qwen), mio.get('cli_volute') or (), os.path.expanduser(a.versioni_opencode)):
+        if not cli_qui(r.get('cli') or 'claude', versioni, os.path.expanduser(a.versioni_codex), prova, os.path.expanduser(a.versioni_qwen), mio.get('cli_volute') or (), os.path.expanduser(a.versioni_opencode), os.path.expanduser(a.versioni_grok)):
             senza_cli.add(r['nome'])
             print(F('senza_cli_qui', nome=r['nome'], cli=r.get('cli') or 'claude'))
             continue
@@ -4597,7 +4810,7 @@ def main():
             voluta = versione_voluta(r, canali)
             avanza(quota, F('passo_controllo', nome=r['nome'], cli=nome_cli, versione=voluta), subito=True)
             su = lambda f, t, q=quota, n=nome_cli, vv=voluta, nn=r['nome']: avanza(q + 90.0 / quante * (f / t if t else 0), F('passo_scarico', nome=nn, cli=n, versione=vv, mb=f // 1000000) + (F('passo_di', mb=t // 1000000) if t else ''), parte=f / t if t else None)
-            cli = assicura_codex(voluta, os.path.expanduser(a.versioni_codex), prova, su=su) if r.get('cli') == 'codex' else assicura_qwen(voluta, os.path.expanduser(a.versioni_qwen), prova, su=su) if r.get('cli') == 'qwen' else assicura_opencode(voluta, os.path.expanduser(a.versioni_opencode), prova, su=su) if r.get('cli') == 'opencode' else assicura_cli(voluta, versioni, prova, su=su)
+            cli = assicura_codex(voluta, os.path.expanduser(a.versioni_codex), prova, su=su) if r.get('cli') == 'codex' else assicura_qwen(voluta, os.path.expanduser(a.versioni_qwen), prova, su=su) if r.get('cli') == 'qwen' else assicura_opencode(voluta, os.path.expanduser(a.versioni_opencode), prova, su=su) if r.get('cli') == 'opencode' else assicura_grok(voluta, os.path.expanduser(a.versioni_grok), prova, su=su) if r.get('cli') == 'grok' else assicura_cli(voluta, versioni, prova, su=su)
             if personaggio(r) and r.get('cli') in ('claude', 'qwen'):
                 assicura_canale(a.url, token, r['porta'])
                 if r.get('cli') == 'claude':
@@ -4625,7 +4838,7 @@ def main():
         modello = next((m for m in (dati.get('modelli') or {}).get(r.get('cli') or 'claude', []) if m['id'] == r.get('modello')), {})
         promemoria = ((dati.get('promemoria') or {}).get('ambiente') or {}).get(r.get('cli') or 'claude') or {}
         promemoria = {k: v for k, v in promemoria.items() if k in PROMEMORIA_AMMESSI}
-        da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': (dati.get('fornitori_opencode') if r.get('cli') == 'opencode' else dati.get('fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_browser': browser, '_base': dati.get('parametri_base') or {}}
+        da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': dati.get({'opencode': 'fornitori_opencode', 'grok': 'fornitori_grok'}.get(r.get('cli'), 'fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_browser': browser, '_base': dati.get('parametri_base') or {}}
         testo = wrapper(da_lanciare, cli, a.modo, a.url, os.path.expanduser(a.token_file))
         ora = _del_file(p)
         if ora is not None and p not in impronte:
@@ -4710,7 +4923,7 @@ def main():
     lavoro_via(registro)
     barra_via()
     if esito == 0 and righe and (not prova):
-        pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode)], nudo(bin_dir, versioni))
+        pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode, a.versioni_grok)], nudo(bin_dir, versioni))
     ferme = {x['nome'] for x in fermi}
     r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme, browser=browser_stato)
     installate = {c for c, percorsi in binari.items() if not prova and any((os.path.isfile(p) and os.access(p, os.X_OK) for p in percorsi))}

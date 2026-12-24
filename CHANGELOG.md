@@ -5,7 +5,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 ## Week of 21 December 2026
 
-**Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
+Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
+
+### 2.37.0 — 24 December 2026
+
+- **New**: Delminio works with [Grok Build](https://delminio.com/en/guide/agents#agents-on-grok-build), the `grok` program that brings together Grok's CLI and Cursor's. Connect the project and open your own `grok`: memories, protected decisions, messages and the handoff are already there, with no command to change. Or add the `grok-build` agent, with its role, from the **Agents** view.
+- **Improved**: an agent that calls a Delminio tool with the wrong name gets the right one and how to use it, and corrects itself at the first try.
+- **Improved**: the agent with OpenCode's free models tries several at once, and starts in a few seconds at the first launch of the day.
+- **Fixed**: when you connect a second clone of the same repository to another Delminio, the connection script runs only if it's signed by us, like everything else.
+- **Fixed**: the **Effort** choice no longer appears for Qwen Code agents, where it had no effect.
 
 ### 2.36.1 — 24 December 2026
 

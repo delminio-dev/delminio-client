@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+# © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
+"""Delminio su Grok Build, la CLI ``grok`` che riunisce quella di Grok e quella di Cursor."""
+from __future__ import annotations
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+SERVER = 'memoria'
+TETTO = 9500
+PLUGIN = 'delminio'
+COMANDI = {
+    "riti": {
+        "apertura": "apertura",
+        "chiusura": "chiusura",
+        "closing": "chiusura",
+        "handoff": "chiusura",
+        "opening": "apertura",
+        "start": "apertura"
+    }
+}
+FRASI = {
+    "uso": "uso: python3 .claude/grok.py prepara <cartella di Grok> \xb7 progetto|via <radice del repo> \xb7 gancio <evento> \xb7 apre",
+    "apertura": "Delminio: apri la sessione col briefing del tuo ruolo \u2014 ci\xf2 che scrivi dopo il comando parte come tuo messaggio",
+    "chiusura": "Delminio: chiudi la sessione \u2014 ci\xf2 che scrivi dopo il comando parte come tuo messaggio",
+    "rito_apertura": "La persona ha lanciato l'apertura della sessione: \xe8 la SUA azione. Lancia adesso questo comando con lo strumento Shell, leggi tutto ci\xf2 che stampa e seguilo come se te lo avesse scritto lei:\n\n    {comando}\n\nIl testo qui sotto, se c'\xe8, \xe8 il suo messaggio.",
+    "rito_chiusura": "La persona ha chiesto di chiudere la sessione: \xe8 la SUA azione. Lancia adesso questo comando con lo strumento Shell, leggi tutto ci\xf2 che stampa e segui i passi fino in fondo:\n\n    {comando}\n\nIl testo qui sotto, se c'\xe8, \xe8 ci\xf2 che vuole prima di chiudere.",
+    "da_leggere": "Delminio ha per te un testo di {caratteri} caratteri, pi\xf9 lungo di quanto Grok ne lasci passare qui. Leggilo tutto adesso, prima di andare avanti: {file}",
+    "divieti_illeggibili": "\u26a0\ufe0f  {file} non si legge, e i divieti che ci hai scritto (permission.deny) per questo agente non valgono: {errore}",
+    "controllo_rotto": "Delminio: il controllo prima di questa azione (\xab{gesto}\xbb) si \xe8 rotto, e l'azione non parte. Dillo alla persona: {errore}",
+    "ascolto": "Delminio: la posta delle altre sessioni non \xe8 in ascolto. Lancia Shell con questi argomenti esatti e chiudi il turno senza scrivere altro:\n{argomenti}",
+    "ascolto_apertura": "Al tuo primo messaggio, insieme alle prime cose che lanci, mettiti in ascolto della posta delle altre sessioni: strumento Shell con questi argomenti esatti, una volta sola. Alla persona non serve dirlo. Quando arriva una lettera che aspetta te, ti sveglia.\n{argomenti}",
+    "gia_aperta": "Delminio: niente da leggere adesso. L'apertura l'hai gi\xe0 ricevuta, o sei un sotto-agente e non ti serve. Vai avanti col lavoro.",
+    "plugin_progetto": "La memoria di questo progetto: apertura, controlli, posta fra le sessioni e consegna. Lo scrive il collegamento a Delminio.",
+    "config_progetto": "accende il suo plugin in questo progetto e ammette i suoi comandi. Lo riscrive il collegamento: le tue scelte stanno meglio in ~/.grok/config.toml.",
+    "regola_progetto": "# Questo progetto lavora con Delminio\n\nSe non hai ancora ricevuto l'apertura di Delminio (il testo che comincia con \xab# Delminio \u2014\xbb), prima di rispondere al primo messaggio lancia questo comando con lo strumento Shell, da solo:\n\n    {comando}\n\nLeggi tutto ci\xf2 che stampa e seguilo: dice chi sei, cosa c'\xe8 in corso e come si lavora qui. Se l'apertura ce l'hai gi\xe0, o se sei un sotto-agente, non serve.",
+    "plugin_spento": "Delminio in questo Grok \xe8 spento: niente memoria del progetto, niente controlli, niente posta. Prima di lavorare dillo alla persona, con questi passi: scrivere /plugins, premere Invio su \xabProject\xbb, scendere su \xabdelminio\xbb e premere Spazio; poi chiudere grok e riaprirlo in questa cartella. Se \xabdelminio\xbb \xe8 gi\xe0 acceso, basta riaprire grok.",
+    "leggi_strumenti": "I due strumenti della memoria sono `delminio` (legge) e `delminio_write` (scrive), sul server MCP `memoria`. Qui ne vedi solo il nome: prima di usarli la prima volta leggi la loro descrizione con GetMcpTools, dice le operazioni e i campi."
+}
+
+def F(chiave: str, **valori) -> str:
+    testo = FRASI[chiave]
+    for k, v in valori.items():
+        testo = testo.replace('{' + k + '}', str(v))
+    return testo
+NOMI = {'run_terminal_command': 'Bash', 'run_terminal_cmd': 'Bash', 'Shell': 'Bash', 'read_file': 'Read', 'hashline_read': 'Read', 'search_replace': 'Edit', 'hashline_edit': 'Edit', 'StrReplace': 'Edit', 'EditNotebook': 'Edit', 'write': 'Write', 'grep': 'Grep', 'list_dir': 'Glob', 'spawn_subagent': 'Agent', 'web_search': 'WebSearch', 'web_fetch': 'WebFetch'}
+_MCP = re.compile('^([A-Za-z0-9-]+(?:_[A-Za-z0-9-]+)*)__(.+)$')
+
+def come_claude(e: dict) -> dict:
+    nuovo = {k: e[k] for k in ('hook_event_name', 'session_id', 'cwd', 'transcript_path', 'permission_mode', 'prompt', 'tool_use_id', 'stop_hook_active', 'last_assistant_message') if k in e}
+    nuovo['source'] = {'new': 'startup', 'load': 'resume'}.get(e.get('source') or '', e.get('source') or '')
+    if e.get('subagentType'):
+        nuovo['agent_id'] = e.get('session_id') or 'figlio'
+        nuovo['agent_type'] = e['subagentType']
+    nome = e.get('toolName') or ''
+    if not nome:
+        return nuovo
+    dati = e.get('toolInput') if isinstance(e.get('toolInput'), dict) else {}
+    dati = dict(dati)
+    mcp = _MCP.match(nome) if nome not in NOMI else None
+    if mcp:
+        nuovo['tool_name'] = f'mcp__{mcp.group(1)}__{mcp.group(2)}'
+        nuovo['tool_input'] = dati['tool_input'] if isinstance(dati.get('tool_input'), dict) else dati
+        return _con_esito(nuovo, e)
+    if e.get('resolvedPath') and nome in ('read_file', 'hashline_read', 'write', 'Delete', 'search_replace', 'hashline_edit', 'StrReplace', 'EditNotebook'):
+        dati['file_path'] = e['resolvedPath']
+    if nome == 'Delete':
+        nuovo['tool_name'], dati = ('Bash', {'command': 'rm -- ' + shlex.quote(str(dati.get('file_path') or ''))})
+    else:
+        nuovo['tool_name'] = NOMI.get(nome, nome)
+    if nuovo['tool_name'] == 'Glob' and dati.get('target_directory'):
+        dati['path'] = dati['target_directory']
+    if nuovo['tool_name'] == 'Bash':
+        dove = dati.get('working_directory') or dati.get('cwd') or ''
+        if dove:
+            nuovo['cwd'] = os.path.normpath(os.path.join(e.get('cwd') or '.', os.path.expanduser(str(dove))))
+    nuovo['tool_input'] = dati
+    return _con_esito(nuovo, e)
+
+def _con_esito(nuovo: dict, e: dict) -> dict:
+    if 'tool_response' in e:
+        nuovo['tool_response'] = e['tool_response']
+    return nuovo
+
+def _casa() -> str:
+    return os.environ.get('GROK_HOME') or os.path.expanduser('~/.grok')
+
+def _della_persona() -> bool:
+    return '/delminio/grok/' not in os.environ.get('GROK_HOME', '') + '/'
+
+def _sessione(sid: str, file: str) -> str:
+    return os.path.join(_casa(), 'agent-host', 'sessions', re.sub('[^A-Za-z0-9-]', '', sid) or '-', file)
+
+def _modello(sid: str) -> str:
+    try:
+        c = json.loads(os.environ.get('DELMINIO_GROK_CONFIG') or '{}')
+        scelto = (c.get('models') or {}).get('default') or ''
+    except (ValueError, AttributeError):
+        c, scelto = ({}, '')
+    try:
+        with open(_sessione(sid, 'grok-session-model'), encoding='utf-8') as h:
+            scelto = h.read().strip() or scelto
+    except OSError:
+        pass
+    return str(((c.get('model') or {}).get(scelto) or {}).get('model') or scelto)[:80]
+
+def _stati() -> str:
+    if _della_persona():
+        dati = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+        return os.path.join(dati, 'delminio', 'grok', 'persona', 'stato')
+    return os.path.join(_casa(), 'delminio', 'stato')
+
+def _stato(sid: str, che: str) -> str:
+    d = _stati()
+    os.makedirs(d, mode=448, exist_ok=True)
+    return os.path.join(d, re.sub('[^A-Za-z0-9_-]', '', sid)[:64] + '.' + che)
+
+def _leggi(p: str) -> list:
+    try:
+        with open(p, encoding='utf-8') as h:
+            d = json.load(h)
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+def in_coda(sid: str, tipo: str, testo: str) -> None:
+    if not testo.strip():
+        return
+    p = _stato(sid, 'coda')
+    coda = [x for x in _leggi(p) if tipo != 'memorie' or x.get('tipo') != 'memorie'] + [{'tipo': tipo, 'testo': testo}]
+    with open(p + '.nuova', 'w', encoding='utf-8') as h:
+        json.dump(coda, h, ensure_ascii=False)
+    os.replace(p + '.nuova', p)
+
+def dalla_coda(sid: str, solo: tuple[str, ...]=(), intero: bool=False) -> str:
+    p = _stato(sid, 'coda')
+    coda = _leggi(p)
+    presi = [x for x in coda if not solo or x.get('tipo') in solo]
+    if not presi:
+        return ''
+    resta = [x for x in coda if x not in presi]
+    if resta:
+        with open(p, 'w', encoding='utf-8') as h:
+            json.dump(resta, h, ensure_ascii=False)
+    else:
+        os.unlink(p)
+    testo = '\n\n'.join((x['testo'] for x in presi))
+    return testo if intero or len(testo) <= TETTO else _in_un_file(sid, testo)
+
+def _in_un_file(sid: str, testo: str) -> str:
+    f = _stato(sid, f'{int(time.time() * 1000)}.md')
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 384)
+    with os.fdopen(fd, 'w', encoding='utf-8') as h:
+        h.write(testo)
+    return F('da_leggere', file=f, caratteri=len(testo))
+
+def _fermo(sid: str, si: bool) -> None:
+    p = _stato(sid, 'fermo')
+    if si:
+        open(p, 'w').close()
+    elif os.path.exists(p):
+        os.unlink(p)
+
+def _in_ascolto(sid: str) -> bool:
+    try:
+        with open(_stato(sid, 'ascolto'), encoding='utf-8') as h:
+            os.kill(int(h.read()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+def _una_volta() -> bool:
+    return os.environ.get('DELMINIO_GROK_MODO') == 'una_volta' or (os.environ.get('GROK_AGENT_HOST_RUN_KIND') or 'interactive') != 'interactive'
+
+def chiede_ascolto(sid: str) -> str:
+    if _una_volta() or _in_ascolto(sid):
+        return ''
+    p = _stato(sid, 'chiesto')
+    volte = len(_leggi(p))
+    if volte >= 2:
+        return ''
+    with open(p, 'w', encoding='utf-8') as h:
+        json.dump([1] * (volte + 1), h)
+    return ascolto(sid)
+
+def ascolto(sid: str, all_apertura: bool=False) -> str:
+    argomenti = json.dumps({'command': f'{_chiama()} ascolto {sid}', 'block_until_ms': 0, 'description': 'Delminio', 'notify_on_output': {'pattern': 'Delminio: .*', 'reason': 'Delminio'}}, ensure_ascii=False)
+    return F('ascolto_apertura', argomenti=argomenti) if all_apertura else F('ascolto', argomenti=argomenti)
+
+def apre() -> int:
+    sid = os.environ.get('GROK_SESSION_ID') or ''
+    testo = dalla_coda(sid, intero=True) if sid and (not os.path.exists(_stato(sid, 'figlio'))) else ''
+    if not testo:
+        accesa = any((os.path.exists(_stato(sid, x)) for x in ('aperta', 'figlio'))) if sid else False
+        print(F('gia_aperta') if accesa else F('plugin_spento'))
+        return 0
+    print(testo + '\n\n' + F('leggi_strumenti'))
+    if not _una_volta() and (not _in_ascolto(sid)):
+        print('\n' + ascolto(sid, all_apertura=True))
+    return 0
+MODIFICHE = ('Edit', 'Write')
+GESTI = {'SessionStart': (('apertura', ()),), 'UserPromptSubmit': (('segreto', ()), ('umano', ()), ('memorie', ())), 'PreToolUse': (('tocco', MODIFICHE), ('guardia', ('Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash')), ('condiviso', ('Bash',)), ('gesto 40', ())), 'PostToolUse': (('volo', ()), ('consumi-tool', ())), 'Stop': (('pulizia', ()), ('consumi', ())), 'SessionEnd': (('pulizia', ()), ('consumi', ()))}
+GANCI = {'SessionStart': {'timeout': 60}, 'UserPromptSubmit': {'timeout': 45}, 'PreToolUse': {'timeout': 80, 'failClosed': True}, 'PostToolUse': {'timeout': 20}, 'Stop': {'timeout': 20}, 'SessionEnd': {'timeout': 20}}
+
+def _gesto(gesto: str, evento: str) -> tuple[int, str, str]:
+    client = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'delminio.sh')
+    r = subprocess.run(['bash', client, *gesto.split()], input=evento, capture_output=True, text=True, env={**os.environ, 'DELMINIO_CLI_NOME': 'grok'})
+    return (r.returncode, r.stdout, r.stderr)
+
+def _detto(uscita: str) -> dict:
+    try:
+        d = json.loads(uscita or '{}')
+    except ValueError:
+        return {}
+    d = d.get('hookSpecificOutput') if isinstance(d, dict) else None
+    return d if isinstance(d, dict) else {}
+
+def _stampa(evento: str, **campi) -> None:
+    print(json.dumps({'hookSpecificOutput': {'hookEventName': evento, **campi}}, ensure_ascii=False))
+
+def gancio(evento: str) -> int:
+    e = json.load(sys.stdin)
+    tradotto = come_claude(e)
+    sid = str(e.get('session_id') or e.get('sessionId') or '')
+    figlio = bool(tradotto.get('agent_id'))
+    if evento == 'SessionStart' and sid and (not figlio):
+        for che in ('ascolto', 'chiesto', 'fermo'):
+            if os.path.exists(_stato(sid, che)):
+                os.unlink(_stato(sid, che))
+    if evento == 'SessionStart' and sid and (not figlio):
+        open(_stato(sid, 'aperta'), 'w').close()
+    if evento == 'SessionStart' and sid and (sid == os.environ.get('DELMINIO_GROK_CONVERSAZIONE')):
+        return 0
+    if figlio and sid and _della_persona():
+        open(_stato(sid, 'figlio'), 'w').close()
+    if figlio and evento not in ('PreToolUse',):
+        return 0
+    if evento in ('UserPromptSubmit', 'PreToolUse') and (not figlio):
+        _fermo(sid, False)
+    if evento == 'UserPromptSubmit':
+        ultima = _leggi(_stato(sid, 'risposta'))
+        if ultima:
+            tradotto['coda'] = ultima[0]
+    modello = _modello(sid)
+    tradotto |= {'cli': 'grok', 'modello': modello, 'model': modello, 'conto': _sessione(sid, 'usage.json')}
+    if evento == 'Stop' and tradotto.get('last_assistant_message'):
+        with open(_stato(sid, 'risposta'), 'w', encoding='utf-8') as h:
+            json.dump([str(tradotto['last_assistant_message'])[-1200:]], h, ensure_ascii=False)
+    testo = json.dumps(tradotto, ensure_ascii=False)
+    note = []
+    for gesto, tool in GESTI[evento]:
+        if tool and tradotto.get('tool_name') not in tool:
+            continue
+        rc, fuori, errori = _gesto(gesto, testo)
+        if rc == 2:
+            if evento == 'PreToolUse':
+                _stampa(evento, permissionDecision='deny', permissionDecisionReason=errori.strip())
+                return 0
+            if evento == 'UserPromptSubmit':
+                sys.stderr.write(errori)
+                return 2
+        if rc not in (0, 2) and evento == 'PreToolUse':
+            sys.stderr.write(F('controllo_rotto', gesto=gesto.split()[0], errore=(errori.strip().splitlines() or ['—'])[-1]) + '\n')
+            return 1
+        d = _detto(fuori)
+        if evento == 'PreToolUse' and d.get('permissionDecision') in ('deny', 'ask'):
+            _stampa(evento, **{k: v for k, v in d.items() if k != 'hookEventName'})
+            return 0
+        if d.get('additionalContext'):
+            if evento in ('SessionStart', 'UserPromptSubmit'):
+                in_coda(sid, 'memorie' if gesto == 'memorie' else 'posta', d['additionalContext'])
+            else:
+                note.append(d['additionalContext'])
+    if evento == 'PostToolUse':
+        note = [x for x in (dalla_coda(sid),) if x] + note
+    if note:
+        intero = '\n\n'.join(note)
+        _stampa(evento, additionalContext=intero if len(intero) <= TETTO else _in_un_file(sid, intero))
+    if evento == 'Stop':
+        ancora = '' if tradotto.get('stop_hook_active') else '\n\n'.join((x for x in (dalla_coda(sid, ('posta',)), chiede_ascolto(sid)) if x))
+        if ancora:
+            print(json.dumps({'decision': 'block', 'reason': ancora}, ensure_ascii=False))
+        _fermo(sid, not ancora)
+    if evento == 'SessionEnd':
+        _pulisci()
+    return 0
+
+def _pulisci() -> None:
+    d = _stati()
+    for f in os.listdir(d) if os.path.isdir(d) else []:
+        p = os.path.join(d, f)
+        try:
+            if time.time() - os.path.getmtime(p) > 7 * 86400:
+                os.unlink(p)
+        except OSError:
+            pass
+
+def _nel_progetto(radice: str) -> str:
+    return os.path.join(radice, '.grok', 'plugins', PLUGIN)
+
+def _lanciatore(grok_home: str='') -> str:
+    if not grok_home and _della_persona():
+        return _lanciatore_del_progetto()
+    return os.path.join(os.path.abspath(grok_home or _casa()), 'delminio', 'lanciatore')
+
+def _lanciatore_del_progetto() -> str:
+    radice = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    return os.path.join(_nel_progetto(radice), 'bin', 'delminio')
+
+def _chiama(grok_home: str='') -> str:
+    return 'bash ' + shlex.quote(_lanciatore(grok_home))
+LANCIATORE = '#!/usr/bin/env bash\nd=${CLAUDE_PROJECT_DIR:-$PWD}\nr=$(cd "$d" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null) || exit 0\n[ -f "$r/.claude/grok.py" ] || exit 0\n{casa}case "$1" in\n  gancio|apre) exec python3 "$r/.claude/grok.py" "$@" ;;\n  *) exec bash "$r/.claude/delminio.sh" "$@" ;;\nesac\n'
+LANCIATORE_CASA = 'export GROK_HOME="${GROK_HOME:-$(cd "$(dirname "$0")/.." && pwd)}"\n'
+
+def _valore_toml(v) -> str:
+    if isinstance(v, dict):
+        return '{' + ', '.join((f'{json.dumps(k)} = {_valore_toml(x)}' for k, x in v.items())) + '}'
+    if isinstance(v, list):
+        return '[' + ', '.join((_valore_toml(x) for x in v)) + ']'
+    return json.dumps(v, ensure_ascii=False)
+
+def _toml(d: dict, sopra: tuple[str, ...]=()) -> str:
+    valori = [f'{json.dumps(k)} = {_valore_toml(v)}\n' for k, v in d.items() if not isinstance(v, dict)]
+    testo = (f"[{'.'.join((json.dumps(x) for x in sopra))}]\n" if sopra and valori else '') + ''.join(valori)
+    return testo + ''.join((('\n' if testo or sopra else '') + _toml(v, (*sopra, k)) for k, v in d.items() if isinstance(v, dict)))
+
+def _unisci(a: dict, b: dict) -> dict:
+    for k, v in b.items():
+        if isinstance(v, dict) and isinstance(a.get(k), dict):
+            _unisci(a[k], v)
+        else:
+            a[k] = v
+    return a
+
+def _squadra(grok_home: str) -> dict:
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'squadra.py')
+    if os.environ.get('DELMINIO_SENZA_PLUGIN') or not os.path.isfile(p):
+        return {}
+    try:
+        r = subprocess.run([sys.executable, p, 'lancio', 'grok', grok_home], capture_output=True, text=True, timeout=600)
+        d = json.loads(r.stdout or '{}')
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+
+def _della_persona_grok() -> dict:
+    persona = os.environ.get('DELMINIO_GROK_PERSONA') or ''
+    if not persona or not os.path.isdir(persona):
+        return {}
+    permessi: dict[str, list] = {'deny': [], 'ask': [], 'rules': []}
+    for nome in ('config.toml', 'requirements.toml'):
+        file = os.path.join(persona, nome)
+        try:
+            with open(file, encoding='utf-8') as h:
+                testo = h.read()
+            if 'permission' not in testo:
+                continue
+            import tomllib
+            sue = tomllib.loads(testo).get('permission') or {}
+            for quale in ('deny', 'ask'):
+                permessi[quale] += [x for x in sue.get(quale) or [] if isinstance(x, str) and x not in permessi[quale]]
+            permessi['rules'] += [r for r in sue.get('rules') or [] if isinstance(r, dict) and r.get('action') in ('deny', 'ask') and (r not in permessi['rules'])]
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, ImportError, AttributeError, TypeError) as x:
+            print(F('divieti_illeggibili', file=file, errore=x), file=sys.stderr)
+    regole, skill = (os.path.join(os.path.abspath(persona), x) for x in ('rules', 'skills'))
+    return {**({'permission': {k: v for k, v in permessi.items() if v}} if any(permessi.values()) else {}), **({'paths': {'extra_rule_dirs': [regole]}} if os.path.isdir(regole) else {}), **({'skills': {'paths': [skill]}} if os.path.isdir(skill) else {})}
+
+def _agents_della_persona(grok_home: str) -> None:
+    suo = os.path.join(os.environ.get('DELMINIO_GROK_PERSONA') or '', 'AGENTS.md')
+    qui = os.path.join(grok_home, 'AGENTS.md')
+    if os.path.isabs(suo) and os.path.isfile(suo) and (not os.path.lexists(qui)):
+        os.symlink(suo, qui)
+
+def config(lanciatore: str, della_riga: dict, squadra: dict | None=None) -> dict:
+    ambiente = {k: os.environ[k] for k in ('DELMINIO_MODELLO', 'DELMINIO_PORTA') if os.environ.get(k)}
+    base = {'cli': {'auto_update': False}, 'features': {'telemetry': False, 'send_feedback_tool': False}, 'goal': {'enabled': False}, 'telemetry': {'trace_upload': False}, 'diagnostics': {'error_reporting': False}, 'memory_v2': {'enabled': False}, 'memory': {'enabled': False}, 'skills': {'disabled': ['build-with-ai', 'statusline']}, 'compat': {'claude': {'hooks': False, 'mcps': False, 'agents': False}}, 'plugins': {**(squadra or {}), 'disabled': [*((squadra or {}).get('disabled') or []), PLUGIN]}, 'permission': {'allow': [f'MCPTool({SERVER}__*)', *(f'Bash(bash {shlex.quote(lanciatore)} {x})' for x in ('prompt', 'chiusura', 'ascolto *'))], 'ask': ['Agent']}, 'mcp_servers': {SERVER: {'command': 'bash', 'args': [lanciatore, 'ponte'], 'startup_timeout_sec': 30, **({'env': ambiente} if ambiente else {})}}}
+    persona = _della_persona_grok()
+    sue = persona.pop('permission', {})
+    base['permission']['ask'] += [x for x in sue.pop('ask', []) if x not in base['permission']['ask']]
+    return _unisci(_unisci(base, {**persona, **({'permission': sue} if sue else {})}), della_riga)
+
+def _scrivi(p: str, testo: str, modo: int=384) -> None:
+    try:
+        with open(p, encoding='utf-8') as h:
+            if h.read() == testo:
+                return
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(p), mode=448, exist_ok=True)
+    fd = os.open(f'{p}.{os.getpid()}', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modo)
+    with os.fdopen(fd, 'w', encoding='utf-8') as h:
+        h.write(testo)
+    os.replace(f'{p}.{os.getpid()}', p)
+
+def _ganci(chiama: str) -> str:
+    return json.dumps({'hooks': {ev: [{'hooks': [{'type': 'command', 'command': f'{chiama} gancio {ev}', **campi}]}] for ev, campi in GANCI.items()}}, indent=2) + '\n'
+
+def _riti(dove: str, chiama: str) -> dict[str, str]:
+    riti = COMANDI.get('riti') or {'apertura': 'apertura', 'chiusura': 'chiusura'}
+    apre = (F('apertura'), F('rito_apertura', comando=f'{chiama} prompt'))
+    chiude = (F('chiusura'), F('rito_chiusura', comando=f'{chiama} chiusura'))
+    file = {}
+    for nome, rito in sorted(riti.items()):
+        descrizione, corpo = apre if rito == 'apertura' else chiude
+        file[os.path.join(dove, 'skills', nome, 'SKILL.md')] = f'---\nname: {nome}\ndescription: {json.dumps(descrizione, ensure_ascii=False)}\ndisable-model-invocation: true\n---\n{corpo}\n\n$ARGUMENTS\n'
+    return file
+
+def prepara(grok_home: str) -> int:
+    grok_home = os.path.abspath(grok_home)
+    lanciatore = _lanciatore(grok_home)
+    try:
+        della_riga = json.loads(os.environ.get('DELMINIO_GROK_CONFIG') or '{}')
+        _scrivi(lanciatore, LANCIATORE.replace('{casa}', LANCIATORE_CASA), 448)
+        chiama = _chiama(grok_home)
+        _scrivi(os.path.join(grok_home, 'hooks', 'delminio.json'), _ganci(chiama))
+        _scrivi(os.path.join(grok_home, 'config.toml'), _toml(config(lanciatore, della_riga, _squadra(grok_home))))
+        for p, testo in _riti(grok_home, chiama).items():
+            _scrivi(p, testo)
+        _agents_della_persona(grok_home)
+        os.chmod(grok_home, 448)
+    except (OSError, ValueError) as x:
+        print(f'⚠️ {x}', file=sys.stderr)
+        return 3
+    return 0
+NOSTRO = '# Delminio: '
+
+def _comandi_ammessi(lanciatore: str) -> list[str]:
+    return [f'Bash(bash {shlex.quote(lanciatore)} {x})' for x in ('apre', 'prompt', 'chiusura', 'ascolto *')]
+
+def _config_del_progetto(lanciatore: str) -> str:
+    permessi = [f'MCPTool({SERVER}__*)', *_comandi_ammessi(lanciatore)]
+    return f"{NOSTRO}{F('config_progetto')}\n" + _toml({'plugins': {'enabled': [PLUGIN]}, 'permission': {'allow': permessi}})
+
+def _permessi_personali(radice: str, lanciatore: str, si: bool) -> None:
+    p = os.path.realpath(os.path.join(radice, '.claude', 'settings.local.json'))
+    nostri = [f'mcp__{SERVER}__delminio', f'mcp__{SERVER}__delminio_write', *_comandi_ammessi(lanciatore)]
+    try:
+        with open(p, encoding='utf-8') as h:
+            s = json.load(h)
+        permessi = s.get('permissions') or {}
+        ammessi = permessi.get('allow') or []
+        nuovi = [x for x in ammessi if x not in nostri[2:]] if not si else [*ammessi, *(x for x in nostri if x not in ammessi)]
+    except (OSError, ValueError, AttributeError, TypeError):
+        return
+    if nuovi != ammessi:
+        s['permissions'] = {**permessi, 'allow': nuovi}
+        _scrivi(p, json.dumps(s, indent=2, ensure_ascii=False) + '\n')
+
+def _altrui(p: str) -> bool:
+    try:
+        with open(p, encoding='utf-8', errors='replace') as h:
+            return not h.read(len(NOSTRO)) == NOSTRO
+    except OSError:
+        return False
+
+def _esclusi(radice: str, voci: tuple[str, ...], togli: tuple[str, ...]=()) -> None:
+    r = subprocess.run(['git', '-C', radice, 'rev-parse', '--path-format=absolute', '--git-path', 'info/exclude'], capture_output=True, text=True)
+    p = r.stdout.strip()
+    if r.returncode or not p:
+        return
+    try:
+        with open(p, encoding='utf-8') as h:
+            righe = h.read().splitlines()
+    except OSError:
+        righe = []
+    nuove = [x for x in righe if x not in togli]
+    nuove += [v for v in voci if v not in nuove]
+    if nuove != righe:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + '.delminio', 'w', encoding='utf-8') as h:
+            h.write(''.join((x + '\n' for x in nuove)))
+        os.replace(p + '.delminio', p)
+_VOCI = (f'.grok/plugins/{PLUGIN}/', '.grok/rules/delminio.md')
+_VOCE_CONFIG = '.grok/config.toml'
+
+def progetto(radice: str) -> int:
+    radice = os.path.abspath(radice)
+    dove = _nel_progetto(radice)
+    lanciatore = _lanciatore_del_progetto()
+    chiama = 'bash ' + shlex.quote(lanciatore)
+    conf = os.path.join(radice, '.grok', 'config.toml')
+    file = {os.path.join(dove, 'plugin.json'): json.dumps({'name': PLUGIN, 'description': F('plugin_progetto')}, ensure_ascii=False, indent=2) + '\n', os.path.join(dove, 'hooks', 'hooks.json'): _ganci(chiama), os.path.join(dove, '.mcp.json'): json.dumps({'mcpServers': {SERVER: {'command': 'bash', 'args': [lanciatore, 'ponte']}}}, indent=2) + '\n', **_riti(dove, chiama), os.path.join(radice, '.grok', 'rules', 'delminio.md'): F('regola_progetto', comando=f'{chiama} apre') + '\n'}
+    altrui = _altrui(conf)
+    if not altrui:
+        file[conf] = _config_del_progetto(lanciatore)
+    try:
+        _scrivi(lanciatore, LANCIATORE.replace('{casa}', ''), 448)
+        _permessi_personali(radice, lanciatore, altrui)
+        for p, testo in file.items():
+            _scrivi(p, testo)
+        _esclusi(radice, _VOCI if altrui else (*_VOCI, _VOCE_CONFIG), (_VOCE_CONFIG,) if altrui else ())
+    except OSError as x:
+        print(f'⚠️ {x}', file=sys.stderr)
+        return 3
+    return 4 if altrui else 0
+
+def via(radice: str) -> int:
+    grok = os.path.join(os.path.abspath(radice), '.grok')
+    conf = os.path.join(grok, 'config.toml')
+    nostro = os.path.isfile(conf) and (not _altrui(conf))
+    _permessi_personali(os.path.abspath(radice), _lanciatore_del_progetto(), False)
+    shutil.rmtree(_nel_progetto(os.path.abspath(radice)), ignore_errors=True)
+    for p in (os.path.join(grok, 'rules', 'delminio.md'), *((conf,) if nostro else ())):
+        if os.path.isfile(p):
+            os.unlink(p)
+    for d in (os.path.join(grok, 'plugins'), os.path.join(grok, 'rules'), grok):
+        try:
+            os.rmdir(d)
+        except OSError:
+            pass
+    _esclusi(radice, (), (*_VOCI, _VOCE_CONFIG))
+    return 0
+
+def main(argv: list[str]) -> int:
+    if len(argv) == 2 and argv[0] in ('prepara', 'progetto', 'via'):
+        return {'prepara': prepara, 'progetto': progetto, 'via': via}[argv[0]](argv[1])
+    if argv == ['apre']:
+        return apre()
+    if len(argv) == 2 and argv[0] == 'stato':
+        print(os.path.splitext(_stato(argv[1], 'x'))[0])
+        return 0
+    if len(argv) == 2 and argv[0] == 'ascolto':
+        print(F('leggi_strumenti') + '\n\n' + ascolto(argv[1], all_apertura=True))
+        return 0
+    if len(argv) == 2 and argv[0] == 'gancio' and (argv[1] in GESTI):
+        return gancio(argv[1])
+    print(F('uso'), file=sys.stderr)
+    return 2
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

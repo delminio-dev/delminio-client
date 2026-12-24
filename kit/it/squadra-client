@@ -442,7 +442,7 @@ def _plugin_spec(testo) -> dict:
     if not isinstance(d, dict):
         return {}
     mercato, origine = (str(d.get('mercato') or ''), str(d.get('origine') or ''))
-    cli = [c for c in ('claude', 'codex', 'qwen') if c in (d.get('cli') or [])]
+    cli = [c for c in ('claude', 'codex', 'qwen', 'grok') if c in (d.get('cli') or [])]
     if not re.fullmatch('[\\w.-]{1,100}', mercato) or not _PLUGIN_ORIGINE.fullmatch(origine) or (not cli) or (not _stampabile({'m': mercato, 'o': origine})):
         return {}
     return {'mercato': mercato, 'origine': origine, 'cli': cli}
@@ -625,7 +625,41 @@ def squadra_lancio(cli: str, dove: str) -> list[str]:
         return out
     if cli == 'opencode':
         return [json.dumps(_squadra_opencode(ruolo), ensure_ascii=False)]
+    if cli == 'grok':
+        return [json.dumps(_squadra_grok(ruolo, dove), ensure_ascii=False)]
     return []
+
+def _squadra_grok(ruolo: str, casa: str) -> dict:
+    chiave = os.environ.get('DELMINIO_SQUADRA', '')
+    sq = squadra_di(chiave) if _chiave_ok(chiave) else {}
+    if not sq:
+        return {}
+    del_ruolo = os.path.join(sq['cartella'], 'ruoli', ruolo, sq['plugin'])
+    base = del_ruolo if ruolo and os.path.isdir(del_ruolo) else os.path.join(sq['cartella'], sq['plugin'])
+    accesi = _squadra_plugin_grok(chiave, ruolo, casa)
+    return {**({'paths': [base]} if os.path.isdir(base) else {}), **({'enabled': accesi} if accesi else {})}
+
+def _squadra_plugin_grok(chiave: str, ruolo: str, casa: str) -> list[str]:
+    voluti = {x['nome']: x for x in plugin_squadra(chiave, 'grok') if not x['ruoli'] or ruolo in x['ruoli']}
+    stato = _installati(chiave)
+    miei = stato.get('grok:' + casa) or {}
+    if not voluti and (not miei):
+        return []
+
+    def grok(*argomenti: str) -> bool:
+        return subprocess.run([os.environ.get('DELMINIO_CLI') or 'grok', 'plugin', *argomenti], env={**os.environ, 'GROK_HOME': casa}, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL).returncode == 0
+    for nome, x in voluti.items():
+        if nome in miei:
+            continue
+        grok('marketplace', 'add', _sorgente(x['spec']['origine'], 'grok'))
+        if grok('install', nome, '--trust'):
+            miei[nome] = True
+    for nome in [k for k in miei if k not in voluti]:
+        grok('uninstall', nome, '--confirm')
+        miei.pop(nome)
+    stato['grok:' + casa] = miei
+    _installati_scrivi(chiave, stato)
+    return sorted(miei)
 
 def _squadra_opencode(ruolo: str) -> dict:
     chiave = os.environ.get('DELMINIO_SQUADRA', '')

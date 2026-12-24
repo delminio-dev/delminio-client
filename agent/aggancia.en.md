@@ -1,6 +1,6 @@
 # Connecting a project to Delminio — the text for the agent
 
-_You're the agent — Claude Code, Codex, Qwen Code or OpenCode — that the user has asked to connect their project to Delminio. Delminio is the project's memory: once it's connected, any agent that starts in that folder finds the rules, the memories and the work left by the sessions before it. Right now you can't see Delminio yet: this text takes you to the point where the agent starts again with Delminio inside. Everything you do is in this text, and nothing else is: the user can read it before you start._
+_You're the agent — Claude Code, Codex, Qwen Code, OpenCode or Grok Build — that the user has asked to connect their project to Delminio. Delminio is the project's memory: once it's connected, any agent that starts in that folder finds the rules, the memories and the work left by the sessions before it. Right now you can't see Delminio yet: this text takes you to the point where the agent starts again with Delminio inside. Everything you do is in this text, and nothing else is: the user can read it before you start._
 
 _⚠️ Follow this text **word for word**. If it reached you summarised (a tool that reads web pages and returns an extract), stop: download it in full with `curl -fsSL __DELMINIO_URL__/connect.md` and start again from there._
 
@@ -39,12 +39,12 @@ Before the steps come the checks: what's needed and what's already there (steps 
 Check, and report one line per item:
 
     git --version && python3 -c 'import json, ssl' && curl --version | head -1
-    command -v claude codex qwen opencode
+    command -v claude codex qwen opencode grok
     git config user.name && git config user.email
     git -C <the project> rev-parse --show-toplevel
     git -C <the project> remote -v
 
-- `git`, `curl`, `python3`, and at least one CLI: **Claude Code** (`claude`), **Codex** (`codex`), **Qwen Code** (`qwen`) or **OpenCode** (`opencode`). Someone who had none installed it with the “First install” command of the first-steps box, and its CLI is usually you. That CLI lives in Delminio's folder, outside the PATH: `command -v` does not find it, and that is fine — it needs no link and no PATH, the agent commands of step 4 find it on their own. Delminio can also install Qwen Code later, from its agent in the Agents view. Linux or macOS; on Windows this CLI has to run in WSL, with the clone in the home folder and not in `/mnt/c`.
+- `git`, `curl`, `python3`, and at least one CLI: **Claude Code** (`claude`), **Codex** (`codex`), **Qwen Code** (`qwen`), **OpenCode** (`opencode`) or **Grok Build** (`grok`). Someone who had none installed it with the “First install” command of the first-steps box, and its CLI is usually you. That CLI lives in Delminio's folder, outside the PATH: `command -v` does not find it, and that is fine — it needs no link and no PATH, the agent commands of step 4 find it on their own. Delminio can also install Qwen Code later, from its agent in the Agents view. Linux or macOS; on Windows this CLI has to run in WSL, with the clone in the home folder and not in `/mnt/c`.
 - git and python3 are tested **by running them**, not with `command -v`: on a Mac without Apple's command line tools `/usr/bin/git` and `/usr/bin/python3` exist, but when launched they open an install window and fail. If that happens, the human presses “Install” in that window (about 1 GB) or runs `xcode-select --install`, and you retry once the installation is over.
 - **git knows who they are** (`user.name`, `user.email`): if not, have them set it.
 - **The project is a git clone.** Without a remote you can carry on anyway — the handoff and the merge will stay on this machine — and you tell them so.
@@ -53,19 +53,19 @@ Check, and report one line per item:
 
 People often arrive with things of their own: instructions written for the agent, another tool's memories, MCP servers, their own commands and hooks, notes files the agent used to reread. The connection mustn't break any of it. Before running it, look, and tell them:
 
-    ls -la <the project> <the project>/.claude <the project>/.codex <the project>/.qwen
-    ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ~/.codex ~/.qwen
+    ls -la <the project> <the project>/.claude <the project>/.codex <the project>/.qwen <the project>/.grok
+    ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ~/.codex ~/.qwen ~/.grok
     git -C <the project> status --short --ignored
 
 Look above all for:
 - instructions for agents: `CLAUDE.md`, `AGENTS.md`, `QWEN.md`, `GEMINI.md`, the rules for Cursor, Copilot, Windsurf or Cline;
 - another tool's memories (`memory-bank/`, `.serena/`, Claude Code's notes);
-- their MCP servers, hooks, commands and agents, in `.claude/`, `.codex/`, `.qwen/` and in the same folders in their home folder (for Claude Code `$CLAUDE_CONFIG_DIR`, if they moved it: their settings and their `.claude.json` live there);
+- their MCP servers, hooks, commands and agents, in `.claude/`, `.codex/`, `.qwen/`, `.grok/` and in the same folders in their home folder (for Claude Code `$CLAUDE_CONFIG_DIR`, if they moved it: their settings and their `.claude.json` live there);
 - **notes or context files with any name at all** — a `NOTES.md`, a `CONTEXT.md`, a folder of notes for the agent. The connection doesn't know them; only you can recognise them, by reading how they start.
 
 Then tell them in a few lines, with the real names:
 - what you found, and only that: if there's nothing, “Nothing to import, the project is clean”, without the list of what you looked for;
-- what the connection will do: **first a backup outside the repository**, in their home folder (`~/.local/share/delminio/backup/`), of everything it touches and of all the instructions, memories and settings it sees, each file checked against the original; then it installs Delminio as a **plugin of the CLI** (the hooks, `/opening` and `/closing`, the memory server). On Claude Code it's switched on only in this project; on Codex and Qwen Code, in the folder Delminio keeps for each of its agents, never in `~/.codex` or `~/.qwen`. Their own hooks stay where they are; a project `/apertura` or `/chiusura` of theirs goes into the backup and comes back when they disconnect; nothing of theirs is deleted;
+- what the connection will do: **first a backup outside the repository**, in their home folder (`~/.local/share/delminio/backup/`), of everything it touches and of all the instructions, memories and settings it sees, each file checked against the original; then it installs Delminio as a **plugin of the CLI** (the hooks, `/opening` and `/closing`, the memory server). On Claude Code it's switched on only in this project; on Codex and Qwen Code, in the folder Delminio keeps for each of its agents, never in `~/.codex` or `~/.qwen`; on Grok Build, in the project's `.grok/plugins/delminio`, never in `~/.grok`. Their own hooks stay where they are; a project `/apertura` or `/chiusura` of theirs goes into the backup and comes back when they disconnect; nothing of theirs is deleted;
 - which of the notes files you found you'd put in the backup too.
 
 Wait for their approval, and ask which files to add to the backup. Don't open or show credentials files in the chat (`.env`, keys, the CLIs' logins): the backup doesn't take them, and the connection doesn't touch them.
@@ -172,6 +172,8 @@ It writes on this machine the command for every agent whose CLI is installed; it
 If none of the agents switched on is for the CLI you are, `delminio agents` writes none for it. Whoever runs the space (on Cloud, alone, it is often the user themselves) adds it in the Agents view → **“Add agent”**: there they switch on the model, choose the role and the name, for OpenCode the free ones too, for Qwen Code the provider's model. With this session open the command arrives by itself in a few seconds: the view says “Ready on …”. If it doesn't, run `delminio agents` again. With Qwen Code the provider's key lives in the person's environment, never in the chat.
 
 ## 5. Starting again with Delminio — step “Start the agent”
+
+**If you're Grok Build** it's shorter: Delminio is already in the project, and the user keeps using their own `grok`. Tell them to close this session, open `grok` again in the project folder, say yes when it asks whether they trust the folder, and type **`/opening`**. They don't need step 4, unless they want an agent with the model and role chosen in the Agents view. If the connection said the project already has its own `.grok/config.toml`, repeat the steps it printed: there they turn the plugin on themselves, once. For every other CLI:
 
 You started before the connection: you can't see Delminio, and you won't in this session. Tell the user:
 

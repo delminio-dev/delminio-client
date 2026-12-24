@@ -83,6 +83,7 @@ In the project, kept out of git through `.git/info/exclude`:
 | `.claude/rules/delminio.md` | A rule for the agent: what to tell you if Delminio does not answer |
 | `.claude/commands/`, `.codex/hooks.json`, `.qwen/settings.json`, `.qwen/commands/` | The hooks and the `/opening` and `/closing` commands for Claude Code, Codex and Qwen Code, when a CLI does not take them from the plugin |
 | `.opencode/plugins/delminio.js` | Only where OpenCode is: Delminio's plugin for OpenCode, with the memory, the messages and the `/opening` and `/closing` commands. Outside git |
+| `.grok/plugins/delminio/`, `.grok/rules/delminio.md`, `.grok/config.toml` | Only where Grok Build is: Delminio's plugin for your own `grok`, the rule that has it read the opening and the file that turns the plugin on. A `.grok/config.toml` of yours is not touched. Outside git |
 | The git hooks `commit-msg`, `post-commit` and `post-rewrite` | They send a session's handoff to Delminio to be checked, and add the line `Delminio-Session: S<N> @<stamp>` to each commit (not in public repositories; the stamp, eight characters, says which Delminio the session belongs to, because the same repository can also be on another Delminio, which numbers its own sessions from S1; spaces in Italian write `Delminio-Sessione`, and both are read). When a commit is redone (a rebase, an amend) they tell Delminio which one, so the [review](https://delminio.com/en/guide/memory-review) does not count the same lines twice. A hook of yours that was already there is not replaced: the connection tells you the line to add |
 | A few marks inside `.git/` | Where the safety copy is, whether the repository is public, the checks you have accepted |
 
@@ -100,6 +101,7 @@ On your computer, in your home folder:
 | `~/.local/share/delminio/plugin` | The Delminio plugin for the CLIs |
 | `~/.local/share/delminio/codex/<agent>` | The folder of each Codex agent: your login is linked there, not copied |
 | `~/.local/share/delminio/opencode/` | The OpenCode versions chosen in the Agents view, checked against the npm registry's integrity, and the mark on the conversations to delete, if you chose it. Your OpenCode and its data (`~/.local/share/opencode`) are not touched |
+| `~/.local/share/delminio/grok/` | The Grok Build versions chosen in the Agents view, checked against the checksum its maker publishes, and each agent's folder. Your sign-in stays in `~/.grok`, and Grok reads it from there |
 | `~/.codex/config.toml` | Only if you use the Codex app and said yes to `delminio app-codex`: Delminio's plugin, its marketplace and the permission for its two tools. The rest of the file does not change ([The desktop apps](https://delminio.com/en/guide/desktop-apps)) |
 | `~/.claude.json` | Only if Claude Code does not take the plugin: the line of Delminio's server for this project, without the token (the client reads it from its file) |
 | `~/.local/state/delminio/errori-strumenti.jsonl` | The tool calls that failed, for `delminio errors`. It never leaves the computer |
@@ -115,6 +117,7 @@ Your agent sees Delminio as an MCP server with two tools, one that reads and one
 | Codex | `delminio` and `delminio_write`, in the `mcp__memoria` group |
 | Qwen Code | `mcp__memoria__delminio` and `mcp__memoria__delminio_write` |
 | OpenCode | `memoria_delminio` and `memoria_delminio_write` |
+| Grok Build | `memoria__delminio` and `memoria__delminio_write` |
 
 Scripts that a project keeps in `.delminio/` run on your computer with your permissions. Only the ones you wrote run on their own. One that arrives in someone else's commit stays off until you've read it and run `delminio accept`.
 

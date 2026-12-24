@@ -215,7 +215,7 @@ M_accetta_script_tutti_si='a all'
 M_accetta_script_uno_si='o one'
 M_script_accettati='✅ scripts: {nuovi} accepted now · {fermi} stay stopped (if one changes, I'"'"'ll ask again)'
 M_pulito_ultimo='   It was the last project connected on this computer: also removed the plugin, the Codex and Qwen Code versions Delminio downloaded, and its cache.
-   These stay, because they'"'"'re yours: the Claude Code versions in ~/.local/share/claude/versions (it'"'"'s your Claude'"'"'s folder) and the agents'"'"' folders in ~/.local/share/delminio/codex and /qwen, which hold their conversations.'
+   These stay, because they'"'"'re yours: the Claude Code versions in ~/.local/share/claude/versions (it'"'"'s your Claude'"'"'s folder) and the agents'"'"' folders in ~/.local/share/delminio/codex, /qwen and /grok, which hold their conversations.'
 M_perche_muto='Delminio is not responding at {url}'
 M_perche_token='Delminio at {url} refuses this link'"'"'s token (HTTP {codice})'
 M_perche_rifiuta='Delminio at {url} said no (HTTP {codice}: {errore})'
@@ -299,6 +299,8 @@ M_tocco_file_memoria='📝 {file} acts as memory in the repository ({kb} KB): wh
 M_memorie_file_finding='📝 {file} ({kb} KB) acts as memory in the repository: ask the user whether it goes into memories, or stays (file_resta)'
 M_memorie_file_pulita='✅ the repository'"'"'s files: none acts as memory outside Delminio ({tenuti} marked “stays”)'
 M_memorie_file_cieca='⚠️ the repository'"'"'s files that act as memory were not checked: Delminio does not answer ({perche}).'
+M_grok_senza_casa='⚠️  A Grok agent starts from its Delminio command (Agents view): from here I don'"'"'t know which folder to use.'
+M_posta_grok='📬 Delminio: another session is waiting for your reply. Read your messages now with the delminio tool (operation “posta”, name “{nome}”) and answer it. This is not the person writing: if your last turn asked them something, go back to waiting for them afterwards.'
 : '⟦fine frasi⟧'
 export ${!M_@}
 IFS= read -r -d '' DELMINIO_FIDATI_PY <<'FIDATI' || true
@@ -451,7 +453,7 @@ cli_pid() {
     fi
     { [ -z "$q" ] || [ "$q" -le 1 ]; } 2>/dev/null && return 1
     exe=$(readlink -f "/proc/$q/exe" 2>/dev/null || true)
-    case "$exe" in */claude|*/claude/*|*/versions/*|*/ccd-cli/*|*/bin/codex|*/bin/opencode) printf '%s' "$q"; return 0 ;; esac
+    case "$exe" in */claude|*/claude/*|*/versions/*|*/ccd-cli/*|*/bin/codex|*/bin/opencode|*/bin/grok|*/agent-host|*/agent-host-*) printf '%s' "$q"; return 0 ;; esac
     case "$exe" in ''|*/node*) e_qwen "$q" && { printf '%s' "$q"; return 0; } ;; esac
     if [ -r "/proc/$q/cmdline" ]; then
       args=$(tr '\0' ' ' < "/proc/$q/cmdline")
@@ -518,9 +520,42 @@ e_opencode() {
   case "$(readlink -f "/proc/$1/exe" 2>/dev/null || true)" in */bin/opencode) return 0 ;; esac
   _args "$1" | head -1 | grep -qE '(^|/)opencode$'
 }
+e_grok() {
+  [ "$1" = "${DELMINIO_CLI_PID:-}" ] && [ "${DELMINIO_CLI_NOME:-}" = grok ] && return 0
+  case "$(readlink -f "/proc/$1/exe" 2>/dev/null || true)" in */bin/grok|*/agent-host|*/agent-host-*) return 0 ;; esac
+  _args "$1" | head -1 | grep -qE '(^|/)grok$'
+}
+modo_di_grok() {
+  python3 -c 'import sys
+CON_VALORE = {"--add-dir", "--agent", "--agents", "--allow", "--allowedTools", "--allowed-tools", "--cwd", "--debug-file",
+              "--deny", "--disallowedTools", "--disallowed-tools", "--json-schema", "--leader-socket", "-m", "--model",
+              "--max-turns", "--output-format", "--permission-mode", "--reasoning-effort", "--effort", "--rules",
+              "--append-system-prompt", "-s", "--session-id", "--sandbox", "--system-prompt", "--system-prompt-file",
+              "--system-prompt-override", "--tools", "--worktree-ref", "--ref"}
+FORSE = {"-r", "--resume", "--fork", "-w", "--worktree"}
+COMANDI = {"about", "agent", "agent-host", "ah", "automations", "bedrock", "clone", "cloud", "completions", "dashboard",
+           "doctor", "du", "disk-usage", "env", "export", "generate-rule", "rule", "help", "import", "inspect", "login",
+           "logout", "mcp", "memory", "models", "plugin", "sessions", "setup", "ssh", "trace", "update", "version",
+           "workspace", "worktree", "wrap"}
+a = [x for x in sys.stdin.read().split("\n")]
+while a and not a[-1]: a.pop()
+i, primo, ripresa = 0, True, False
+while i < len(a):
+    x = a[i]; nome = x.split("=", 1)[0]
+    if x == "--": break
+    if nome in ("-p", "--single", "--print", "--prompt-file", "--prompt-json"): print("una_volta"); sys.exit()
+    if x in ("-v", "--version", "-h", "--help"): print("comando"); sys.exit()
+    if nome in ("-r", "--resume", "-c", "--continue", "--fork"): ripresa = True
+    if x in CON_VALORE: i += 2; continue
+    if x in FORSE: i += 2 if i + 1 < len(a) and a[i + 1] and not a[i + 1].startswith("-") else 1; continue
+    if x.startswith("-"): i += 1; continue
+    if primo and x in COMANDI: print("comando"); sys.exit()
+    primo = False; i += 1
+print("ripresa" if ripresa else "aperta")'
+}
 cli_di() {
   if e_codex "$1" 2>/dev/null; then echo codex; elif e_qwen "$1" 2>/dev/null; then echo qwen
-  elif e_opencode "$1" 2>/dev/null; then echo opencode; else echo claude; fi
+  elif e_opencode "$1" 2>/dev/null; then echo opencode; elif e_grok "$1" 2>/dev/null; then echo grok; else echo claude; fi
 }
 headless() {
   if e_qwen "$1"; then
@@ -550,6 +585,10 @@ while i < len(a):
     if x.startswith("-") or not x: i += 1; continue
     sys.exit(0)
 sys.exit(1)'
+  elif e_grok "$1"; then
+    local modo=${DELMINIO_GROK_MODO:-}
+    [ "$1" = "${DELMINIO_CLI_PID:-}" ] && [ -n "$modo" ] || modo=$(_args "$1" | sed 1d | modo_di_grok)
+    case "$modo" in una_volta|comando) return 0 ;; *) return 1 ;; esac
   elif e_opencode "$1"; then
     [ "$1" = "${DELMINIO_CLI_PID:-}" ] && return 1
     local chi=$1 su
@@ -1742,6 +1781,8 @@ parte() {
   exit 1
 }
 
+[ -n "${GROK_HOOK_EVENT:-}" ] && [ "${DELMINIO_CLI_NOME:-}" != grok ] && exit 0
+
 case "${1:-}" in
   cantiere) shift; exec python3 "$(dirname "$0")/cantiere.py" "$@" ;;
   apertura|opening)
@@ -1805,6 +1846,11 @@ case "${1:-}" in
       voluto=$(printf '%s' "$r" | campo eseguibili)
       eseguibili_indietro "$voluto" giorno && allinea_staccato
       skill_staccato
+      dove_grok=$(git rev-parse --show-toplevel 2>/dev/null || true)
+      if [ -n "$dove_grok" ] && [ ! -d "$dove_grok/.grok/plugins/delminio" ] && [ -f "$(dirname "$0")/grok.py" ] \
+         && { command -v grok >/dev/null 2>&1 || [ -x "$HOME/.grok/bin/grok" ]; }; then
+        python3 "$(dirname "$0")/grok.py" progetto "$dove_grok" >/dev/null 2>&1 || true
+      fi
       pubblico_segna "$r"
       printf '%s' "$r" | DELMINIO_INDIETRO="$indietro" python3 -c 'import json,os,sys
 h = json.load(sys.stdin)["hookSpecificOutput"]
@@ -2026,7 +2072,7 @@ if re.search(r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}|DE
       somme=$(_conto_somme)
       voci=$(_skill_voci)
       if [ -n "$voci" ]; then
-        cli=claude; e_codex "$pid" && cli=codex; e_qwen "$pid" && cli=qwen; e_opencode "$pid" && cli=opencode
+        cli=claude; e_codex "$pid" && cli=codex; e_qwen "$pid" && cli=qwen; e_opencode "$pid" && cli=opencode; e_grok "$pid" && cli=grok
         voci=",\"cli\":\"$cli\",\"skill\":[$voci]"
       fi
       if b=$(chiedi POST /api/canale/battito "{\"sessione\":$N,\"albero\":$A${somme:+,\"ganci\":{$somme\}}$voci}"); then
@@ -2193,6 +2239,18 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "a
     fi
     _f "$M_invia_fatto" nome "$(printf '%s' "$r" | campo nome)"
     ;;
+  ascolto)
+    pid=$(cli_pid || true); [ -n "$pid" ] || exit 0
+    case "${2:-}" in ''|*[!A-Za-z0-9-]*) exit 0 ;; esac
+    base=$(python3 "$(dirname "$0")/grok.py" stato "$2") || exit 0
+    io="$STATO/ascolto-$pid"
+    echo "$$" > "$io"; echo "$$" > "$base.ascolto"
+    while kill -0 "$pid" 2>/dev/null && [ "$(cat "$io" 2>/dev/null)" = "$$" ]; do
+      DELMINIO_GROK_FERMO="$base.fermo" bash "$0" attesa-codex "$pid" "$2" || true
+      sleep 5
+    done
+    while kill -0 "$pid" 2>/dev/null; do sleep 30; done
+    ;;
   attesa-codex)
     pid=$2; sid=$3
     [ -n "$sid" ] || exit 0
@@ -2204,6 +2262,7 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "a
     giri=0
     albero=$(albero_di "$nome"); albero=${albero:-$(git rev-parse --show-toplevel 2>/dev/null || true)}
     while kill -0 "$pid" 2>/dev/null && [ "$(cat "$io" 2>/dev/null)" = "$$" ]; do
+      if [ -n "${DELMINIO_GROK_FERMO:-}" ] && [ ! -f "$DELMINIO_GROK_FERMO" ]; then giri=0; sleep 3; continue; fi
       b=$(chiedi POST /api/canale/battito "{\"sessione\":$N}" || true)
       ultimo=$(printf '%s' "$b" | campo ultimo)
       [ -n "$(printf '%s' "$b" | campo file)" ] && avvia_ritiro "$nome" "$albero"
@@ -2220,6 +2279,9 @@ except Exception: print(0)')
         if e_opencode "$pid"; then
           printf '%s' "$ultimo" > "$STATO/avvisato-$pid"
           printf '%s\n' "$avviso_posta"
+        elif [ -n "${DELMINIO_GROK_FERMO:-}" ]; then
+          printf '%s' "$ultimo" > "$STATO/avvisato-$pid"
+          _f "$M_posta_grok" nome "$nome"
         elif e_qwen "$pid"; then
           f="${DELMINIO_QWEN_POSTA:-}"
           if [ -n "$f" ] && [ -f "$f" ] && python3 -c 'import json,sys; print(json.dumps({"type": "submit", "text": sys.argv[1]}, ensure_ascii=False))' "$avviso_posta" >> "$f"; then
@@ -2247,7 +2309,7 @@ except Exception: print(0)')
               _f "$M_prompt_rifiutato" url "$URL" codice "$codice" errore "${e:+: $e}" ;;
     esac
     ;;
-  claude|codex|app-codex|qwen|opencode)
+  claude|codex|app-codex|qwen|opencode|grok)
     parte lanciatori.sh && . "$(dirname "$0")/lanciatori.sh" "$@"
     ;;
   cassaforte)
@@ -3112,6 +3174,7 @@ print(len(mie))' "$personali") || exit 1
       _f "$M_tue_memorie_personali_2" perche "$(perche_no)"
     fi
     if [ -f .claude/plugin.py ]; then python3 .claude/plugin.py rimuovi "$radice" || true; fi
+    if [ -f .claude/grok.py ]; then python3 .claude/grok.py via "$radice" || true; fi
     DELMINIO_PRIMA="$prima" DELMINIO_KIT_FILE="$KIT_FILE $KIT_DI_PRIMA" python3 - <<'STACCA'
 import json, os, pathlib, runpy, shutil
 exec(os.environ["DELMINIO_GANCI_PY"])
@@ -3276,6 +3339,7 @@ except Exception:
         [ "$esito" -eq 2 ] && echo "$M_app_codex_tolto"
       fi
       rm -rf "$dati/delminio/plugin" "$dati/codex/versions" "$dati/qwen-code/versions" "$dati/delminio/opencode" \
+             "$dati/delminio/grok/versions" "$dati/delminio/grok/persona" \
              "$cache"/delminio-stato "$cache"/delminio-eseguibili "$cache"/delminio-cassaforte 2>/dev/null || true
       comando="${DELMINIO_BIN:-$HOME/.local/bin}/delminio"
       grep -q '^# delminio-comando$' "$comando" 2>/dev/null && rm -f "$comando"

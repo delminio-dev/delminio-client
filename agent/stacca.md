@@ -1,6 +1,6 @@
 # Staccare un progetto da Delminio — il testo per l'agente
 
-_Sei l'agente — Claude Code, Codex, Qwen Code o OpenCode — a cui l'utente ha chiesto di
+_Sei l'agente — Claude Code, Codex, Qwen Code, OpenCode o Grok Build — a cui l'utente ha chiesto di
 staccare il suo progetto da Delminio. Dopo lo stacco, su questa macchina il
 progetto torna com'era prima del collegamento: le impostazioni della CLI, i suoi
 comandi, i suoi server MCP. Le memorie del progetto non si perdono: stanno nel
@@ -66,6 +66,8 @@ Chiede conferma, poi, nell'ordine:
    Delminio, e ciò che l'utente ha aggiunto dopo il collegamento resta.
    Con OpenCode rimuove dal progetto il file del plugin di Delminio e la cartella che
    Delminio teneva per OpenCode; la configurazione della persona non la tocca;
+   con Grok Build rimuove dal progetto il plugin di Delminio, la sua regola e il
+   `.grok/config.toml` se l'aveva scritto Delminio; la `~/.grok` non la tocca;
 3. rimuove i comandi `/apertura` e `/chiusura` di Delminio, e rimette quelli
    di prima se c'erano;
 4. rimuove il server MCP «delminio» dalla CLI, e rimette quello di prima se

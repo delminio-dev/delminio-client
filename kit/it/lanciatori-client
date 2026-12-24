@@ -177,6 +177,7 @@ print(json.dumps({"mcpServers": {"memoria": {
     ;;
   opencode)
     shift
+    case "${1:-}" in -v|--version|-h|--help) exec "${DELMINIO_CLI:-opencode}" "$@" ;; esac
     export DELMINIO_CLI_NOME=opencode
     porta="${DELMINIO_PORTA:-principale}"
     export DELMINIO_PORTA="$porta"
@@ -228,5 +229,40 @@ if isinstance(sq, dict):
 print(json.dumps(c))') || { echo "$M_agente_parte_meta_2" >&2; exit 1; }
     export OPENCODE_CONFIG_CONTENT OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1
     exec "${DELMINIO_CLI:-opencode}" --standalone "$@"
+    ;;
+  grok)
+    shift
+    export DELMINIO_CLI_NOME=grok
+    [ -n "${GROK_HOME:-}" ] || { echo "$M_grok_senza_casa" >&2; exit 1; }
+    modo=$(printf '%s\n' "$@" | modo_di_grok)
+    if [ "$modo" = comando ]; then exec "${DELMINIO_CLI:-grok}" "$@"; fi
+    porta="${DELMINIO_PORTA:-principale}"
+    export DELMINIO_PORTA="$porta"
+    python3 "$(dirname "$0")/grok.py" prepara "$GROK_HOME" || { echo "$M_agente_parte_meta_2" >&2; exit 1; }
+    porta_del_lancio nascita "$M_agente_parte_meta_2"
+    export DELMINIO_SISTEMA=1 DELMINIO_GROK_MODO="$modo"
+    conversazione=()
+    case " $* " in *" --session-id "*|*" -s "*|*" --session-id="*) modo=sua ;; esac
+    if [ "$modo" = aperta ] || [ "$modo" = una_volta ]; then
+      sid=$(python3 -c 'import uuid; print(uuid.uuid4())')
+      detta=$(python3 -c 'import json,os,sys
+print(json.dumps({"hook_event_name": "SessionStart", "source": "startup", "session_id": sys.argv[1], "cwd": os.getcwd()}))' "$sid" \
+        | DELMINIO_CLI_PID=$$ bash "$0" apertura 2>/dev/null \
+        | python3 -c 'import json,sys
+try: print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])
+except Exception: pass' || true)
+      if [ -n "$detta" ]; then
+        printf '\n\n%s\n' "$detta" >> "$f"
+        [ "$modo" = una_volta ] || { echo; python3 "$(dirname "$0")/grok.py" ascolto "$sid"; } >> "$f"
+        export DELMINIO_GROK_CONVERSAZIONE="$sid"
+        conversazione=(--session-id "$sid")
+      fi
+    fi
+    case "${DELMINIO_CONVERSAZIONI:-}" in
+      subito|fine_sessione)
+        giorni=3; [ "$DELMINIO_CONVERSAZIONI" = subito ] && giorni=0
+        _staccato python3 "$(dirname "$0")/eseguibili.py" pulizia-grok "$giorni" $$ >/dev/null 2>&1 < /dev/null & ;;
+    esac
+    exec "${DELMINIO_CLI:-grok}" --system-prompt-file "$f" --no-memory ${conversazione[@]+"${conversazione[@]}"} "$@"
     ;;
 esac
