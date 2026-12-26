@@ -1,7 +1,7 @@
 {
   "name": "delminio",
   "displayName": "Delminio",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "Shared memory for coding agents: memories, open work, protected decisions and checked handoffs. This plugin connects your project to your Delminio.",
   "author": {
     "name": "Delminio",
