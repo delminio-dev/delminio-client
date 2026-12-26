@@ -33,7 +33,7 @@ Delminio is in open beta, free for the whole beta. [Create your space](https://d
 
 ## Latest
 
-**216 releases since 11 October 2026.** Among the big ones:
+**216 versions since 11 October 2026.** Among the big ones:
 
 - **24 December 2026 · Grok Build** joins Claude Code, Codex, Qwen Code and OpenCode, on the same memory.
 - **24 December 2026 · A plugin for Claude Code** connects a project: one command, then one sentence to your agent.
@@ -65,7 +65,7 @@ Your project's code is not touched, nothing needs admin rights, and `delminio di
 
 ### It stops where you decide
 
-Put a decision on a file, a command or an agent tool. The agent gets it the moment it's about to touch it. One that warns informs it; one that blocks stops it. Working on your own? Say “it must stop me too”: your own agent stops as well, asks you, and you grant the exception from your phone, for that command, once. It can't loosen that decision: it can only send you a proposal.
+Put a decision on a file, a command or an agent tool. The agent gets it the moment it's about to touch it. If you want, it stops and asks, and you grant the exception from your phone, for that command, once. Your agent can't loosen a decision that stops you too: it can only send you a proposal.
 
 <img src="docs/readme/si-ferma.gif" alt="An agent in the terminal is stopped by a decision on the production database, and the exception is granted from the phone." width="800">
 
