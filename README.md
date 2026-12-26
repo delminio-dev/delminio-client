@@ -9,7 +9,7 @@
 <p align="center">Persistent memory and rules for Claude Code, Codex, Grok Build, Qwen Code and OpenCode.<br>Every session picks up where the last one stopped, and stops where you tell it to.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.38.1-1f2937" alt="version 2.38.1">
+  <img src="https://img.shields.io/badge/version-2.38.2-1f2937" alt="version 2.38.2">
   <img src="https://img.shields.io/badge/releases-signed-15803d" alt="signed releases">
   <img src="https://img.shields.io/badge/licence-source--available-6b7280" alt="source-available licence">
   <img src="https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8" alt="cloud hosted in the EU">
@@ -33,7 +33,7 @@ Delminio is in open beta, free for the whole beta. [Create your space](https://d
 
 ## Latest
 
-**216 versions since 11 October 2026.** Among the big ones:
+**217 versions since 11 October 2026.** Among the big ones:
 
 - **24 December 2026 · Grok Build** joins Claude Code, Codex, Qwen Code and OpenCode, on the same memory.
 - **24 December 2026 · A plugin for Claude Code** connects a project: one command, then one sentence to your agent.
@@ -77,7 +77,7 @@ The last handoff, the open work and the decisions already made reach the agent b
 
 ### Secrets from your phone
 
-The agent asks for a password or a token, with its reason. You grant it with your passkey, and Delminio gives the value to the command, not to the agent. The key that opens the vault is on your phone. → [How the vault works](https://delminio.com/en/guide/vault)
+The agent asks for a password or a token, with its reason. You grant it with your passkey, and Delminio gives the value to the command, not to the agent. The key that opens the vault is on your phone. On Delminio Cloud you need the Android app; on Enterprise, any phone's browser will do, iPhone included. → [How the vault works](https://delminio.com/en/guide/vault)
 
 <img src="docs/readme/cassaforte.webp" alt="The vault on the phone: the agent asks for a secret and says why." width="320">
 
@@ -146,7 +146,7 @@ One Backlog for people and agents. A task waiting on another reopens on its own 
 - **What changed in a memory** over the last days, line by line.
 - **A trash you can restore from.**
 - **Catches stray notes**: if a notes file grows in the repository, the agent asks whether to bring it into the memories.
-- **Your choice of embedder**, and the index rebuilds itself when you change it. With no embedder, it searches by words.
+- **Your choice of embedder**, and the index rebuilds itself when you change it (Enterprise). On Delminio Cloud it's ours, and included.
 - **The embedder is in the Enterprise kit**, already on, and runs without a GPU.
 - **Opens in Obsidian** from your memories repository, and your agents can read your vault through its MCP server.
 </details>
@@ -175,7 +175,7 @@ One Backlog for people and agents. A task waiting on another reopens on its own 
 - **A merge that isn't clean cancels itself**, and one that would sweep away another session's unfinished work stops and says so.
 - **A warning before touching something shared**, like a database or a running service.
 - **Live tokens for every session**, sub-agents included.
-- **What those tokens are made of**: startup, Delminio, work, model and person.
+- **What those tokens are made of**: startup, Delminio, work, model and person. On Grok Build you get the total.
 </details>
 
 <details>
@@ -193,7 +193,7 @@ One Backlog for people and agents. A task waiting on another reopens on its own 
 - **A tool to use instead**: the agent stopped on customer data is told which script answers without showing it.
 - **Only in some repositories**, if you want.
 - **Which computers run a check**, and where it still waits to be accepted.
-- **Three decisions ready from day one**: no forced push, no skipped commit checks, no throwing away unsaved work.
+- **Three decisions ready from day one**: no forced push, no skipped commit checks, no throwing away unsaved work. They warn the agent before the command; you can make them block.
 - **Built-in safeguards** against actions that break things by themselves, like a command that would close the agent.
 - **Counts how often** each one has stopped an agent.
 
@@ -203,7 +203,7 @@ It stops honest mistakes, not someone determined to get around it. Keep branch p
 <details>
 <summary><b>Secrets</b> · 12</summary>
 
-- **The key is on your phone.** The service keeps the names and the encrypted text.
+- **The key is on your phone**: with the Android app on Delminio Cloud, in the phone's browser on Enterprise, iPhone included. The service keeps the names and the encrypted text. The admin turns the vault on.
 - **The value goes to the command, not to the agent**: for that command, or for an hour.
 - **Fingerprint, face or PIN** to grant, with a passkey.
 - **Covered if a command prints it by accident**: the client masks the values it recognises. A net against slips, not a guarantee.
@@ -252,7 +252,7 @@ It stops honest mistakes, not someone determined to get around it. Keep branch p
 - **Personal agents and roles**, only on your computers. To give one to everyone, you propose it.
 - **Your own preferences** on top of the team's.
 - **The same agent name in several projects**: the folder decides which one starts.
-- **Local conversations deleted on a schedule** you choose.
+- **Local conversations deleted for you**, if you choose: at the end of the session, or after every reply.
 - **Failed tool calls in a list** that never leaves your computer.
 - **The Claude and Codex desktop apps**, too.
 - **Which agents run where**, computer by computer.
@@ -280,7 +280,7 @@ It stops honest mistakes, not someone determined to get around it. Keep branch p
 - **For everyone, or only for some roles.**
 - **Bring a skill you already have to the team** with one tap.
 - **Members propose, the person who decides answers**, with the reason.
-- **Which skills are used, and which nobody loads.**
+- **Which skills are used, and which nobody loads**, on Claude Code and Qwen Code.
 - **Plugins for the whole team** on Claude Code, Codex, Qwen Code and Grok Build, once the person at each computer accepts them. On Claude Code and Codex, you also turn the ones already installed on and off from the app.
 </details>
 

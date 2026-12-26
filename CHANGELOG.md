@@ -7,6 +7,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.38.2 — 27 December 2026
+
+- **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) on a command recognises it in parentheses and inside `$(…)` too, customer data included. Before, for example, `(cd project && git push --force)` went through.
+
 ### 2.38.1 — 26 December 2026
 
 - **Fixed**: in Delminio Cloud, [Account](https://delminio.com/en/guide/account#account) says how you sign in and [Security](https://delminio.com/en/guide/account#security) whether two-step verification is on. Before, both lines were missing.
@@ -1313,12 +1317,12 @@ On the Dashboard, **the tokens of every session** while it works. The team's ski
 
 ## Week of 2 November 2026
 
-Delminio connects as a **plugin** of Claude Code, Codex and Qwen Code. With every message the agent receives the memories on the subject, and with several processes Delminio answers 1,200 concurrent sessions in under a second.
+Delminio connects as a **plugin** of Claude Code, Codex and Qwen Code. With every message the agent receives the memories on the subject, and with several processes Delminio handles more sessions at once.
 
 ### 1.9.0 — 8 November 2026
 
 - **New**: Delminio on several [processes](https://delminio.com/en/guide/processes), chosen in Settings.
-- **Improved**: Delminio handles more agents at once: with three processes, 1,200 concurrent sessions get answers in under a second.
+- **Improved**: Delminio handles more agents at once, with several processes.
 
 ### 1.8.0 — 3 November 2026
 

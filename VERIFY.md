@@ -126,6 +126,7 @@ Scripts that a project keeps in `.delminio/` run on your computer with your perm
 - **To Delminio, with every message you send the agent:** the message and the end of the agent's previous answer, to find the relevant memories. Not kept.
 - **To Delminio, while a session works:** the model name and the token counts, kept for 90 days.
 - **To Delminio, at the end of a session:** the handoff, to be checked, and the commit references (hash and repository). Never your code.
+- **To Delminio, when an agent starts:** whether the folder already holds a project, whether it has a CI, a service or database migrations, and whether there are other repositories of the same owner next to it. They are yeses and noes: no file or folder names.
 - **To Delminio, about the skills on this computer:** for the skills, commands, agents, plugins and MCP servers of your CLIs, the name, the description and the folder, to show them in the app. For a command with no description, its first line. For an MCP server, also its command or address, without the values of the variables, without what follows the “?” in the address, and with anything that looks like a key masked, in the command and in the address alike. Their text arrives only when someone asks to bring them into the team.
 - **To Delminio, when you use it:** the files you and an agent exchange, kept for 7 days.
 - **To your git:** the shared memories, with the deploy key you gave it.
