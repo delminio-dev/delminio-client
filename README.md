@@ -365,7 +365,7 @@ It stops honest mistakes, not someone determined to get around it. Keep branch p
 - **An expired licence turns Delminio read-only.** Nothing is deleted.
 - **A copy of your personal data** in a file, from your account.
 - **Every feature switches off**, except memory.
-- **Holds many agents at once**: 1,200 sessions with three processes (Enterprise).
+- **Grows with your team**: add processes when many agents work at once (Enterprise).
 - **Secrets from files, and your company's certificate authority** (Enterprise).
 </details>
 
