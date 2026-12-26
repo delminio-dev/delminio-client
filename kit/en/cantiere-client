@@ -146,6 +146,9 @@ def _file_accettate() -> str:
             pass
     return comune
 
+def _visibile(v: str) -> str:
+    return ''.join((c if c.isprintable() or c in '\n\t' else c.encode('unicode_escape').decode('ascii') for c in str(v)))
+
 def _impronta(sonda: str) -> str:
     import hashlib
     return hashlib.sha256(sonda.encode()).hexdigest()
@@ -528,7 +531,7 @@ def comando(argv: list[str]) -> int:
                 h = _impronta(s['sonda'])
                 if h in accettate:
                     continue
-                tty.write(F('sonda_accetta_domanda', sigla=s['sigla'], sonda=s['sonda']))
+                tty.write(F('sonda_accetta_domanda', sigla=s['sigla'], sonda=_visibile(s['sonda'])))
                 tty.flush()
                 if tty_in.readline().strip().lower() in F('sonda_si').split():
                     accettate.add(h)
@@ -540,7 +543,7 @@ def comando(argv: list[str]) -> int:
         for s in sonde:
             if _impronta(s['sonda']) not in accettate:
                 da_accettare += 1
-                print(F('sonda_non_accettata', sigla=s['sigla'], sonda=s['sonda']))
+                print(F('sonda_non_accettata', sigla=s['sigla'], sonda=_visibile(s['sonda'])))
                 continue
             rc, out = _esegui(s['sonda'])
             if rc == 0:

@@ -1,11 +1,22 @@
 # Changelog
 
-What's new in Delminio, week by week: the main changes first, then every version. Delminio Cloud and your own installations share the same numbers; yours is in [Settings](https://delminio.com/en/guide/settings), in the licence card.
+What's new in Delminio, week by week: the main changes first, then every version. Delminio Cloud and your own installations share the same numbers; yours is in [Settings → Plan and billing](https://delminio.com/en/guide/licence).
 
 
 ## Week of 21 December 2026
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
+
+### 2.38.0 — 26 December 2026
+
+- **New**: [Settings](https://delminio.com/en/guide/settings) now live in one place. The gear next to your name, at the bottom of the menu, opens them as cards: what is yours at the top, what belongs to the space below. **Access** is now called [People](https://delminio.com/en/guide/access), and the settings you had before are in **The project**. Old links still work.
+- **New**: [Where you are signed in](https://delminio.com/en/guide/account#security) lists the browsers and phones that get into your account. You sign out one, or everything else at once.
+- **New**: in [Account](https://delminio.com/en/guide/account#account) you see what you sign in with, read again the documents you accepted and download a copy of your data.
+- **New**: [Plan and billing](https://delminio.com/en/guide/licence) says which plan you have and how many people and spaces it covers. During the beta it also counts the sessions still missing for founder pricing.
+- **Fixed**: when you turn notifications on or off, the card shows it at once.
+- **Fixed**: with `delminio accept` and with the Backlog's auto-checks you read the whole of what you are about to accept, and no hidden character can change what you see. Before, a long script stopped at 4,000 characters without saying so.
+- **Fixed**: with Grok Build, two tools finishing at the same instant could make the agent lose a message from another session.
+- **Fixed**: a command with dozens of repeated options slowed down the check of [protected decisions](https://delminio.com/en/guide/protected-decisions).
 
 ### 2.37.0 — 24 December 2026
 
@@ -63,15 +74,15 @@ Delminio also works with **Grok Build**, which brings together Grok's CLI and Cu
 
 ### 2.32.1 — 23 December 2026
 
-- **Improved**: in Delminio Cloud, the first time you sign in with GitHub to an [account](https://delminio.com/en/guide/account#profile) you already have, we also ask for the code by email; after that, GitHub is enough. GitHub does not check addresses again: one from an old job would still have let someone in.
+- **Improved**: in Delminio Cloud, the first time you sign in with GitHub to an [account](https://delminio.com/en/guide/account#account) you already have, we also ask for the code by email; after that, GitHub is enough. GitHub does not check addresses again: one from an old job would still have let someone in.
 
 ### 2.32.0 — 23 December 2026
 
-- **New**: in Delminio Cloud you can also sign in [with Google](https://delminio.com/en/guide/account#profile), and if you don't have a space yet, you create it from there. If you already have an account and the address is neither Gmail nor Google Workspace, the first time we also ask for the code by email: Google does not guarantee that it is still yours. From Google we keep the account identifier and, if you sign up from there, the email address you choose: the privacy notice for individuals says so.
+- **New**: in Delminio Cloud you can also sign in [with Google](https://delminio.com/en/guide/account#account), and if you don't have a space yet, you create it from there. If you already have an account and the address is neither Gmail nor Google Workspace, the first time we also ask for the code by email: Google does not guarantee that it is still yours. From Google we keep the account identifier and, if you sign up from there, the email address you choose: the privacy notice for individuals says so.
 
 ### 2.31.0 — 23 December 2026
 
-- **New**: in Delminio Cloud you can also sign in [with GitHub](https://delminio.com/en/guide/account#profile), if your account's email address is verified there. If you don't have a space yet, you create it from there, without going through the site. From GitHub we keep the account identifier and, if you sign up from there, the email address you choose: the privacy notice for individuals says so, and at your next sign-in we ask you to confirm it.
+- **New**: in Delminio Cloud you can also sign in [with GitHub](https://delminio.com/en/guide/account#account), if your account's email address is verified there. If you don't have a space yet, you create it from there, without going through the site. From GitHub we keep the account identifier and, if you sign up from there, the email address you choose: the privacy notice for individuals says so, and at your next sign-in we ask you to confirm it.
 - **Improved**: when you update Delminio, Codex keeps the approval you already gave to its hooks. It asks again only for the ones that changed.
 - **Fixed**: in Delminio Cloud the sign-in page follows the language chosen in the app, no longer the browser's.
 - **Fixed**: if you are in more than one space, you are greeted with the name you gave yourself, not the one taken from your email address.
@@ -967,7 +978,7 @@ The week of **change sign-off**: every sign-off with a passkey, the merge stoppe
 
 ### 1.25.1 — 22 November 2026
 
-- **Improved**: your account can be found from the app. Tapping your name at the bottom of the menu opens [Access](https://delminio.com/en/guide/access), and on Delminio Cloud the **Your account** card has the **Manage account** button, which opens the page where you change your email address and delete your account. Before, there was only a word inside a sentence, and the guide didn't say how to leave.
+- **Improved**: your account can be found from the app. Tapping your name at the bottom of the menu opens [Access](https://delminio.com/en/guide/access), and on Delminio Cloud the **Your account** card has the “Manage account” button, which opens the page where you change your email address and delete your account. Before, there was only a word inside a sentence, and the guide didn't say how to leave.
 - **Fixed**: the first steps and the Agents, Agent roles and Git views always wrote Delminio's commands (the one that prepares the agents, the opening one) in Italian, even for those using Delminio in English: now `delminio agents` and `/opening`, in the language you use Delminio in ([First steps](https://delminio.com/en/guide/first-steps)).
 - **Fixed**: the first time you connect a computer, the `delminio` command is created in a folder the open terminal doesn't yet look in for commands, and it answered “command not found”. Now the connection says so and gives you the command written in full ([First steps](https://delminio.com/en/guide/first-steps)).
 

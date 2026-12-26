@@ -108,12 +108,12 @@ M_cosa_pushate='memories: {cosa}, committed and pushed'
 M_cosa_non_entrate='{cosa} didn'"'"'t get into the memory repository: commit them yourself (git -C {cartella} status)'
 M_su='✅ Delminio is at {indirizzo}'
 M_su_riserva='If that address doesn'"'"'t open from another computer, use {indirizzo}'
-M_app_telefono='the phone app is switched on from Settings → Installation → “The app on your phone”'
+M_app_telefono='the phone app is switched on from Settings → The project → Installation → “The app on your phone”'
 M_codice='The first sign-in creates the admin and needs this code:  {codice}'
 M_codice_perso='(it disappears afterwards; if you lose it: docker exec {container} cat /data/codice_installazione)'
 M_si_ricollegano='Connected projects reconnect by themselves at the first opening: there'"'"'s nothing else to do.'
 M_poi_dalla_app='Then, from the app:
-  1. Your account → Plan: paste the licence we gave you.
-  2. Settings → Memories → The embedder: press Test (the kit'"'"'s bge-m3 is already there, or choose yours).
+  1. Settings → Plan and billing: paste the licence we gave you.
+  2. Settings → The project → Memories → The embedder: press Test (the kit'"'"'s bge-m3 is already there, or choose yours).
   3. Agents → “Connect another computer”: it gives you the command to run
      inside the clone of your repository, on this machine.'

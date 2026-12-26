@@ -119,7 +119,7 @@ rilancialo.
   di Delminio si rimuove dal repository, nel suo git host: Impostazioni → Chiavi
   di deploy. Finché c'è, Delminio può ancora scriverci.
 - Se una chiave non si è revocata (lo stacco l'ha detto), l'utente la revoca
-  dall'interfaccia di Delminio, nella carta «Accesso».
+  dall'interfaccia di Delminio, in Impostazioni → Sicurezza.
 
 ## 5. Lo spazio in Delminio
 

@@ -71,10 +71,10 @@ M_tue_memorie_personali_2='   ⚠️ {perche}: your personal memories stay in De
 M_server_mcp_delminio='   the previous “{nome}” MCP server is back'
 M_server_mcp_prima='   ⚠️ the previous MCP server didn'"'"'t come back: its definition is in {prima}/mcp-{nome}.json'
 M_tuo_chiama_delminio='   ⚠️ {f} is yours and calls Delminio: remove the .claude/delminio.sh line yourself'
-M_revocare_questo_token='   ⚠️ I can'"'"'t revoke this token: do it from Delminio'"'"'s app (your account → Security)'
+M_revocare_questo_token='   ⚠️ I can'"'"'t revoke this token: do it from Delminio'"'"'s app (Settings → Security)'
 M_token_resta_valido='   the token stays valid: {altri} other projects connected on this machine use it'
 M_token_questo_aggancio='   this connection'"'"'s token is revoked'
-M_token_revocato_fallo='   ⚠️ the token wasn'"'"'t revoked ({perche}): do it from Delminio'"'"'s app (your account → Security)'
+M_token_revocato_fallo='   ⚠️ the token wasn'"'"'t revoked ({perche}): do it from Delminio'"'"'s app (Settings → Security)'
 M_tolto_clone_memorie='   removed this machine'"'"'s memory clone (the memories live in their repository)'
 M_restano_worktree_sessioni='   ⚠️ {wt} session worktrees remain (git worktree list): if the work is merged, git worktree remove <folder>'
 M_staccato_cli_torna='✅ disconnected. The CLI goes back to reading its notes; the project'"'"'s memories stay in the memory repository.'
@@ -117,7 +117,7 @@ M_invia_fatto='✅ Sent: “{nome}”. The user finds it in the Delminio app, un
 M_posta_arrivata='📬 Delminio: a message has arrived from another session — you'"'"'ll find it below.'
 M_chiave_nel_messaggio='⛔ This message contains an access key and wasn'"'"'t sent: here the model would read it, and it would stay in the saved conversation.
    The command with the key is pasted in the TERMINAL, inside the project folder.
-   If you'"'"'ve already sent it elsewhere, revoke it: Delminio → your account → Security.
+   If you'"'"'ve already sent it elsewhere, revoke it: Delminio → Settings → Security.
 '
 M_gesto_umano='The user wrote “{parola}”: it'"'"'s THEIR action, like /{parola} on Claude.'
 M_lock_del_comando='🔒 {codice} — {cosa} (the admin'"'"'s decision on this command)
@@ -3382,7 +3382,7 @@ if fermi:
     for f in fermi:
         chi, quando = di_chi(albero, f)
         righe = sum(1 for _ in open(f, encoding="utf-8", errors="replace"))
-        tty.write(F("accetta_script_riga", percorso=os.path.relpath(f, albero), chi=chi, quando=quando, righe=righe) + "\n")
+        tty.write(F("accetta_script_riga", percorso=visibile(os.path.relpath(f, albero)), chi=visibile(chi), quando=quando, righe=righe) + "\n")
     tty.write(F("accetta_script_domanda"))
     tty.flush()
     r, scelti = tty_in.readline().strip().lower(), []
@@ -3392,7 +3392,7 @@ if fermi:
         for f in fermi:
             chi, quando = di_chi(albero, f)
             testo = open(f, encoding="utf-8", errors="replace").read()
-            tty.write(F("accetta_script_uno", percorso=os.path.relpath(f, albero), chi=chi, quando=quando, testo=testo[:4000]))
+            tty.write(F("accetta_script_uno", percorso=visibile(os.path.relpath(f, albero)), chi=visibile(chi), quando=quando, testo=visibile(testo)))
             tty.flush()
             if tty_in.readline().strip().lower() in F("accetta_si").split():
                 scelti.append(f)
@@ -3434,9 +3434,9 @@ for l in lock:
     if h in accettate:
         continue
     if (manca := assente(l["comando"])):
-        tty.write(F("accetta_file_assente", codice=l["codice"], cosa=l["cosa"], file=manca))
+        tty.write(F("accetta_file_assente", codice=l["codice"], cosa=visibile(l["cosa"]), file=visibile(manca)))
         continue
-    tty.write(F("accetta_domanda", codice=l["codice"], cosa=l["cosa"], chi=l.get("chi") or "?", comando=l["comando"]))
+    tty.write(F("accetta_domanda", codice=l["codice"], cosa=visibile(l["cosa"]), chi=visibile(l.get("chi") or "?"), comando=visibile(l["comando"])))
     tty.flush()
     if tty_in.readline().strip().lower() in F("accetta_si").split():
         accettate.add(h); nuove += 1
@@ -3445,10 +3445,10 @@ for l in prima:
     if h in accettate:
         continue
     if (manca := assente(l["comando_gesto"])):
-        tty.write(F("accetta_file_assente", codice=l["codice"], cosa=l["cosa"], file=manca))
+        tty.write(F("accetta_file_assente", codice=l["codice"], cosa=visibile(l["cosa"]), file=visibile(manca)))
         continue
     gesti = ", ".join((l.get("gesti") or []) + (l.get("strumenti") or []))
-    tty.write(F("accetta_domanda_gesto", codice=l["codice"], cosa=l["cosa"], chi=l.get("chi") or "?", gesti=gesti, comando=l["comando_gesto"]))
+    tty.write(F("accetta_domanda_gesto", codice=l["codice"], cosa=visibile(l["cosa"]), chi=visibile(l.get("chi") or "?"), gesti=visibile(gesti), comando=visibile(l["comando_gesto"])))
     tty.flush()
     if tty_in.readline().strip().lower() in F("accetta_si").split():
         accettate.add(h); nuove += 1

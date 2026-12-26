@@ -69,7 +69,7 @@ If `claude mcp list` still shows “delminio”, or `.claude` still has `delmini
 
 - **Every machine** where an agent works on this project has its own connection: the disconnection is repeated on each one, always from the user's terminal.
 - **The memory repository** stays theirs, complete, and readable without Delminio. Once no machine is connected any more, Delminio's **deploy key** is removed from the repository on their git host: Settings → Deploy keys. While it's there, Delminio can still write to it.
-- If a key wasn't revoked (the disconnection said so), the user revokes it from Delminio's interface, in the “Access” view.
+- If a key wasn't revoked (the disconnection said so), the user revokes it from Delminio's interface, in Settings → Security.
 
 ## 5. The space in Delminio
 

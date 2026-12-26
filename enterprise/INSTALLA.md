@@ -192,7 +192,7 @@ Scrive il `.env`, clona le memorie in `memoria/`, prova il push, scarica il
 modello dell'embedder (la prima volta, qualche minuto), avvia Delminio e
 aspetta che risponda. Alla fine stampa l'indirizzo e il **codice del primo
 accesso**. Riporta all'utente entrambi. Se vuole Delminio come app sul telefono,
-la accende lui da Impostazioni → Installazione → «L'app sul telefono», che gli
+la accende lui da Impostazioni → Il progetto → Installazione → «L'app sul telefono», che gli
 dice il resto.
 
 ## 6. Dall'interfaccia, lo fa l'utente
@@ -203,12 +203,12 @@ poi, **I primi passi** del Cruscotto seguono lo stesso ordine.
 1. **Il primo accesso**: apre l'indirizzo e crea il suo account, che sarà
    l'**amministratore**, col codice del passo 5. La password la sceglie e la scrive solo
    lui.
-2. **La licenza** (I primi passi, oppure Il tuo account → Il piano): incolla la
+2. **La licenza** (I primi passi, oppure Impostazioni → Piano e pagamenti): incolla la
    licenza che ha ricevuto. Viene prima di tutto: senza licenza Delminio è in sola
    lettura, e niente di ciò che segue si salva.
 3. **I tuoi agenti** (I primi passi): sceglie con quali CLI e quali modelli lavora
    la sua squadra.
-4. **L'embedder** (Impostazioni → Memorie → «L'embedder»): con quello del kit
+4. **L'embedder** (Impostazioni → Il progetto → Memorie → «L'embedder»): con quello del kit
    c'è già, `bge-m3` su `http://embedder:8080/v1`. Preme Prova, e deve dire che
    risponde. Se ne usa uno suo, lo sceglie qui, aggiunge la chiave se ne ha una e
    preme Prova. Va prima della prima sessione, così le prime memorie si cercano per
@@ -218,7 +218,7 @@ poi, **I primi passi** del Cruscotto seguono lo stesso ordine.
    `host.docker.internal` è il nome con cui il container vede questa macchina. Non
    proporgli un altro indirizzo: se la Prova non risponde, è Ollama che ascolta
    solo sé stesso (`OLLAMA_HOST`, § 1).
-5. **La copia delle memorie** (I primi passi, oppure Impostazioni → Questo spazio
+5. **La copia delle memorie** (I primi passi, oppure Impostazioni → Il progetto → Questo spazio
    → «Le memorie su git»): copia la chiave che Delminio mostra e la aggiunge, sul
    suo git host, al repo delle memorie come **chiave di deploy con scrittura**
    (GitHub: Settings → Deploy keys, «Allow write access»; Forgejo e Gitea:
@@ -234,7 +234,7 @@ poi, **I primi passi** del Cruscotto seguono lo stesso ordine.
    ferma prima che tu lo legga. Se ti incolla l'uscita, leggila: un ⚠️ dice
    cosa manca e perché, un ❌ si sistema e si rilancia.
 
-**Impostazioni → Funzioni** non serve toccarla: parte tutto acceso, e la prima
+**Impostazioni → Il progetto → Funzioni** non serve toccarla: parte tutto acceso, e la prima
 sessione nel progetto lo aiuta a spegnere ciò che non gli serve.
 
 ## 7. La prova
@@ -339,7 +339,7 @@ Se l'utente ti chiede di aggiornare un Delminio che c'è già:
    kit lo portasse. Proponigli quello del kit: nel `.env` `COMPOSE_PROFILES=embedder`,
    `DELMINIO_EMBEDDER_URL=http://embedder:8080/v1`, `DELMINIO_EMBEDDER_MODELLO=bge-m3`
    e `DELMINIO_EMBEDDER_LOTTO=8000`, poi `bash installa.sh`. Il pannello però tiene
-   l'ultima scelta: lo accende lui da Impostazioni → Memorie → «L'embedder», premendo
+   l'ultima scelta: lo accende lui da Impostazioni → Il progetto → Memorie → «L'embedder», premendo
    «bge-m3 del kit». Cambiare embedder rifà tutti i vettori.
 
 ## Andarsene

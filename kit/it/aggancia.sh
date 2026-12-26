@@ -31,7 +31,7 @@ M_altro_delminio_cartella_c_e='{cartella} c'"'"'è già: non la tocco. Spostala,
 M_altro_delminio_senza_remoto='questo clone non ha un remoto da cui clonarne un altro: clona tu e collega da lì'
 M_altro_delminio_clono='Clono {remoto} in {cartella}, e lo collego a {qui}.'
 M_altro_delminio_clone_fallito='il clone non è riuscito: {errore}'
-M_altro_delminio_niente='Niente fatto. La chiave approvata adesso per questa macchina resta: se non serve, la elimini dall'"'"'app di Delminio (il tuo account → Sicurezza).'
+M_altro_delminio_niente='Niente fatto. La chiave approvata adesso per questa macchina resta: se non serve, la elimini dall'"'"'app di Delminio (Impostazioni → Sicurezza).'
 M_agente_opencode_domanda='
    OpenCode lavora coi modelli di un fornitore. Hai la sua chiave? [c] la metto adesso — oppure [g] provo coi modelli gratuiti di OpenCode, senza chiave: '
 M_agente_opencode_gratuito='   Il modello gratuito che risponde adesso è {modello}: va bene per provare; per lavorare davvero serve la chiave di un fornitore.'
@@ -84,13 +84,13 @@ M_senza_origin='questo repo non ha un remoto (né «origin», né quello del ram
 M_non_pusha='non puoi pushare su {origine} (git: {errore}): la chiusura e il merge resteranno su questa macchina finché non sistemi le credenziali'
 M_codice_apri='  Apri questo indirizzo e premi Approva:'
 M_codice_param=collega
-M_codice_oppure='  (oppure: Delminio → il tuo account → Sicurezza, scrivi il codice {codice} e premi Approva)'
+M_codice_oppure='  (oppure: Delminio → Impostazioni → Sicurezza, scrivi il codice {codice} e premi Approva)'
 M_codice_vale='  Vale 10 minuti. Questa macchina si presenta come «{macchina}».
   Aspetto l'"'"'approvazione…'
 M_approvato='  ✅ approvato'
 M_scaduto='  ❌ il codice è scaduto: rilancia il comando'
 M_senza_terminale='nessun terminale per chiedere il token: passalo in DELMINIO_TOKEN'
-M_domanda_token='Il token di Delminio (app → il tuo account → Sicurezza): '
+M_domanda_token='Il token di Delminio (app → Impostazioni → Sicurezza): '
 M_nessun_token='nessun token'
 M_non_risponde='Delminio non risponde a {url}'
 M_token_rifiutato='Delminio a {url} rifiuta questo token (HTTP {codice})'
@@ -104,10 +104,10 @@ M_app_codex_domanda='   Su questo computer c'"'"'è l'"'"'app di Codex: ci metto
 M_clone_fermo='il clone delle memorie in {cartella} non si aggiorna: si riprova a ogni apertura'
 M_clone_https='   memorie: l'"'"'ssh di {remoto} non passa da qui, clonate in https ({https})'
 M_clonate='   memorie: clonate da {remoto} in {cartella} — la CLI ci trova l'"'"'indice'
-M_memorie_vuote='il repo delle memorie ({remoto}) è ancora vuoto: Delminio ci mette la base appena il suo push passa (Impostazioni → «Le memorie su git»: la chiave di deploy, con scrittura). Il clone in {cartella} si aggiorna da sé; finché è vuoto l'"'"'agente si avvia senza l'"'"'indice, e glielo si dice'
+M_memorie_vuote='il repo delle memorie ({remoto}) è ancora vuoto: Delminio ci mette la base appena il suo push passa (Impostazioni → Il progetto → «Le memorie su git»: la chiave di deploy, con scrittura). Il clone in {cartella} si aggiorna da sé; finché è vuoto l'"'"'agente si avvia senza l'"'"'indice, e glielo si dice'
 M_clone_negato='il repo delle memorie ({remoto}) non si legge da questo computer con le tue credenziali git: va bene così, l'"'"'agente riceve l'"'"'indice delle memorie da Delminio all'"'"'apertura. Se vuoi anche la copia locale, chiedi l'"'"'accesso in lettura a chi ha il repo e rilancia il collegamento'
 M_codex_indice='   Codex e Qwen Code ricevono l’indice delle memorie nell’apertura di Delminio: non serve un clone git locale né una chiamata iniziale a list.'
-M_senza_embedder='Delminio non ha un embedder: finché l'"'"'amministratore non lo configura (Impostazioni → Embedder) le memorie si cercano per parole, non per senso'
+M_senza_embedder='Delminio non ha un embedder: finché l'"'"'amministratore non lo configura (Impostazioni → Il progetto → Embedder) le memorie si cercano per parole, non per senso'
 M_embedder_muto='l'"'"'embedder configurato in Delminio non risponde ({risposta}): finché non torna si cerca per parole'
 M_note_sue='📦 La tua CLI tiene le sue note in {cartella} (lo dice {fonte}).
    Da adesso le terrebbe Delminio e quella cartella non si leggerebbe più. Prima ne faccio una copia di
@@ -223,7 +223,11 @@ export DELMINIO_F_PY='def F(chiave, **s):
     t = __import__("os").environ.get("M_" + chiave, chiave)
     for k, v in s.items():
         t = t.replace("{" + k + "}", str(v))
-    return t'
+    return t
+def visibile(v):
+    """Un testo di altri davanti a un sì, coi caratteri che non si stampano scritti come codice:
+    un escape del terminale riscriverebbe la riga che la persona accetta."""
+    return "".join(c if c.isprintable() or c in "\n\t" else c.encode("unicode_escape").decode("ascii") for c in str(v))'
 _sha16() {  # stdin → i primi 16 dello sha256 (il nome del file del token: uguale ovunque)
   if command -v sha256sum >/dev/null 2>&1; then sha256sum
   elif command -v shasum >/dev/null 2>&1; then shasum -a 256

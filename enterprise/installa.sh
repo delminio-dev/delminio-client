@@ -116,13 +116,13 @@ M_cosa_pushate='memorie: {cosa}, committate e pushate'
 M_cosa_non_entrate='{cosa} non sono entrate nel repo delle memorie: committale tu (git -C {cartella} status)'
 M_su='✅ Delminio è su {indirizzo}'
 M_su_riserva='Se da un altro computer quell'"'"'indirizzo non si apre, usate {indirizzo}'
-M_app_telefono='l'"'"'app sul telefono si accende da Impostazioni → Installazione → «L'"'"'app sul telefono»'
+M_app_telefono='l'"'"'app sul telefono si accende da Impostazioni → Il progetto → Installazione → «L'"'"'app sul telefono»'
 M_codice='Il primo accesso crea l'"'"'amministratore e vuole questo codice:  {codice}'
 M_codice_perso='(sparisce dopo; se lo perdi: docker exec {container} cat /data/codice_installazione)'
 M_si_ricollegano='I progetti collegati si ricollegano da soli alla prima apertura: non c'"'"'è altro da fare.'
 M_poi_dalla_app='Poi, dall'"'"'app:
-  1. Il tuo account → Il piano: incolla la licenza che ti abbiamo dato.
-  2. Impostazioni → Memorie → L'"'"'embedder: premi Prova (c'"'"'è già bge-m3 del kit, o scegli il tuo).
+  1. Impostazioni → Piano e pagamenti: incolla la licenza che ti abbiamo dato.
+  2. Impostazioni → Il progetto → Memorie → L'"'"'embedder: premi Prova (c'"'"'è già bge-m3 del kit, o scegli il tuo).
   3. Agenti → «Collega un altro computer»: ti dà il comando da lanciare
      dentro il clone del tuo repo, su questa macchina.'
 : '⟦fine frasi⟧'

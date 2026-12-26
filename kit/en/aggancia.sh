@@ -31,7 +31,7 @@ M_altro_delminio_cartella_c_e='{cartella} already exists: I won'"'"'t touch it. 
 M_altro_delminio_senza_remoto='this clone has no remote to clone another one from: clone it yourself and connect from there'
 M_altro_delminio_clono='Cloning {remoto} into {cartella}, and connecting it to {qui}.'
 M_altro_delminio_clone_fallito='the clone failed: {errore}'
-M_altro_delminio_niente='Nothing done. The key approved now for this machine stays: if you don'"'"'t need it, remove it from the Delminio app (your account → Security).'
+M_altro_delminio_niente='Nothing done. The key approved now for this machine stays: if you don'"'"'t need it, remove it from the Delminio app (Settings → Security).'
 M_agente_opencode_domanda='
    OpenCode works with a provider'"'"'s models. Do you have its key? [c] I'"'"'ll add it now — or [g] I'"'"'ll try OpenCode'"'"'s free models, no key: '
 M_agente_opencode_gratuito='   The free model answering right now is {modello}: fine for trying; to work for real you need a provider'"'"'s key.'
@@ -84,13 +84,13 @@ M_senza_origin='this repository has no remote (no “origin”, no remote for th
 M_non_pusha='you can'"'"'t push to {origine} (git: {errore}): handoffs and merges will stay on this machine until you fix the credentials'
 M_codice_apri='  Open this address and press Approve:'
 M_codice_param=connect
-M_codice_oppure='  (or: Delminio → your account → Security, enter the code {codice} and press Approve)'
+M_codice_oppure='  (or: Delminio → Settings → Security, enter the code {codice} and press Approve)'
 M_codice_vale='  Valid for 10 minutes. This machine introduces itself as “{macchina}”.
   Waiting for approval…'
 M_approvato='  ✅ approved'
 M_scaduto='  ❌ the code has expired: run the command again'
 M_senza_terminale='no terminal to ask for the token: pass it in DELMINIO_TOKEN'
-M_domanda_token='The Delminio token (app → your account → Security): '
+M_domanda_token='The Delminio token (app → Settings → Security): '
 M_nessun_token='no token'
 M_non_risponde='Delminio is not responding at {url}'
 M_token_rifiutato='Delminio at {url} rejects this token (HTTP {codice})'
@@ -104,10 +104,10 @@ M_app_codex_domanda='   The Codex app is on this computer: shall I add Delminio 
 M_clone_fermo='the memory clone in {cartella} isn'"'"'t updating: it'"'"'s retried at every opening'
 M_clone_https='   memories: ssh to {remoto} doesn'"'"'t get through from here, cloned over https ({https})'
 M_clonate='   memories: cloned from {remoto} into {cartella} — the CLI finds the index there'
-M_memorie_vuote='the memory repository ({remoto}) is still empty: Delminio puts the base there as soon as its push goes through (Settings → “Memories on git”: the deploy key, with write access). The clone in {cartella} updates itself; while it'"'"'s empty the agent starts without the index, and is told so'
+M_memorie_vuote='the memory repository ({remoto}) is still empty: Delminio puts the base there as soon as its push goes through (Settings → The project → “Memories on git”: the deploy key, with write access). The clone in {cartella} updates itself; while it'"'"'s empty the agent starts without the index, and is told so'
 M_clone_negato='the memory repository ({remoto}) can'"'"'t be read from this computer with your git credentials: that'"'"'s fine, the agent gets the memory index from Delminio when it starts. If you also want the local copy, ask the person who owns the repository for read access and run the connection again'
 M_codex_indice='   Codex and Qwen Code receive the memory index in Delminio'"'"'s opening: they need neither a local git clone nor an initial call to list.'
-M_senza_embedder='Delminio has no embedder: until the admin configures it (Settings → Embedder) memories are searched by words, without semantic search'
+M_senza_embedder='Delminio has no embedder: until the admin configures it (Settings → The project → Embedder) memories are searched by words, without semantic search'
 M_embedder_muto='the embedder configured in Delminio is not responding ({risposta}): until it'"'"'s back, search is by words'
 M_note_sue='📦 Your CLI keeps its notes in {cartella} (says {fonte}).
    From now on Delminio would keep them and that folder wouldn'"'"'t be read any more. First I make a backup
@@ -223,7 +223,11 @@ export DELMINIO_F_PY='def F(chiave, **s):
     t = __import__("os").environ.get("M_" + chiave, chiave)
     for k, v in s.items():
         t = t.replace("{" + k + "}", str(v))
-    return t'
+    return t
+def visibile(v):
+    """Un testo di altri davanti a un sì, coi caratteri che non si stampano scritti come codice:
+    un escape del terminale riscriverebbe la riga che la persona accetta."""
+    return "".join(c if c.isprintable() or c in "\n\t" else c.encode("unicode_escape").decode("ascii") for c in str(v))'
 _sha16() {  # stdin → i primi 16 dello sha256 (il nome del file del token: uguale ovunque)
   if command -v sha256sum >/dev/null 2>&1; then sha256sum
   elif command -v shasum >/dev/null 2>&1; then shasum -a 256

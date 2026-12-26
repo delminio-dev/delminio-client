@@ -38,14 +38,14 @@ la sessione dell'agente sopravvive a una connessione che cade, e ci si
 rientra dove si era.
 
 **Più persone**: una persona = l'utente della sua macchina = un account di
-Delminio = il suo token, generato in **Il tuo account → Sicurezza** (`~/.config/delminio/`,
+Delminio = il suo token, generato in **Impostazioni → Sicurezza** (`~/.config/delminio/`,
 600). È tutto il riconoscimento: due persone sullo stesso utente Linux sono una
 persona sola per Delminio, e le loro memorie personali si mescolano. Chi lavora da
 più dispositivi ha **un token per dispositivo**, con la sua etichetta: perso il
 portatile, l'amministratore revoca quello. Ognuno ha il suo clone del progetto e le sue
 credenziali di git. Le memorie le committa e
 le pusha Delminio alla chiusura di ogni sessione, o poco dopo ogni scrittura se
-la consegna verificata è spenta (Impostazioni → Questo spazio → «Le memorie su git»): nessun agente tocca la loro cartella, quindi ognuno può avere il suo
+la consegna verificata è spenta (Impostazioni → Il progetto → Questo spazio → «Le memorie su git»): nessun agente tocca la loro cartella, quindi ognuno può avere il suo
 account Linux, o lavorare da un'altra macchina della rete che raggiunge Delminio.
 ⚠️ Chi è nel gruppo `docker` della macchina di Delminio è di fatto root lì e
 legge il `.env` col segreto. Chi ha bisogno di container per il suo lavoro usa
@@ -66,7 +66,7 @@ E questo serve per lavorare bene, ma senza si parte lo stesso, e il collegamento
   prove di ricerca è risultato il primo, la ricerca nella guida è pronta da subito,
   e gira anche solo su processore, con circa 1,6 GB di RAM e 1,2 GB di disco per il
   modello. Uno vostro (una GPU, Ollama, un servizio della vostra rete) si sceglie in
-  Impostazioni → Memorie → L'embedder, rimuovendo `embedder` da `COMPOSE_PROFILES` nel
+  Impostazioni → Il progetto → Memorie → L'embedder, rimuovendo `embedder` da `COMPOSE_PROFILES` nel
   `.env`. Un servizio fuori, come `bge-m3` su Cloudflare Workers AI, solo se
   scegliete di far uscire il testo. L'immagine del servizio viene da
   `ghcr.io/ggml-org/llama.cpp`; se la vostra rete non la raggiunge, rispecchiatela nel
@@ -78,13 +78,13 @@ E questo serve per lavorare bene, ma senza si parte lo stesso, e il collegamento
 Un'installazione tiene uno o più spazi, quanti ne permette la licenza. Ogni
 spazio ha i suoi repo, le sue memorie, il suo Backlog e le sue persone, e
 nessuno legge quelli di un altro. Un repo è di uno spazio solo: un lavoro che
-non c'entra va in uno spazio nuovo (vista **Spazi**). I posti della licenza si
+non c'entra va in uno spazio nuovo (**Impostazioni → Spazi**). I posti della licenza si
 contano per persona, su tutti gli spazi. Il collegamento di un repo nuovo, se lo
 spazio ne tiene già altri, chiede se è lo stesso progetto.
 
 ## Le funzioni, e cosa è vostro
 
-Delminio parte con una base di funzioni. In Impostazioni → **Funzioni** l'amministratore spegne ciò che al
+Delminio parte con una base di funzioni. In Impostazioni → Il progetto → **Funzioni** l'amministratore spegne ciò che al
 progetto non serve — la consegna verificata, più agenti insieme, la revisione
 della memoria, le decisioni protette, il Backlog: spenta, una funzione tace, e la sua regola non arriva più
 agli agenti.
@@ -140,7 +140,7 @@ codice del primo accesso. Dall'interfaccia web, il **Cruscotto** ti guida coi **
    quindi non li copia.
    Tornare com'era, da un tuo terminale: `delminio stacca`.
 
-E in **Impostazioni → Memorie → L'embedder** premi Prova: deve rispondere il `bge-m3` del kit, o quello che hai scelto tu.
+E in **Impostazioni → Il progetto → Memorie → L'embedder** premi Prova: deve rispondere il `bge-m3` del kit, o quello che hai scelto tu.
 
 Nomi, porta e cartelle stanno nel `.env`: cambiali prima del primo avvio se si
 scontrano con i tuoi.
@@ -148,7 +148,7 @@ scontrano con i tuoi.
 Delminio sa rispondere anche in **HTTPS**, su una seconda porta
 (`DELMINIO_HTTPS_PORTA`, di solito 8402), col certificato che si fa da sé: serve
 per installarlo sul telefono come un'app. La accende l'amministratore da
-Impostazioni → Installazione → «L'app sul telefono», dove si scarica il certificato e si legge
+Impostazioni → Il progetto → Installazione → «L'app sul telefono», dove si scarica il certificato e si legge
 come installarla. `DELMINIO_HTTPS_NOMI=no` la spegne per sempre.
 
 ## Come si lavora
@@ -184,8 +184,8 @@ controlli a data e le decisioni che aspettano te come amministratore), **Git**
 (la consegna di ogni sessione, e i repo dello spazio), **Agenti** (i comandi, i
 modelli e le versioni della CLI, macchina per macchina), **Ruoli** (chi è un
 agente quando si avvia), **Utilizzo** (cosa chiedono gli agenti, e cosa non
-trovano), **Impostazioni** (licenza, embedder, funzioni), **Accesso** (persone,
-token, inviti).
+trovano), **Impostazioni** (dall'ingranaggio: il vostro
+account, il piano e la licenza, le persone e gli inviti, le funzioni, l'embedder).
 
 ## Aggiornare
 

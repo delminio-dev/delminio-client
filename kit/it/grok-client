@@ -2,6 +2,7 @@
 # © 2026 Delminio — tutti i diritti riservati. Software proprietario: l'uso con Delminio è regolato dal contratto con cui si usa il servizio; la lettura e la verifica da LICENCE.
 """Delminio su Grok Build, la CLI ``grok`` che riunisce quella di Grok e quella di Cursor."""
 from __future__ import annotations
+import contextlib
 import json
 import os
 import re
@@ -10,6 +11,10 @@ import shutil
 import subprocess
 import sys
 import time
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 SERVER = 'memoria'
 TETTO = 9500
 PLUGIN = 'delminio'
@@ -127,27 +132,34 @@ def _leggi(p: str) -> list:
     except (OSError, ValueError):
         return []
 
+@contextlib.contextmanager
+def _coda_mia(sid: str):
+    with open(_stato(sid, 'serratura'), 'w') as h:
+        if fcntl is not None:
+            fcntl.flock(h, fcntl.LOCK_EX)
+        yield _stato(sid, 'coda')
+
 def in_coda(sid: str, tipo: str, testo: str) -> None:
     if not testo.strip():
         return
-    p = _stato(sid, 'coda')
-    coda = [x for x in _leggi(p) if tipo != 'memorie' or x.get('tipo') != 'memorie'] + [{'tipo': tipo, 'testo': testo}]
-    with open(p + '.nuova', 'w', encoding='utf-8') as h:
-        json.dump(coda, h, ensure_ascii=False)
-    os.replace(p + '.nuova', p)
+    with _coda_mia(sid) as p:
+        coda = [x for x in _leggi(p) if tipo != 'memorie' or x.get('tipo') != 'memorie'] + [{'tipo': tipo, 'testo': testo}]
+        with open(p + '.nuova', 'w', encoding='utf-8') as h:
+            json.dump(coda, h, ensure_ascii=False)
+        os.replace(p + '.nuova', p)
 
 def dalla_coda(sid: str, solo: tuple[str, ...]=(), intero: bool=False) -> str:
-    p = _stato(sid, 'coda')
-    coda = _leggi(p)
-    presi = [x for x in coda if not solo or x.get('tipo') in solo]
-    if not presi:
-        return ''
-    resta = [x for x in coda if x not in presi]
-    if resta:
-        with open(p, 'w', encoding='utf-8') as h:
-            json.dump(resta, h, ensure_ascii=False)
-    else:
-        os.unlink(p)
+    with _coda_mia(sid) as p:
+        coda = _leggi(p)
+        presi = [x for x in coda if not solo or x.get('tipo') in solo]
+        if not presi:
+            return ''
+        resta = [x for x in coda if x not in presi]
+        if resta:
+            with open(p, 'w', encoding='utf-8') as h:
+                json.dump(resta, h, ensure_ascii=False)
+        else:
+            os.unlink(p)
     testo = '\n\n'.join((x['testo'] for x in presi))
     return testo if intero or len(testo) <= TETTO else _in_un_file(sid, testo)
 
@@ -318,14 +330,14 @@ LANCIATORE_CASA = 'export GROK_HOME="${GROK_HOME:-$(cd "$(dirname "$0")/.." && p
 
 def _valore_toml(v) -> str:
     if isinstance(v, dict):
-        return '{' + ', '.join((f'{json.dumps(k)} = {_valore_toml(x)}' for k, x in v.items())) + '}'
+        return '{' + ', '.join((f'{json.dumps(k, ensure_ascii=False)} = {_valore_toml(x)}' for k, x in v.items())) + '}'
     if isinstance(v, list):
         return '[' + ', '.join((_valore_toml(x) for x in v)) + ']'
     return json.dumps(v, ensure_ascii=False)
 
 def _toml(d: dict, sopra: tuple[str, ...]=()) -> str:
-    valori = [f'{json.dumps(k)} = {_valore_toml(v)}\n' for k, v in d.items() if not isinstance(v, dict)]
-    testo = (f"[{'.'.join((json.dumps(x) for x in sopra))}]\n" if sopra and valori else '') + ''.join(valori)
+    valori = [f'{json.dumps(k, ensure_ascii=False)} = {_valore_toml(v)}\n' for k, v in d.items() if not isinstance(v, dict)]
+    testo = (f"[{'.'.join((json.dumps(x, ensure_ascii=False) for x in sopra))}]\n" if sopra and valori else '') + ''.join(valori)
     return testo + ''.join((('\n' if testo or sopra else '') + _toml(v, (*sopra, k)) for k, v in d.items() if isinstance(v, dict)))
 
 def _unisci(a: dict, b: dict) -> dict:

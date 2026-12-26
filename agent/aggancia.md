@@ -247,8 +247,8 @@ qui sotto li fa lui nell'interfaccia del suo git.
    ed è il posto dove il banner del git host lo porta.
 4. Preme **«Fatto, controlla»**. Se Delminio dice un motivo, leggetelo
    insieme: il repo non vuoto, la chiave senza scrittura, l'indirizzo sbagliato
-   (si corregge con **«Cambia indirizzo»**, anche dopo, da Impostazioni → Le
-   memorie su git).
+   (si corregge con **«Cambia indirizzo»**, anche dopo, da Impostazioni → Il
+   progetto → Le memorie su git).
 
 **Senza Claude Code (solo Codex o Qwen Code), il PC non deve leggere quel repo.**
 Delminio continua a pubblicare le memorie con la sua chiave di deploy; Codex e

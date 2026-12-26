@@ -123,7 +123,7 @@ Then they press **“Done, check”** (step 4 below). Without `gh`, they do the 
    - Forgejo and Codeberg: repository → Settings → Deploy keys → Add, with write access.
 
    ⚠️ Not in their profile (the account's “SSH Keys”): that's something else, and it's where the git host's banner sends them.
-4. They press **“Done, check”**. If Delminio gives a reason, read it together: the repository isn't empty, the key has no write access, the address is wrong (it's fixed with **“Change address”**, also later, from Settings → Memories on git).
+4. They press **“Done, check”**. If Delminio gives a reason, read it together: the repository isn't empty, the key has no write access, the address is wrong (it's fixed with **“Change address”**, also later, from Settings → The project → Memories on git).
 
 **Without Claude Code (Codex or Qwen Code only), the computer doesn't need to read that repository.** Delminio keeps publishing the memories with its deploy key; Codex and Qwen Code read the index and the memories from the Delminio tool, without a local clone and without a second Git key. Skip the check below: don't ask the user for any other credentials.
 
