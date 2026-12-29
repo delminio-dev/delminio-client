@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.39.0 — 29 December 2026
+
+- **New**: in Delminio Enterprise, anyone you make an admin or a delegate gets into the [Vault](https://delminio.com/en/guide/vault#another-admin) with no further approval. You confirm once with your passkey, when you give them the role or invite them: the key reaches them by itself, even if your phone is off.
+- **Improved**: a new phone receives the Vault's key from another device, without typing the recovery code. In Delminio Cloud an admin can request approval for their device instead of using the code.
+- **Improved**: anyone activating their phone in the Vault sees one step per screen.
+- **Fixed**: an admin without the key on their phone could delete everyone's secrets while thinking they were activating their own device. Now, if another admin still has the key, “Start over” waits for their approval, and says beforehand how many secrets and which devices will be lost.
+
 ### 2.38.7 — 29 December 2026
 
 - **Improved**: in Delminio Cloud, a search in the memories and the start of an agent respond the same way even with many more projects and agents working at once. Before, their time grew with every space that was created.
