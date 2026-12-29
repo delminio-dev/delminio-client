@@ -140,8 +140,8 @@ Poi diglielo in poche righe, coi nomi veri:
   file confrontato con l'originale; poi installa Delminio come **plugin della
   CLI** (i ganci, `/apertura` e `/chiusura`, il server della memoria): su Claude
   Code acceso solo in questo progetto, su Codex e Qwen Code nella cartella che
-  Delminio tiene per ogni suo agente, mai in `~/.codex` o `~/.qwen`; su Grok Build in
-  `.grok/plugins/delminio` del progetto, mai in `~/.grok`; i ganci suoi
+  Delminio tiene per ogni suo agente, mai in `~/.codex` o `~/.qwen`; su OpenCode e Grok Build
+  nel progetto (`.opencode/plugins/`, `.grok/plugins/`), mai in `~/.config/opencode` o `~/.grok`; i ganci suoi
   restano dove sono; un suo `/apertura` o `/chiusura` del progetto va nella copia
   e torna quando si stacca; non elimina niente di suo;
 - quali dei file di note che hai trovato metteresti anche tu nella copia.
@@ -250,9 +250,9 @@ qui sotto li fa lui nell'interfaccia del suo git.
    (si corregge con **«Cambia indirizzo»**, anche dopo, da Impostazioni → Il
    progetto → Le memorie su git).
 
-**Senza Claude Code (solo Codex o Qwen Code), il PC non deve leggere quel repo.**
-Delminio continua a pubblicare le memorie con la sua chiave di deploy; Codex e
-Qwen Code leggono l'indice e le memorie dal tool Delminio, senza un clone locale e senza una seconda chiave Git.
+**Senza Claude Code, il PC non deve leggere quel repo.**
+Delminio continua a pubblicare le memorie con la sua chiave di deploy; le altre CLI
+leggono l'indice e le memorie dal tool Delminio, senza un clone locale e senza una seconda chiave Git.
 Salta la verifica qui sotto: non chiedere all'utente altre credenziali.
 
 **Con Claude Code**, la copia locale serve all'indice automatico della CLI.
@@ -371,8 +371,7 @@ questa sessione. Di' all'utente:
    Gli aggiornamenti si applicano automaticamente e non chiedono di ridare la
    fiducia ai ganci invariati. Se Codex segnala ganci nuovi o modificati,
    rivedete solo quelli. Senza fiducia, quei ganci non partono;
-4. di scrivere **`/apertura`** (con Claude Code e Qwen Code) o **`apertura`** (con
-   Codex, senza la barra).
+4. di scrivere **`/apertura`** (con Codex **`apertura`**, senza la barra).
 
 Da lì l'agente nuovo si avvia con Delminio, e il resto glielo spiega lui. L'ultima tappa dei primi passi, «Avvia l'agente», si spunta da sola appena si avvia.
 

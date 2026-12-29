@@ -49,6 +49,7 @@ FRASI = {
     "fermo_opencode": "Delminio ha fermato questo giro: il modello ha rifatto la stessa chiamata con la stessa risposta anche dopo tre avvisi. Leggi cosa cercava di fare e riscrivigli cosa vuoi, o cambia modello.",
     "permesso_opencode": "Delminio: le regole di questo agente non lasciano passare {rifiutati} ({permesso}). In una catena (|, ;, &&) ogni comando si controlla da solo, e ne basta uno fuori dalle regole per fermare tutto; le redirezioni passano.{ammessi} Non riprovare lo stesso comando: lancia da soli quelli che le regole ammettono, o di' a chi ti ha dato il lavoro cosa ti serve.",
     "ammessi_opencode": " Le regole ammettono: {elenco}.",
+    "rotta_opencode": "Delminio: da uno script {rotta} non passa dai controlli del progetto. Usa lo strumento di OpenCode che fa la stessa cosa (opencode.worktree_remove, automation.create\u2026): quello passa dai controlli. Se non c'\xe8, chiedilo alla persona.",
     "opencode_v1": "Delminio non funziona con OpenCode 1: qui non ci sono la memoria del progetto n\xe9 i controlli. Esci e aggiorna a OpenCode 2 con \xabopencode upgrade --major\xbb, poi riapri OpenCode in questo progetto. Al modello: di' alla persona di aggiornare, prima di lavorare.",
     "uso": "uso: python3 .claude/plugin.py claude|rimuovi|opencode <radice del repo> \xb7 codex|qwen <cartella della CLI> \xb7 app-codex [stato|allinea|via|no|lascia]"
 }
@@ -471,7 +472,7 @@ def opencode(radice: str) -> int:
     except OSError:
         return 3
     riti = COMANDI.get('riti') or {'apertura': 'apertura', 'chiusura': 'chiusura'}
-    frasi = {'apertura': F('apertura'), 'chiusura': F('chiusura'), 'ciclo': F('ciclo_opencode'), 'fermo': F('fermo_opencode'), 'v1': F('opencode_v1'), 'permesso': F('permesso_opencode', rifiutati='{rifiutati}', permesso='{permesso}', ammessi='{ammessi}'), 'ammessi': F('ammessi_opencode', elenco='{elenco}')}
+    frasi = {'apertura': F('apertura'), 'chiusura': F('chiusura'), 'ciclo': F('ciclo_opencode'), 'fermo': F('fermo_opencode'), 'v1': F('opencode_v1'), 'permesso': F('permesso_opencode', rifiutati='{rifiutati}', permesso='{permesso}', ammessi='{ammessi}'), 'ammessi': F('ammessi_opencode', elenco='{elenco}'), 'rotta': F('rotta_opencode', rotta='{rotta}')}
     testo = re.sub('const RITI\\s*=\\s*\\{[^}]*\\}', lambda _m: 'const RITI = ' + json.dumps(riti, ensure_ascii=False), testo, count=1)
     testo = re.sub('const FRASI\\s*=\\s*\\{[^}]*\\}', lambda _m: 'const FRASI = ' + json.dumps(frasi, ensure_ascii=False), testo, count=1)
     dove = os.path.join(radice, OPENCODE_PLUGIN)

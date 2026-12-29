@@ -285,7 +285,7 @@ Con Codex:
 
     <il nome> exec "Chiama il tool delminio con operation=health. Rispondi con una riga sola: DELMINIO OK e il numero di memorie, oppure DELMINIO KO e il perché."
 
-Se ha scelto un agente Qwen Code, lo stesso prompt con `<il nome> -p`. Se usa
+Se ha scelto un agente Qwen Code o Grok Build, lo stesso prompt con `<il nome> -p`; con OpenCode, `<il nome> run`. Se usa
 Claude Code senza l'eseguibile di Delminio, il primo comando usa `claude`.
 Deve rispondere **«DELMINIO OK»**: è la prova che la sua CLI vede davvero il tool.
 La prima sessione interattiva invece è sua: non la lanci tu, e le memorie lì

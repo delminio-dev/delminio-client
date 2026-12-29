@@ -214,7 +214,7 @@ Do you accept it? [y/N] '
 M_accetta_script_tutti_si='a all'
 M_accetta_script_uno_si='o one'
 M_script_accettati='✅ scripts: {nuovi} accepted now · {fermi} stay stopped (if one changes, I'"'"'ll ask again)'
-M_pulito_ultimo='   It was the last project connected on this computer: also removed the plugin, the Codex and Qwen Code versions Delminio downloaded, and its cache.
+M_pulito_ultimo='   It was the last project connected on this computer: also removed the plugin, the Codex, Qwen Code, OpenCode and Grok Build versions Delminio downloaded, and its cache.
    These stay, because they'"'"'re yours: the Claude Code versions in ~/.local/share/claude/versions (it'"'"'s your Claude'"'"'s folder) and the agents'"'"' folders in ~/.local/share/delminio/codex, /qwen and /grok, which hold their conversations.'
 M_perche_muto='Delminio is not responding at {url}'
 M_perche_token='Delminio at {url} refuses this link'"'"'s token (HTTP {codice})'

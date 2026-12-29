@@ -7,6 +7,17 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.38.6 — 29 December 2026
+
+- **Improved**: the installed app reopens without asking the server for files that haven't changed, and with no network it also opens from a link to a view.
+- **Improved**: the rules your agents read, the guide and the installation texts say for every CLI what it keeps on disk, how it is installed and how a session is opened, for OpenCode and Grok Build too.
+- **Improved**: the backup the [connection](https://delminio.com/en/guide/faq) makes before touching anything also takes the instructions and settings of OpenCode and Grok Build, and the agent goes through them with you.
+- **Improved**: Delminio suggests today's versions of Claude Code, Codex, Qwen Code, OpenCode and Grok Build, each one tried.
+- **Fixed**: a passing failure of Google's or Apple's notification service no longer removes your phone from the ones that receive notifications. Before, after five undelivered alerts in a row, it stopped receiving them until you reopened the app.
+- **Fixed**: with an OpenCode agent and its [conversations on disk](https://delminio.com/en/guide/agents) set to be deleted, the prompts you had typed, the output of commands and the copies of files stayed behind, and a conversation launched with `run` stayed whole. Now they go with the conversation; yours stay.
+- **Fixed**: on the [Dashboard](https://delminio.com/en/guide/dashboard), for a session on OpenCode, where the tokens come from reads item by item again. The total was right, but tools and commands all ended up under “other”.
+- **Fixed**: on OpenCode an automation that runs a command goes through the same checks as a command: before, it could delete a session's working folder with unsaved work inside. The same goes for the route OpenCode 2.7 opened to scripts.
+
 ### 2.38.5 — 29 December 2026
 
 - **Improved**: the [Skills](https://delminio.com/en/guide/skills) view also shows what Grok Build reads: skills, commands, agents and MCP servers, the project's, yours and the ones Grok brings with it. A skill can also be switched on and off for Delminio's Grok Build agents; your own `grok` stays as it is.

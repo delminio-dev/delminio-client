@@ -141,7 +141,7 @@ With Codex:
 
     <name> exec "Call the delminio tool with operation=health. Reply with one line only: DELMINIO OK and the number of memories, or DELMINIO KO and why."
 
-If they chose a Qwen Code agent, the same prompt with `<name> -p`. If they use Claude Code without Delminio's command, the first command uses `claude`. It must answer **“DELMINIO OK”**: that's the proof their CLI really sees the tool. The first interactive session, on the other hand, is theirs: you don't launch it, and the memories there are created with their approval. If an item doesn't check out, look at it together before saying goodbye.
+If they chose a Qwen Code or Grok Build agent, the same prompt with `<name> -p`; with OpenCode, `<name> run`. If they use Claude Code without Delminio's command, the first command uses `claude`. It must answer **“DELMINIO OK”**: that's the proof their CLI really sees the tool. The first interactive session, on the other hand, is theirs: you don't launch it, and the memories there are created with their approval. If an item doesn't check out, look at it together before saying goodbye.
 
 Their **profile** (how they want to work, which every agent will carry at the top) and the rules delivered in full are suggested to them by the first session: here, the Delminio tool isn't available yet to write them.
 

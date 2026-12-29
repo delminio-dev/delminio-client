@@ -214,7 +214,7 @@ Lo accetti? [s/N] '
 M_accetta_script_tutti_si='t tutti'
 M_accetta_script_uno_si='u uno'
 M_script_accettati='✅ script: {nuovi} accettati ora · {fermi} restano fermi (se uno cambia, lo richiedo)'
-M_pulito_ultimo='   Era l'"'"'ultimo progetto collegato su questo computer: rimossi anche il plugin, le versioni di Codex e Qwen Code scaricate da Delminio e la sua cache.
+M_pulito_ultimo='   Era l'"'"'ultimo progetto collegato su questo computer: rimossi anche il plugin, le versioni di Codex, Qwen Code, OpenCode e Grok Build scaricate da Delminio e la sua cache.
    Restano, perché sono tue: le versioni di Claude Code in ~/.local/share/claude/versions (è la cartella del tuo Claude) e le cartelle degli agenti in ~/.local/share/delminio/codex, /qwen e /grok, che tengono le loro conversazioni.'
 M_perche_muto='Delminio non risponde a {url}'
 M_perche_token='Delminio a {url} rifiuta il token di questo collegamento (HTTP {codice})'

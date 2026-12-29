@@ -98,7 +98,7 @@ Restano di proposito, e li decide l'utente:
 - **La copia di sicurezza**, in `~/.local/share/delminio/backup/<repo>-<impronta>/`
   (lo stacco stampa il percorso; un collegamento più vecchio la faceva dentro il
   repo, in `.claude/delminio-prima/`): com'erano, prima del collegamento,
-  impostazioni, comandi, istruzioni e memorie di Claude Code, Codex e Qwen Code.
+  impostazioni, comandi, istruzioni e memorie delle CLI che la persona usava.
   Serve se vuole ricollegare o confrontare; se non gli serve si cancella.
 - **Le sue memorie personali**, in Markdown, nella stessa cartella in
   `personali-<quando>/` (un collegamento più vecchio le lasciava in

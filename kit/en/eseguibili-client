@@ -2029,6 +2029,99 @@ def _pulisci_opencode(mia, fine, giorni):
         open(os.path.join(stato, mia + '.fine'), 'a').close()
     env = {k: os.environ[k] for k in ('HOME', 'PATH', 'LANG', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') if k in os.environ}
     subprocess.Popen([sys.executable, os.path.abspath(__file__), 'pulizia-opencode', str(giorni)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True, env=env)
+VACUUM_FINO_A = 100 * 1024 * 1024
+
+def _posti_opencode():
+    casa = lambda var, serie: os.path.join(os.environ.get(var) or os.path.expanduser(serie), 'opencode')
+    return (casa('XDG_DATA_HOME', '~/.local/share'), casa('XDG_STATE_HOME', '~/.local/state'))
+
+def _avanzi_opencode(sid):
+    import sqlite3
+    from contextlib import closing
+    dati, _stato = _posti_opencode()
+    try:
+        with closing(sqlite3.connect('file:' + os.path.join(dati, 'opencode.db') + '?mode=ro', uri=True, timeout=5)) as c:
+            progetto = (c.execute('SELECT project_id FROM session_v2 WHERE id = ?', (sid,)).fetchone() or [''])[0]
+            tempi = [json.loads(r[0]).get('time') or {} for r in c.execute("SELECT data FROM session_part WHERE session_id = ? AND type = 'tool'", (sid,))]
+            scritti = [str(json.loads(r[0]).get('text') or '').strip() for r in c.execute("SELECT data FROM session_message WHERE session_id = ? AND type = 'user'", (sid,))]
+    except (sqlite3.Error, ValueError, AttributeError):
+        return ('', [], [])
+    giravano = [(x['ran'] / 1000 - 1, x['completed'] / 1000 + 1) for x in tempi if isinstance(x.get('ran'), (int, float)) and isinstance(x.get('completed'), (int, float))]
+    return (progetto or '', giravano, [x for x in scritti if x])
+
+def _opencode_vivi():
+    processi = _processi()
+    return processi is None or any((re.match('(?:.*/)?opencode(?:\\s|$)', r) for t in processi for r in t.splitlines()))
+
+def _togli_avanzi_opencode(progetto, giravano, scritti):
+    import sqlite3
+    from contextlib import closing
+    dati, stato = _posti_opencode()
+    progetto = progetto if re.fullmatch('[A-Za-z0-9_-]+', progetto) else ''
+    for p in glob_ordinato(os.path.join(dati, 'shell', progetto or '-', '*.out')):
+        try:
+            if any((da <= os.path.getmtime(p) <= a for da, a in giravano)):
+                _via(p)
+        except OSError:
+            continue
+    f = os.path.join(stato, 'prompt-history.jsonl')
+    try:
+        with open(f, encoding='utf-8') as h:
+            righe = h.readlines()
+    except OSError:
+        righe = []
+
+    def suo(riga):
+        try:
+            testo = str(json.loads(riga).get('text') or '').strip()
+        except (ValueError, AttributeError):
+            return False
+        if testo.startswith('/'):
+            testo = testo.partition(' ')[2].strip()
+            return bool(testo) and any((testo in s for s in scritti))
+        return testo in scritti
+    restano = [r for r in righe if not suo(r)]
+    if len(restano) < len(righe):
+        try:
+            with open(f + '.delminio', 'w', encoding='utf-8', opener=lambda p, m: os.open(p, m, 384)) as h:
+                h.writelines(restano)
+            os.replace(f + '.delminio', f)
+        except OSError:
+            _via(f + '.delminio')
+    db = os.path.join(dati, 'opencode.db')
+    try:
+        with closing(sqlite3.connect(db, timeout=5, isolation_level=None)) as c:
+            if os.path.getsize(db) <= VACUUM_FINO_A:
+                c.execute('VACUUM')
+                c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+    except (sqlite3.Error, OSError):
+        pass
+    if progetto:
+        open(os.path.join(_segni_opencode(), progetto + '.copie'), 'a').close()
+
+def _togli_copie_opencode():
+    import sqlite3
+    from contextlib import closing
+    dati, _stato = _posti_opencode()
+    segni = glob_ordinato(os.path.join(_segni_opencode(), '*.copie'))
+    if not segni:
+        return
+    for _ in range(5):
+        if not (vivi := _opencode_vivi()):
+            break
+        time.sleep(1)
+    try:
+        with closing(sqlite3.connect('file:' + os.path.join(dati, 'opencode.db') + '?mode=ro', uri=True, timeout=5)) as c:
+            for segno in segni:
+                progetto = os.path.basename(segno)[:-6]
+                if c.execute('SELECT 1 FROM session_v2 WHERE project_id = ? LIMIT 1', (progetto,)).fetchone():
+                    _via(segno)
+                elif not vivi:
+                    for cartella in ('snapshot', 'shell'):
+                        _via(os.path.join(dati, cartella, progetto))
+                    _via(segno)
+    except (sqlite3.Error, OSError):
+        pass
 
 def pulizia_opencode(argv):
     import fcntl
@@ -2064,14 +2157,17 @@ def pulizia_opencode(argv):
                     continue
                 if not cli:
                     continue
+                avanzi = _avanzi_opencode(sid)
                 cmd = [cli, 'session', 'delete', sid, '--standalone']
                 try:
                     r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
                 except (OSError, subprocess.TimeoutExpired):
                     continue
                 if r.returncode == 0 or b'Session not found' in r.stdout + r.stderr:
+                    _togli_avanzi_opencode(*avanzi)
                     for x in ('.json', '.fine'):
                         _via(os.path.join(stato, sid + x))
+            _togli_copie_opencode()
             if not attese:
                 return 0
             time.sleep(3)
@@ -2840,7 +2936,7 @@ def skill_qwen(scelte):
         elif x.get('stato') == 'spenta' and nome not in spente and (nome not in a_scelta):
             a_scelta.append(nome)
     return {'disabled': spente, 'defaultDisabled': a_scelta}
-QWEN_TOOL_FUORI = ('artifact', 'autofix_pr', 'cron_create', 'cron_delete', 'cron_list', 'display_image', 'enter_worktree', 'exit_worktree', 'get_goal', 'list_agents', 'loop_wakeup', 'monitor', 'propose_goal', 'read_mcp_resource', 'record_artifact', 'report_findings', 'send_message', 'update_goal', 'zoom_image')
+QWEN_TOOL_FUORI = ('artifact', 'autofix_pr', 'cron_create', 'cron_delete', 'cron_list', 'display_image', 'enter_worktree', 'exit_worktree', 'get_context_remaining', 'get_goal', 'list_agents', 'loop_wakeup', 'monitor', 'propose_goal', 'prune_tool_result', 'read_mcp_resource', 'record_artifact', 'report_findings', 'send_message', 'update_goal', 'zoom_image')
 QWEN_SENZA_CHIEDERE = tuple((f'mcp__{s}__{x}' for s in ('memoria', 'delminio') for x in ('delminio', 'delminio_write')))
 QWEN_TOOL_LARGHI = ('agent', 'enter_plan_mode', 'exit_plan_mode')
 QWEN_SKILL_ACCESE = ('agent-delegation', 'batch', 'dataviz', 'extension-creator', 'new-app', 'review', 'simplify', 'stuck', 'zvec-grep-install')
@@ -3295,20 +3391,8 @@ def pulisci(bin_dir, versioni, scelte=None):
     print(F('pulizia', n=len(tolte), tolte=', '.join(tolte) or F('nessuna'), tenute=', '.join(esito['tenute']) or F('nessuna'), riparo=F('al_riparo', versione=riparo[0]) if riparo else ''))
     return esito
 
-def _cosa_lancia(bin_dir):
-    nomi = [os.path.join(bin_dir, n) for n in (os.listdir(bin_dir) if os.path.isdir(bin_dir) else ())]
-    for radice, _, file in os.walk(_DIR_COMANDI[0]) if _DIR_COMANDI[0] else ():
-        nomi += [os.path.join(radice, n) for n in file]
+def _processi():
     testi = []
-    for p in nomi:
-        try:
-            if os.path.islink(p):
-                testi.append(os.path.realpath(p))
-            elif os.path.isfile(p) and os.path.getsize(p) < 200000:
-                with open(p, encoding='utf-8', errors='ignore') as f:
-                    testi.append(f.read())
-        except OSError:
-            pass
     if os.path.isdir('/proc'):
         for pid in os.listdir('/proc'):
             if pid.isdigit():
@@ -3323,6 +3407,25 @@ def _cosa_lancia(bin_dir):
             testi.append(subprocess.run(['ps', '-axww', '-o', 'comm=', '-o', 'command='], capture_output=True, text=True, errors='ignore', timeout=20, check=True).stdout)
         except (OSError, subprocess.SubprocessError):
             return None
+    return testi
+
+def _cosa_lancia(bin_dir):
+    nomi = [os.path.join(bin_dir, n) for n in (os.listdir(bin_dir) if os.path.isdir(bin_dir) else ())]
+    for radice, _, file in os.walk(_DIR_COMANDI[0]) if _DIR_COMANDI[0] else ():
+        nomi += [os.path.join(radice, n) for n in file]
+    testi = []
+    for p in nomi:
+        try:
+            if os.path.islink(p):
+                testi.append(os.path.realpath(p))
+            elif os.path.isfile(p) and os.path.getsize(p) < 200000:
+                with open(p, encoding='utf-8', errors='ignore') as f:
+                    testi.append(f.read())
+        except OSError:
+            pass
+    if (processi := _processi()) is None:
+        return None
+    testi += processi
     return '\n'.join(testi)
 
 def pota(bin_dir, cartelle, nudo_claude=''):

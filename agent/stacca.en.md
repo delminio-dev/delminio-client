@@ -58,7 +58,7 @@ Check, and report one line per item:
 
 These stay on purpose, and the user decides about them:
 
-- **The backup**, in `~/.local/share/delminio/backup/<repo>-<fingerprint>/` (the disconnection prints the path; an older connection made it inside the repository, in `.claude/delminio-prima/`): settings, commands, instructions and memories of Claude Code, Codex and Qwen Code as they were before the connection. It's useful if they want to reconnect or compare; if they don't need it, it can be deleted.
+- **The backup**, in `~/.local/share/delminio/backup/<repo>-<fingerprint>/` (the disconnection prints the path; an older connection made it inside the repository, in `.claude/delminio-prima/`): settings, commands, instructions and memories of the CLIs the person used, as they were before the connection. It's useful if they want to reconnect or compare; if they don't need it, it can be deleted.
 - **Their personal memories**, in Markdown, in the same folder under `personali-<when>/` (an older connection left them in `.claude/delminio-personali/`). They're theirs: they don't go into git, and they keep them wherever they like.
 - **The handoff commits** the agents left in the code repository (“Handoff S…”, or “Chiusura S…” in an Italian space): they're part of the project's history, and they stay.
 - **The session worktrees**, if there were any (step 1).

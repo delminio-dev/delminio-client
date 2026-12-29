@@ -118,19 +118,23 @@ def casa_di(cli, variabile, di_serie):
     return os.path.join(casa, di_serie) if not d or '/delminio/' + cli + '/' in d + '/' else os.path.expanduser(d)
 codex = casa_di('codex', 'CODEX_HOME', '.codex')
 qwen_casa = casa_di('qwen', 'QWEN_HOME', '.qwen')
+grok_casa = casa_di('grok', 'GROK_HOME', '.grok')
+opencode_casa = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.join(casa, '.config'), 'opencode')
+OPENCODE_CONF = ('opencode.json', 'opencode.jsonc')
+OPENCODE_CARTELLE = ('agent', 'agents', 'command', 'commands', 'mode', 'modes', 'skill', 'skills')
 for rel in (os.environ.get('DELMINIO_KIT_FILE') or '').split() + ['.claude/mneme.sh', '.claude/commands/risveglio.md']:
     nel_progetto(rel, 'collegamento')
 for g in ('commit-msg', 'post-commit', 'post-rewrite'):
     metti(os.path.join(os.environ.get('DELMINIO_GANCI') or os.path.join(gitdir, 'hooks'), g), os.path.join('git', 'hooks', g), 'collegamento')
 metti(os.path.join(gitdir, 'info', 'exclude'), os.path.join('git', 'info', 'exclude'), 'collegamento')
 in_casa(os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or casa, '.claude.json'), 'collegamento')
-for rel in ('CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md', 'GEMINI.md', 'QWEN.md', '.cursorrules', '.windsurfrules', '.clinerules', '.github/copilot-instructions.md', '.github/instructions', '.cursor/rules', '.windsurf/rules', 'memory-bank', '.serena/memories', '.claude/agents', '.claude/skills'):
+for rel in ('CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md', 'GEMINI.md', 'QWEN.md', '.cursorrules', '.windsurfrules', '.clinerules', '.github/copilot-instructions.md', '.github/instructions', '.cursor/rules', '.windsurf/rules', 'memory-bank', '.serena/memories', '.claude/agents', '.claude/skills', '.grok/rules', '.grok/agents', '.grok/commands', '.grok/skills', *('.opencode/' + n for n in OPENCODE_CARTELLE)):
     nel_progetto(rel, 'istruzioni')
-for p in (os.path.join(config, 'CLAUDE.md'), os.path.join(codex, 'AGENTS.md'), os.path.join(codex, 'AGENTS.override.md'), os.path.join(casa, '.gemini', 'GEMINI.md'), os.path.join(qwen_casa, 'QWEN.md')):
+for p in (os.path.join(config, 'CLAUDE.md'), os.path.join(codex, 'AGENTS.md'), os.path.join(codex, 'AGENTS.override.md'), os.path.join(casa, '.gemini', 'GEMINI.md'), os.path.join(qwen_casa, 'QWEN.md'), os.path.join(opencode_casa, 'AGENTS.md'), os.path.join(grok_casa, 'AGENTS.md'), os.path.join(grok_casa, 'rules')):
     in_casa(p, 'istruzioni')
-for rel in ('.claude/settings.json', '.mcp.json', '.codex/config.toml', '.qwen/commands'):
+for rel in ('.claude/settings.json', '.mcp.json', '.codex/config.toml', '.qwen/commands', '.grok/config.toml', '.opencode/plugins', *OPENCODE_CONF, *('.opencode/' + n for n in OPENCODE_CONF)):
     nel_progetto(rel, 'impostazioni')
-for p in (os.path.join(config, 'settings.json'), os.path.join(codex, 'config.toml'), os.path.join(codex, 'hooks.json'), os.path.join(qwen_casa, 'settings.json')):
+for p in (os.path.join(config, 'settings.json'), os.path.join(codex, 'config.toml'), os.path.join(codex, 'hooks.json'), os.path.join(qwen_casa, 'settings.json'), os.path.join(grok_casa, 'config.toml'), *(os.path.join(opencode_casa, n) for n in OPENCODE_CONF)):
     in_casa(p, 'impostazioni')
 chiesti = [r.strip() for r in re.split('[\\n:]', os.environ.get('DELMINIO_COPIA_ANCHE') or '') if r.strip()]
 for r in chiesti:
@@ -231,6 +235,49 @@ if os.path.isfile(ct):
     segna('~/.codex/config.toml', 'profili', sorted(set(re.findall('^\\[profiles\\.([A-Za-z0-9_-]+)\\]', testo, re.M))))
 segna('~/.codex/hooks.json', 'hook', hook_di(leggi(os.path.join(codex, 'hooks.json')) or {}))
 segna('~/.codex/prompts', 'comandi', file_in(os.path.join(codex, 'prompts')))
+
+def jsonc(p):
+    try:
+        with open(p, encoding='utf-8-sig', errors='replace') as f:
+            testo = f.read()
+    except OSError:
+        return {}
+    stringa = '("(?:\\\\.|[^"\\\\])*")'
+    testo = re.sub(stringa + '|//[^\\n]*|/\\*.*?\\*/', lambda m: m.group(1) or ' ', testo, flags=re.S)
+    testo = re.sub(stringa + '|,(?=\\s*[}\\]])', lambda m: m.group(1) or '', testo)
+    try:
+        d = json.loads(testo)
+    except ValueError:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+def server_opencode(d):
+    m = d.get('mcp') if isinstance(d.get('mcp'), dict) else {}
+    m = m['servers'] if isinstance(m.get('servers'), dict) else m
+    return suoi_server({k: s for k, s in m.items() if isinstance(s, dict)})
+for base in (opencode_casa, radice, os.path.join(radice, '.opencode')):
+    for n in OPENCODE_CONF:
+        d = jsonc(os.path.join(base, n))
+        segna(mostra(os.path.join(base, n)), 'mcp', server_opencode(d))
+        segna(mostra(os.path.join(base, n)), 'plugin', [str(x) for x in d.get('plugin') or d.get('plugins') or [] if isinstance(x, str)] if isinstance(d.get('plugin') or d.get('plugins'), list) else [])
+        segna(mostra(os.path.join(base, n)), 'agente_di_serie', d['default_agent'] if isinstance(d.get('default_agent'), str) else '')
+for base in (opencode_casa, os.path.join(radice, '.opencode')):
+    for nomi, cosa in ((('command', 'commands'), 'comandi'), (('agent', 'agents', 'mode', 'modes'), 'agenti')):
+        for n in nomi:
+            segna(mostra(os.path.join(base, n)), cosa, file_in(os.path.join(base, n)))
+    for n in ('skill', 'skills'):
+        segna(mostra(os.path.join(base, n)), 'skill', cartelle_in(os.path.join(base, n)))
+    segna(mostra(os.path.join(base, 'plugins')), 'plugin', [x for est in ('.js', '.ts') for x in file_in(os.path.join(base, 'plugins'), est)])
+for base in (grok_casa, os.path.join(radice, '.grok')):
+    ct = os.path.join(base, 'config.toml')
+    if os.path.isfile(ct):
+        testo = open(ct, encoding='utf-8', errors='replace').read()
+        if not nostro(testo):
+            segna(mostra(ct), 'mcp', sorted(set(re.findall('^\\[mcp_servers\\.([A-Za-z0-9_-]+)\\]', testo, re.M))))
+    for n, cosa in (('commands', 'comandi'), ('agents', 'agenti')):
+        segna(mostra(os.path.join(base, n)), cosa, file_in(os.path.join(base, n)))
+    segna(mostra(os.path.join(base, 'skills')), 'skill', cartelle_in(os.path.join(base, 'skills')))
+    segna(mostra(os.path.join(base, 'hooks')), 'hook', file_in(os.path.join(base, 'hooks'), '.json'))
 altri = {}
 
 def righe_di(p):
@@ -261,11 +308,12 @@ def cartella_altro(dove, d, cosa):
 for rel in ('AGENTS.md', 'GEMINI.md', 'QWEN.md', '.cursorrules', '.windsurfrules', '.clinerules', '.github/copilot-instructions.md'):
     if os.path.isfile(os.path.join(radice, rel)):
         file_altro(rel, os.path.join(radice, rel), 'istruzioni')
-for rel in ('.cursor/rules', '.windsurf/rules', '.clinerules', '.github/instructions'):
+for rel in ('.cursor/rules', '.windsurf/rules', '.clinerules', '.github/instructions', '.grok/rules'):
     cartella_altro(rel, os.path.join(radice, rel), 'istruzioni')
 for rel in ('memory-bank', '.serena/memories'):
     cartella_altro(rel, os.path.join(radice, rel), 'memoria')
-for p, dove in ((os.path.join(config, 'CLAUDE.md'), '~/.claude/CLAUDE.md'), (os.path.join(codex, 'AGENTS.md'), '~/.codex/AGENTS.md'), (os.path.join(casa, '.gemini', 'GEMINI.md'), '~/.gemini/GEMINI.md'), (os.path.join(qwen_casa, 'QWEN.md'), mostra(os.path.join(qwen_casa, 'QWEN.md')))):
+cartella_altro(mostra(os.path.join(grok_casa, 'rules')), os.path.join(grok_casa, 'rules'), 'istruzioni personali')
+for p, dove in ((os.path.join(config, 'CLAUDE.md'), '~/.claude/CLAUDE.md'), (os.path.join(codex, 'AGENTS.md'), '~/.codex/AGENTS.md'), (os.path.join(casa, '.gemini', 'GEMINI.md'), '~/.gemini/GEMINI.md'), *((os.path.join(d, n), mostra(os.path.join(d, n))) for d, n in ((qwen_casa, 'QWEN.md'), (opencode_casa, 'AGENTS.md'), (grok_casa, 'AGENTS.md')))):
     file_altro(dove, p, 'istruzioni personali')
 for v in altri.values():
     if v.get('memorie'):

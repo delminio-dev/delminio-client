@@ -108,7 +108,8 @@ def oc_righe(db, sid, dopo):
                     mod = m.get('model') or {}
                     modello = (str(mod.get('providerID') or '') + '/' + str(mod.get('id') or '')).strip('/')
                     blocchi, ris = ([], [])
-                    for x in m.get('content') or []:
+                    pezzi = m.get('content') or ([json.loads(r[0]) for r in c.execute('select data from session_part where message_id=? order by ordinal', (mid,))] if 'session_part' in tabelle else [])
+                    for x in pezzi:
                         k = x.get('type')
                         if k == 'tool':
                             s = x.get('state') or {}

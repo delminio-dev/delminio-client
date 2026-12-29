@@ -125,7 +125,7 @@ Then they press **“Done, check”** (step 4 below). Without `gh`, they do the 
    ⚠️ Not in their profile (the account's “SSH Keys”): that's something else, and it's where the git host's banner sends them.
 4. They press **“Done, check”**. If Delminio gives a reason, read it together: the repository isn't empty, the key has no write access, the address is wrong (it's fixed with **“Change address”**, also later, from Settings → The project → Memories on git).
 
-**Without Claude Code (Codex or Qwen Code only), the computer doesn't need to read that repository.** Delminio keeps publishing the memories with its deploy key; Codex and Qwen Code read the index and the memories from the Delminio tool, without a local clone and without a second Git key. Skip the check below: don't ask the user for any other credentials.
+**Without Claude Code, the computer doesn't need to read that repository.** Delminio keeps publishing the memories with its deploy key; the other CLIs read the index and the memories from the Delminio tool, without a local clone and without a second Git key. Skip the check below: don't ask the user for any other credentials.
 
 **With Claude Code**, the local copy is what feeds the CLI's automatic index. It's cloned with the user's own git credentials, separate from Delminio's key. You can carry on without it too: the agent gets the index from the Delminio tool. To have the local copy as well, try:
 
@@ -180,7 +180,7 @@ You started before the connection: you can't see Delminio, and you won't in this
 1. to close this session;
 2. to open a terminal in the project folder and run the command for the model they chose (for example `sol6.1` or `opus5.5`: step 4 printed the names). If it's `zen`, tell them why it's called that: it's the name of OpenCode's free models, and in this project it's used instead of `opencode`;
 3. **with Codex**: on the first start they answer yes to “Trust this folder?”, and then with `/hooks` they trust the hooks of Delminio's plugin (“Trust all”). Updates apply automatically and don't ask you to trust unchanged hooks again. If Codex reports new or changed hooks, review only those. Without trust, those hooks don't run;
-4. to type **`/opening`** (with Claude Code and Qwen Code) or **`opening`** (with Codex, without the slash).
+4. to type **`/opening`** (with Codex **`opening`**, without the slash).
 
 From there the new agent starts with Delminio, and it explains the rest. The last of the first steps, “Start the agent”, ticks itself off as soon as it starts.
 

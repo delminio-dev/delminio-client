@@ -15,8 +15,10 @@ Per partire servono:
 - **Gli agenti, sul PC di chi lavora**: Linux, macOS o Windows con WSL, con
   `git`, `curl` e `python3`. Le memorie le salva Delminio nel loro repo: un
   agente non ha bisogno del suo disco, solo di raggiungerlo.
-- **Claude Code, Codex o Qwen Code**, col tuo account: la CLI `claude` (o la scheda Code
-  dell'app desktop, che è lo stesso motore e legge gli stessi file), la CLI `codex` di OpenAI, o Qwen Code col modello che scegli. Anche insieme nella stessa squadra: le memorie sono le stesse.
+- **Claude Code, Codex, Qwen Code, OpenCode o Grok Build**: la CLI `claude` col tuo account (o
+  la scheda Code dell'app desktop, che è lo stesso motore e legge gli stessi file), la CLI
+  `codex` col tuo account ChatGPT, Qwen Code col modello che scegli, OpenCode (la versione 2)
+  coi suoi modelli gratuiti o con la chiave di un fornitore, la CLI `grok` col tuo account. Anche insieme nella stessa squadra: le memorie sono le stesse.
 - **Un repo vuoto per le memorie** su un git host — GitHub, Forgejo o Gitea —
   su cui puoi pushare: è la copia delle memorie fuori da questa macchina (quello
   di un Delminio di prima va bene pieno: Delminio se lo riprende). Le
@@ -97,7 +99,7 @@ primo giorno: si cambiano e si cancellano, e Delminio non le tocca più.
 
 ## Installare
 
-Apri la CLI che usi (Claude Code, Codex o Qwen Code) in una cartella qualunque e scrivile: «installa Delminio: leggi
+Apri la CLI che usi (Claude Code, Codex, Qwen Code, OpenCode o Grok Build) in una cartella qualunque e scrivile: «installa Delminio: leggi
 con curl https://app.delminio.com/installa.md e seguilo». È il testo
 d'installazione della versione in vigore, lo stesso `INSTALLA.md` che trovi qui: lo
 puoi leggere prima di lui. L'agente ti guida: spiega ogni passo prima di farlo, prende
@@ -129,7 +131,7 @@ codice del primo accesso. Dall'interfaccia web, il **Cruscotto** ti guida coi **
    l'embedder risponda.
 
    Se il progetto aveva già roba tua — le note che la CLI si era scritta, le
-   istruzioni per Claude Code, Codex o Qwen Code (`CLAUDE.md`, `AGENTS.md`,
+   istruzioni per la tua CLI, quale che sia (`CLAUDE.md`, `AGENTS.md`,
    `QWEN.md`), le impostazioni e i comandi `/apertura` e `/chiusura` —, prima di
    toccare qualunque cosa il collegamento ne fa una copia di sicurezza fuori dal
    repo, in `~/.local/share/delminio/backup/`, e l'agente la ripassa

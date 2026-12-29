@@ -5,7 +5,7 @@ import os from "node:os"
 import path from "node:path"
 
 const RITI = {"apertura": "apertura", "chiusura": "chiusura"}
-const FRASI = {"apertura": "", "chiusura": "", "ciclo": "", "fermo": "", "v1": "", "permesso": "", "ammessi": ""}
+const FRASI = {"apertura": "", "chiusura": "", "ciclo": "", "fermo": "", "v1": "", "permesso": "", "ammessi": "", "rotta": ""}
 
 const nome_server = (ha) => {
   const c = ha("memoria")
@@ -25,6 +25,11 @@ const COME_CLAUDE = {
   opencode_worktree_remove: ["Bash", (a) => ({ command: `git worktree remove ${a.force ? "--force " : ""}${JSON.stringify(a.directory || "")}` })],
   opencode_worktree_create: ["Bash", (a) => ({ command: `git worktree add ${JSON.stringify(a.name || "")}` })],
 }
+const comeClaude = (strumento, a) =>
+  /^automation_(create|update)$/.test(strumento) && a?.action?.type === "shell"
+    ? ["Bash", (x) => ({ command: String(x.action.command || "") })]
+    : COME_CLAUDE[strumento] || [strumento, (x) => x]
+const ROTTE_CHE_SCRIVONO = /^(?:(?:POST|DELETE) \/api\/worktree|(?:POST|PATCH) \/api\/experimental\/automation(?:\/[^/]+)?|PATCH \/api\/project\/[^/]+)$/
 const conMotivo = (errore) => {
   const b = errore?.error
   if (b?._tag !== "Permission.BlockedError" || !Array.isArray(b.rules)) return null
@@ -124,6 +129,7 @@ const nucleo = (radice, { ferma = null } = {}) => {
     s.fermate = 0
     await nasci(id, "resume")
     const e = evento(id, "UserPromptSubmit", { prompt: testo, model: s.modello || "", coda: (s.coda || "").slice(-1200) })
+    pulisci(id, conversazioni === "subito")
     const no = rifiuto(await gesto("segreto", e, [], 5000))
     if (no) return { no }
     const aggiunte = []
@@ -143,9 +149,8 @@ const nucleo = (radice, { ferma = null } = {}) => {
   }
 
   const primaDelTool = async (id, strumento, a, chiamata) => {
-    const voce = COME_CLAUDE[strumento] || [strumento, (x) => x]
-    const [nome, argomenti] = voce
     a = a || {}
+    const [nome, argomenti] = comeClaude(strumento, a)
     const firma = `${strumento} ${JSON.stringify(a)}`
     const st = di(id)
     st.firme = { ...(st.firme || {}), [chiamata]: firma }
@@ -305,6 +310,13 @@ const v2 = async (ctx) => {
     n.aspetta(ev.sessionID, (avviso) => ctx.session.prompt({ sessionID: ev.sessionID, text: avviso }))
   })
 
+  await ctx.permission.hook("evaluate", (ev) => {
+    if (ev.action !== "opencode_api") return
+    const rotta = (ev.resources || []).find((x) => ROTTE_CHE_SCRIVONO.test(String(x)))
+    if (!rotta) return
+    ev.effect = "deny"
+    ev.message = (FRASI.rotta || "Delminio: {rotta}").replace("{rotta}", rotta)
+  })
   await ctx.tool.hook("execute.before", async (ev) => {
     await figlia(ev.sessionID)
     await n.primaDelTool(ev.sessionID, ev.tool, ev.input, ev.id)
