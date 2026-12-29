@@ -6,6 +6,7 @@ import base64
 import collections
 import datetime
 import difflib
+import fnmatch
 import gzip
 import hashlib
 import io
@@ -2928,6 +2929,9 @@ def opencode_v2(versione):
 OPENCODE_SOGLIA = 300000
 OPENCODE_PRIMA_PAROLA_MS = 60000
 
+def skill_opencode(scelte, chiavi):
+    return [{'action': 'skill', 'resource': k, 'effect': 'allow' if x['stato'] == 'accesa' else 'deny'} for x in scelte or [] if (x or {}).get('cli') == 'opencode' and x.get('nome') and (x.get('stato') in ('accesa', 'spenta')) for k in sorted({x['nome'], *((chiavi or {}).get(x['nome']) or [])})]
+
 def config_opencode(riga, versione):
     f = riga.get('fornitore') or {}
     tipo = f.get('tipo')
@@ -2946,6 +2950,8 @@ def config_opencode(riga, versione):
     else:
         riserva = '15%'
     base = {'update': 'disable', 'share': 'disabled', 'compaction': {'background': False, 'buffer': riserva}}
+    if (permessi := skill_opencode(riga.get('_skill'), riga.get('_chiavi_opencode'))):
+        base['permissions'] = permessi
     if tipo == 'zen':
         return {**base, 'model': f'opencode/{modello}'} if modello else base
     chiave = chiave_qwen(riga)
@@ -2983,6 +2989,19 @@ def wrapper_opencode(riga, cli, modo, url, token_file):
     return '\n'.join(righe) + '\n'
 GROK_CLAUDE_200K = re.compile('claude-(3|haiku-4|(opus|sonnet)-4(-[0-5])?(-[0-9]{8})?$)')
 GROK_SOGLIA = 300000
+GROK_SKILL_SPENTE = ('build-with-ai', 'statusline')
+
+def skill_grok(scelte):
+    spente = list(GROK_SKILL_SPENTE)
+    for x in scelte or []:
+        nome = (x or {}).get('nome')
+        if (x or {}).get('cli') != 'grok' or not nome:
+            continue
+        if x.get('stato') == 'accesa':
+            spente = [n for n in spente if n != nome]
+        elif x.get('stato') == 'spenta' and nome not in spente:
+            spente.append(nome)
+    return {'disabled': spente}
 
 def config_grok(riga):
     f = riga.get('fornitore') or {}
@@ -2992,7 +3011,7 @@ def config_grok(riga):
         raise RuntimeError(F('fornitore_ignoto', fornitore=tipo or ''))
     modello = riga.get('modello') or ''
     if tipo == 'grok':
-        return {'models': {'default': modello}} if modello else {}
+        return {**({'models': {'default': modello}} if modello else {}), 'skills': skill_grok(riga.get('_skill'))}
     chiave = chiave_qwen(riga)
     anthropic = info.get('auth') == 'anthropic'
     finestra = int(f.get('contesto') or 0) or (1000000 if anthropic and (not GROK_CLAUDE_200K.search(modello)) else 200000)
@@ -3004,7 +3023,7 @@ def config_grok(riga):
             voce['max_completion_tokens'] = 64000
     else:
         voce |= {'base_url': f.get('indirizzo') or info.get('indirizzo') or '', 'env_key': chiave}
-    return {'models': {'default': 'delminio'}, 'model': {'delminio': voce}}
+    return {'models': {'default': 'delminio'}, 'model': {'delminio': voce}, 'skills': skill_grok(riga.get('_skill'))}
 
 def wrapper_grok(riga, cli, modo, url, token_file):
     nome, porta = (riga['nome'], riga.get('porta'))
@@ -3465,10 +3484,139 @@ def lascia_il_nome(p, url, padroni, impronte):
         return 'tornato'
     rifai_smistatore(p, chi, impronte)
     return 'altri'
+_OPENCODE_SUE = ('build', 'plan', 'general', 'explore', 'compaction', 'title', 'summary')
+_OPENCODE_COMANDI = ('command', 'commands')
+_OPENCODE_AGENTI = ('agent', 'agents', 'mode', 'modes')
+
+def _casa_opencode():
+    return os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'opencode')
+
+def _opencode_qui():
+    dati = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+    return bool(os.path.isdir(_casa_opencode()) or os.path.isdir(os.path.join(dati, 'delminio', 'opencode', 'versions')) or shutil.which('opencode'))
+
+def _jsonc(percorso):
+    try:
+        with open(percorso, encoding='utf-8-sig', errors='replace') as h:
+            testo = h.read()
+    except OSError:
+        return {}
+    stringa = '("(?:\\\\.|[^"\\\\])*")'
+    testo = re.sub(stringa + '|//[^\\n]*|/\\*.*?\\*/', lambda m: m.group(1) or ' ', testo, flags=re.S)
+    testo = re.sub(stringa + '|,(?=\\s*[}\\]])', lambda m: m.group(1) or '', testo)
+    try:
+        d = json.loads(testo)
+    except ValueError:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+def _conf_opencode(radice):
+    posti = [(_casa_opencode(), 'personale')]
+    if radice:
+        posti += [(radice, 'progetto'), (os.path.join(radice, '.opencode'), 'progetto')]
+    return [(d, p, livello) for cartella, livello in posti for n in ('opencode.json', 'opencode.jsonc') if (d := _jsonc((p := os.path.join(cartella, n))))]
+
+def _skill_opencode(cartella):
+    fuori = []
+
+    def scendi(d, primo):
+        intera = os.path.join(d, 'SKILL.md')
+        if os.path.isfile(intera):
+            if (t := _skill_testa(intera)):
+                fuori.append((t, intera))
+            return
+        try:
+            nomi = sorted(os.listdir(d))
+        except OSError:
+            return
+        for n in nomi:
+            p = os.path.join(d, n)
+            if n.startswith('.'):
+                continue
+            if os.path.isdir(p):
+                if not (os.path.realpath(d) + os.sep).startswith(os.path.realpath(p) + os.sep):
+                    scendi(p, False)
+            elif primo and n.endswith('.md') and (t := _skill_testa(p, n[:-3])):
+                fuori.append((t, p))
+    scendi(cartella, True)
+    return fuori
+
+def _chiave_opencode(percorso):
+    base = os.path.basename(percorso)
+    return os.path.basename(os.path.dirname(percorso)) if base == 'SKILL.md' else os.path.splitext(base)[0]
+
+def _regole_skill_opencode(radice):
+    out = []
+    for d, _p, _l in _conf_opencode(radice):
+        vecchi = d.get('permission')
+        vecchi = vecchi.get('skill') if isinstance(vecchi, dict) else None
+        out += [('*', vecchi)] if isinstance(vecchi, str) else list(vecchi.items()) if isinstance(vecchi, dict) else []
+        out += [(str(r.get('resource') or '*'), r.get('effect')) for r in d.get('permissions') or [] if isinstance(r, dict) and r.get('action') in ('skill', '*')] if isinstance(d.get('permissions'), list) else []
+    return out
+
+def _solo_a_mano_opencode(percorso):
+    try:
+        with open(percorso, encoding='utf-8', errors='replace') as h:
+            campo, _corpo = _testa_md((testo := h.read(200000)))
+    except OSError:
+        return False
+    return not campo('description') or campo('disable-model-invocation').lower() == 'true' or bool(re.search('(?m)^\\s+[\\"\']?opencode/autoinvoke[\\"\']?:\\s*[\\"\']?false', testo.partition('\n---')[0]))
+
+def _stato_opencode(nome, percorso, scelte, regole):
+    esito = {'accesa': 'allow', 'spenta': 'deny'}.get(scelte.get(('opencode', nome)), '')
+    for modello, effetto in regole if not esito else ():
+        if fnmatch.fnmatchcase(_chiave_opencode(percorso), modello):
+            esito = effetto
+    return 'spenta' if esito == 'deny' else 'a_mano' if _solo_a_mano_opencode(percorso) else 'accesa'
+
+def chiavi_opencode(carte):
+    out = {}
+    for c in carte:
+        if 'opencode' in c['cli'] and c.get('tipo', 'skill') == 'skill':
+            chiave = os.path.basename(c['cartella'])
+            out.setdefault(c['nome'], set()).add(chiave[:-3] if chiave.endswith('.md') else chiave)
+    return {n: sorted(k) for n, k in out.items() if k != {n}}
+
+def _altre_skill_opencode(radice):
+    out = [(os.path.join(_casa_opencode(), n), 'personale') for n in ('skill', 'skills')]
+    if radice:
+        out += [(os.path.join(radice, '.opencode', n), 'progetto') for n in ('skill', 'skills')]
+    for d, p, _livello in _conf_opencode(radice):
+        voci = d.get('skills')
+        voci = voci.get('paths') if isinstance(voci, dict) else voci
+        for v in voci if isinstance(voci, list) else []:
+            if isinstance(v, str) and '://' not in v:
+                dir_v = os.path.normpath(os.path.join(os.path.dirname(p), os.path.expanduser(v)))
+                out.append((dir_v, 'progetto' if radice and dir_v.startswith(radice + os.sep) else 'personale'))
+    return out
+
+def _pezzi_conf_opencode(radice, progetto):
+    carte = []
+    for d, p, livello in _conf_opencode(radice):
+        posto = {'livello': livello, 'dove': progetto if livello == 'progetto' else 'personale', 'cartella': _cartella_da_leggere(p, radice)}
+        for tipo, chiavi in (('comando', _OPENCODE_COMANDI), ('agente', ('agent', 'agents'))):
+            for k in chiavi:
+                for nome, v in (d.get(k) if isinstance(d.get(k), dict) else {}).items():
+                    if isinstance(v, dict) and (not (tipo == 'agente' and nome in _OPENCODE_SUE)):
+                        detto = str(v.get('description') or '')[:600]
+                        carte.append({'nome': str(nome), 'descrizione': detto, 'impronta': '', 'tipo': tipo, 'cli': ['opencode'], 'stato': {}, **posto})
+        mcp = d.get('mcp') if isinstance(d.get('mcp'), dict) else {}
+        dentro = mcp.get('servers') if isinstance(mcp.get('servers'), dict) else {}
+        for nome, v in {**mcp, **dentro}.items():
+            if not isinstance(v, dict) or not (v.get('command') or v.get('url')):
+                continue
+            riga = v.get('command')
+            riga = riga if isinstance(riga, list) else [riga] if riga else []
+            intest = {k: re.sub('\\{env:(\\w+)\\}', '${\\1}', str(x)) for k, x in (v.get('headers') or {}).items()} if isinstance(v.get('headers'), dict) else {}
+            forma = {'url': v.get('url'), 'headers': intest, 'command': riga[0] if riga else '', 'args': riga[1:], 'env': v.get('environment') or v.get('env')}
+            if (x := _server(nome, forma, 'opencode', livello, posto['dove'], posto['cartella'])):
+                carte.append(x)
+    return carte
 _SKILL_PROGETTO = (('.claude/skills', ('claude',)), ('.agents/skills', ('codex', 'qwen')), ('.qwen/skills', ('qwen',)))
+_SKILL_GROK = ('.grok', '.agents', '.claude', '.cursor')
 _SKILL_TETTO = 300
 
-def _skill_testa(percorso):
+def _skill_testa(percorso, senza_nome=''):
     try:
         with open(percorso, 'rb') as h:
             crudo = h.read(200000)
@@ -3486,7 +3634,7 @@ def _skill_testa(percorso):
         if v[:1] in '"\'' and v[-1:] == v[:1]:
             v = v[1:-1]
         return '' if v in ('>', '|', '>-', '|-') else v
-    nome = campo('name') or os.path.basename(os.path.dirname(percorso))
+    nome = campo('name') or senza_nome or os.path.basename(os.path.dirname(percorso))
     return {'nome': nome, 'descrizione': campo('description')[:600], 'impronta': hashlib.sha256(crudo).hexdigest()[:16]}
 
 def _skill_in(cartella):
@@ -3512,6 +3660,27 @@ def _da_leggere(p, radice):
 def _case_codex():
     base = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'codex')
     return sorted((os.path.join(base, n) for n in (os.listdir(base) if os.path.isdir(base) else []) if os.path.isfile(os.path.join(base, n, 'config.toml'))))
+
+def _case_grok():
+    base = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'grok')
+    return sorted((os.path.join(base, n) for n in (os.listdir(base) if os.path.isdir(base) else []) if n not in ('versions', 'persona') and os.path.isfile(os.path.join(base, n, 'config.toml'))))
+
+def _grok_qui():
+    return bool(os.path.isdir(os.path.expanduser('~/.grok')) or _case_grok() or shutil.which('grok'))
+
+def _spente_grok():
+    out = set()
+    for casa in _case_grok() or [os.path.expanduser('~/.grok')]:
+        try:
+            with open(os.path.join(casa, 'config.toml'), encoding='utf-8', errors='replace') as h:
+                testo = h.read()
+        except OSError:
+            continue
+        m = re.search('(?m)^\\["?skills"?\\][ \\t]*$', testo)
+        corpo = re.split('(?m)^\\[', testo[m.end():], maxsplit=1)[0] if m else ''
+        lista = re.search('(?ms)^"?disabled"?\\s*=\\s*\\[(.*?)\\]', corpo)
+        out |= {a or b for a, b in re.findall('"([^"\\n]*)"|\\\'([^\\\'\\n]*)\\\'', lista.group(1) if lista else '')}
+    return out
 
 def _blocchi_codex(testo):
     out = {}
@@ -3560,6 +3729,10 @@ def raccogli_skill(radice, versioni_qwen, scelte=None):
     progetto = _progetto(radice)
     claude = _claude_scelte(radice) if radice else {}
     case = _case_codex()
+    grok = ('grok',) if _grok_qui() else ()
+    spente_grok = _spente_grok() if grok else set()
+    opencode = ('opencode',) if _opencode_qui() else ()
+    regole_opencode = _regole_skill_opencode(radice) if opencode else []
     codex_blocchi = {}
     for casa in case:
         with open(os.path.join(casa, 'config.toml'), encoding='utf-8', errors='replace') as h:
@@ -3574,17 +3747,32 @@ def raccogli_skill(radice, versioni_qwen, scelte=None):
                 out[c] = 'spenta' if any((codex_blocchi.get(p) is False for p in percorsi)) else 'accesa'
             elif c == 'qwen':
                 out[c] = _qwen_stato(nome, livello, scelte)
+            elif c == 'grok':
+                out[c] = 'spenta' if nome in spente_grok else 'accesa'
+            elif c == 'opencode':
+                out[c] = _stato_opencode(nome, percorsi[0], scelte, regole_opencode)
         return out
 
-    def metti(livello, dove, cartella, cli):
-        for t, p in _skill_in(cartella):
-            carte.append({**t, 'livello': livello, 'dove': dove, 'cartella': _da_leggere(p, radice), 'cli': list(cli), 'stato': stato(cli, t['nome'], livello, [p])})
+    def metti(livello, dove, cartella, cli, anche_opencode=False):
+        di_tutte = _skill_in(cartella) if cli else []
+        viste_qui = {p for _t, p in di_tutte}
+        sue = _skill_opencode(cartella) if opencode and anche_opencode else []
+        for t, p in di_tutte + [x for x in sue if x[1] not in viste_qui]:
+            chi = (tuple(cli) if p in viste_qui else ()) + (opencode if any((p == x[1] for x in sue)) else ())
+            carte.append({**t, 'livello': livello, 'dove': dove, 'cli': list(chi), 'stato': stato(chi, t['nome'], livello, [p]), 'cartella': _da_leggere(p, radice) if p.endswith('SKILL.md') else _cartella_da_leggere(p, radice)})
     if radice:
         for rel, cli in _SKILL_PROGETTO:
-            metti('progetto', progetto, os.path.join(radice, rel), cli)
+            metti('progetto', progetto, os.path.join(radice, rel), cli + (grok if rel.split('/')[0] in _SKILL_GROK else ()), rel in ('.claude/skills', '.agents/skills'))
+        for casa in ('.grok', '.cursor') if grok else ():
+            metti('progetto', progetto, os.path.join(radice, casa, 'skills'), grok)
     cfg = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
-    metti('personale', 'personale', os.path.join(cfg, 'skills'), ('claude',))
-    metti('personale', 'personale', os.path.expanduser('~/.agents/skills'), ('codex', 'qwen'))
+    di_casa = cfg == os.path.expanduser('~/.claude')
+    metti('personale', 'personale', os.path.join(cfg, 'skills'), ('claude',) + (grok if di_casa else ()), di_casa)
+    metti('personale', 'personale', os.path.expanduser('~/.agents/skills'), ('codex', 'qwen') + grok, True)
+    for cartella, livello in _altre_skill_opencode(radice) if opencode else []:
+        metti(livello, progetto if livello == 'progetto' else 'personale', cartella, (), True)
+    for casa in ('.grok', '.cursor') if grok else ():
+        metti('personale', 'personale', os.path.expanduser(f'~/{casa}/skills'), grok)
     metti('personale', 'personale', os.path.expanduser('~/.qwen/skills'), ('qwen',))
     viste = set()
     for casa in case:
@@ -3597,6 +3785,9 @@ def raccogli_skill(radice, versioni_qwen, scelte=None):
     if qv:
         for t, _p in _skill_in(os.path.join(versioni_qwen, qv[-1], 'lib', 'node_modules', '@qwen-code', 'qwen-code', 'bundled')):
             carte.append({**t, 'livello': 'di_serie', 'dove': 'di_serie', 'cartella': 'qwen ' + qv[-1], 'cli': ['qwen'], 'stato': stato(('qwen',), t['nome'], 'di_serie', [])})
+    di_grok = [d for d in (os.path.join(c, 'bundled', 'skills') for c in [*_case_grok(), os.path.expanduser('~/.grok')]) if os.path.isdir(d)] if grok else []
+    for t, _p in _skill_in(di_grok[0]) if di_grok else []:
+        carte.append({**t, 'livello': 'di_serie', 'dove': 'di_serie', 'cartella': 'grok', 'cli': ['grok'], 'stato': stato(('grok',), t['nome'], 'di_serie', [])})
     pacchetto = os.path.join(radice or '', '.claude', 'plugin.py')
     if radice and os.path.isfile(pacchetto) and shutil.which(os.environ.get('DELMINIO_CLI') or 'claude'):
         try:
@@ -3607,8 +3798,8 @@ def raccogli_skill(radice, versioni_qwen, scelte=None):
             carte.append({'nome': nome, 'descrizione': '', 'impronta': '', 'livello': 'di_serie', 'dove': 'di_serie', 'cartella': 'claude', 'cli': ['claude'], 'stato': stato(('claude',), nome, 'di_serie', [])})
     carte += raccogli_pezzi(radice, progetto)
     return carte[:_SKILL_TETTO]
-_COMANDI = (('.claude/commands', 'claude'), ('.qwen/commands', 'qwen'))
-_AGENTI = (('.claude/agents', 'claude'), ('.qwen/agents', 'qwen'))
+_COMANDI = (('.claude/commands', 'claude'), ('.qwen/commands', 'qwen'), *(('.opencode/' + n, 'opencode') for n in _OPENCODE_COMANDI), ('.grok/commands', 'grok'), ('.agents/commands', 'grok'), ('.cursor/commands', 'grok'))
+_AGENTI = (('.claude/agents', 'claude'), ('.qwen/agents', 'qwen'), ('.grok/agents', 'grok'), *(('.opencode/' + n, 'opencode') for n in _OPENCODE_AGENTI))
 _PEZZO_PESO = 100000
 _CHIAVE_NOME = '[\\w-]*(?:token|key|secret|password|passwd|pass|auth|credential)[\\w-]*'
 _CHIAVE_FLAG = re.compile('^--?' + _CHIAVE_NOME + '$', re.I)
@@ -3806,16 +3997,25 @@ def raccogli_pezzi(radice, progetto):
     carte = []
     cfg = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
     casa_qwen = os.path.expanduser('~/.qwen')
+    grok = ['grok'] if _grok_qui() else []
+    opencode = _opencode_qui()
+    di_casa = cfg == os.path.expanduser('~/.claude')
 
     def file_di(tipo, coppie_progetto, personali, estensioni, ricorsivo):
         dove_cli = [(os.path.join(radice, rel), cli, 'progetto', progetto) for rel, cli in coppie_progetto] if radice else []
         dove_cli += [(c, cli, 'personale', 'personale') for c, cli in personali]
         for cartella, cli, livello, dove in dove_cli:
-            for p, rel_nome in _file_in(cartella, estensioni(cli), ricorsivo):
+            if cli == 'grok' and (not grok) or (cli == 'opencode' and (not opencode)):
+                continue
+            for p, rel_nome in _file_in(cartella, estensioni(cli), cli == 'opencode' or (ricorsivo and cli != 'grok')):
                 if (s := _scheda_file(p, rel_nome, cli, tipo)):
+                    if cli == 'opencode' and tipo == 'agente' and (s['nome'] in _OPENCODE_SUE):
+                        continue
+                    if cli == 'claude' and ':' not in rel_nome and (livello == 'progetto' or di_casa):
+                        s['cli'] = ['claude', *grok]
                     carte.append({**s, 'livello': livello, 'dove': dove, 'cartella': _cartella_da_leggere(p, radice)})
-    file_di('comando', _COMANDI, [(os.path.join(cfg, 'commands'), 'claude'), (os.path.join(casa_qwen, 'commands'), 'qwen')], lambda cli: ('.md', '.toml') if cli == 'qwen' else ('.md',), True)
-    file_di('agente', _AGENTI, [(os.path.join(cfg, 'agents'), 'claude'), (os.path.join(casa_qwen, 'agents'), 'qwen')], lambda cli: ('.md',), False)
+    file_di('comando', _COMANDI, [(os.path.join(cfg, 'commands'), 'claude'), (os.path.join(casa_qwen, 'commands'), 'qwen'), *((os.path.expanduser(f'~/{c}/commands'), 'grok') for c in ('.grok', '.agents', '.cursor')), *((os.path.join(_casa_opencode(), n), 'opencode') for n in _OPENCODE_COMANDI)], lambda cli: ('.md', '.toml') if cli == 'qwen' else ('.md',), True)
+    file_di('agente', _AGENTI, [(os.path.join(cfg, 'agents'), 'claude'), (os.path.join(casa_qwen, 'agents'), 'qwen'), (os.path.expanduser('~/.grok/agents'), 'grok'), *((os.path.join(_casa_opencode(), n), 'opencode') for n in _OPENCODE_AGENTI)], lambda cli: ('.md',), False)
 
     def server_json(percorso, chiavi, cli, livello, dove):
         d = _leggi(percorso)
@@ -3823,6 +4023,8 @@ def raccogli_pezzi(radice, progetto):
             d = d.get(k) if isinstance(d, dict) else None
         for nome, s in (d or {}).items() if isinstance(d, dict) else []:
             if (x := _server(nome, s, cli, livello, dove, _cartella_da_leggere(percorso, radice))):
+                if cli == 'claude' and (livello == 'progetto' or not os.environ.get('CLAUDE_CONFIG_DIR')):
+                    x['cli'] = ['claude', *grok]
                 carte.append(x)
     stato_claude = os.path.join(os.environ['CLAUDE_CONFIG_DIR'], '.claude.json') if os.environ.get('CLAUDE_CONFIG_DIR') else os.path.expanduser('~/.claude.json')
     if radice:
@@ -3831,6 +4033,16 @@ def raccogli_pezzi(radice, progetto):
         server_json(stato_claude, ['projects', radice, 'mcpServers'], 'claude', 'personale', 'personale')
     server_json(stato_claude, ['mcpServers'], 'claude', 'personale', 'personale')
     server_json(os.path.join(casa_qwen, 'settings.json'), ['mcpServers'], 'qwen', 'personale', 'personale')
+    for percorso, livello in ([(os.path.join(radice, '.grok', 'config.toml'), 'progetto')] if radice else []) + [(os.path.expanduser('~/.grok/config.toml'), 'personale')] if grok else []:
+        try:
+            with open(percorso, encoding='utf-8', errors='replace') as h:
+                testo = h.read()
+        except OSError:
+            continue
+        for nome, s in _toml_tabelle(testo, 'mcp_servers').items():
+            if (x := _server(nome, s, 'grok', livello, progetto if livello == 'progetto' else 'personale', _cartella_da_leggere(percorso, radice))):
+                carte.append(x)
+    carte += _pezzi_conf_opencode(radice, progetto) if opencode else []
     visti = set()
     for percorso, livello in _codex_config(radice):
         try:
@@ -3922,8 +4134,11 @@ def _cartelle_di_skill(radice):
     cfg = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
     out = [os.path.join(cfg, 'skills'), os.path.expanduser('~/.agents/skills'), os.path.expanduser('~/.qwen/skills')]
     out += [os.path.join(c, 'skills') for c in _case_codex()]
+    out += [os.path.expanduser(f'~/{c}/skills') for c in ('.grok', '.cursor')]
     if radice:
         out += [os.path.join(radice, rel) for rel, _cli in _SKILL_PROGETTO]
+        out += [os.path.join(radice, c, 'skills') for c in ('.grok', '.cursor')]
+    out += [os.path.join(c, n) for c in [_casa_opencode()] + ([os.path.join(radice, '.opencode')] if radice else []) for n in ('skill', 'skills')]
     return {os.path.realpath(x) for x in out}
 
 def _file_da_portare(radice, cartella):
@@ -3934,9 +4149,17 @@ def _file_da_portare(radice, cartella):
     else:
         d = os.path.join(radice or '', cartella)
     vero = os.path.realpath(d)
-    if os.path.islink(d) or os.path.dirname(vero) not in _cartelle_di_skill(radice) or (not os.path.isfile(os.path.join(vero, 'SKILL.md'))):
+    if os.path.islink(d) or not any((vero.startswith(c + os.sep) for c in _cartelle_di_skill(radice))) or (not (os.path.isfile(os.path.join(vero, 'SKILL.md')) or (vero.endswith('.md') and os.path.isfile(vero)))):
         return (None, F('porto_non_qui', cartella=cartella))
     file, peso = ({}, 0)
+    if os.path.isfile(vero):
+        try:
+            with open(vero, 'rb') as h:
+                crudo = h.read(_PORTO_PESO + 1)
+            file['SKILL.md'] = crudo.decode('utf-8')
+        except (OSError, UnicodeDecodeError):
+            return (None, F('porto_non_qui', cartella=cartella))
+        return (None, F('porto_troppo', cartella=cartella, file=1, peso=_PORTO_PESO)) if len(crudo) > _PORTO_PESO else (file, '')
     for base, cartelle, nomi in os.walk(vero):
         cartelle[:] = sorted((c for c in cartelle if not c.startswith('.') and (not os.path.islink(os.path.join(base, c)))))
         for n in sorted(nomi):
@@ -3957,7 +4180,7 @@ def _file_da_portare(radice, cartella):
 
 def _cartelle_di_pezzi(radice):
     cfg = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
-    out = [os.path.join(cfg, 'commands'), os.path.join(cfg, 'agents'), os.path.expanduser('~/.qwen/commands'), os.path.expanduser('~/.qwen/agents')]
+    out = [os.path.join(cfg, 'commands'), os.path.join(cfg, 'agents'), os.path.expanduser('~/.qwen/commands'), os.path.expanduser('~/.qwen/agents'), *(os.path.expanduser(f'~/{c}/commands') for c in ('.grok', '.agents', '.cursor')), os.path.expanduser('~/.grok/agents'), *(os.path.join(_casa_opencode(), n) for n in _OPENCODE_COMANDI + _OPENCODE_AGENTI)]
     if radice:
         out += [os.path.join(radice, rel) for rel, _cli in _COMANDI + _AGENTI]
     return [os.path.realpath(x) for x in out]
@@ -4051,6 +4274,7 @@ def gesto_skill(a, url, sp, registro, mio):
     chiave = 'plugin_prima:' + (radice or '')
     sp[chiave] = applica_plugin(radice, sp_plugin, sp.get(chiave) or {})
     sp['skill_scelte'] = [{'cli': c, 'nome': n, 'stato': v} for (c, n), v in sorted(scelte.items())]
+    sp['opencode_chiavi'] = {**(sp.get('opencode_chiavi') or {}), **chiavi_opencode(carte)}
     _scrivi(registro, mio)
     print(F('skill_riferite', n=len(carte), scelte=len(scelte)))
     for x in r.get('porta') if isinstance(r.get('porta'), list) else []:
@@ -4184,7 +4408,7 @@ def _plugin_opencode(radice, progetto, carte):
                 carta['di_delminio'] = nome == 'delminio'
                 carte.append(carta)
         for nome_conf in ('opencode.json', 'opencode.jsonc'):
-            conf = _leggi(os.path.join(cartella, nome_conf))
+            conf = _jsonc(os.path.join(cartella, nome_conf))
             for pacchetto in conf.get('plugin') if isinstance(conf.get('plugin'), list) else []:
                 m = re.fullmatch('(@?[\\w.-]+(?:/[\\w.-]+)?)(?:@([\\w.^~<>=-]+))?', str(pacchetto))
                 if m:
@@ -4207,9 +4431,7 @@ def _accesi_grok(*case):
     return lambda nome: nome in liste['enabled'] and nome not in liste['disabled']
 
 def _plugin_grok(radice, progetto, carte):
-    base = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'grok')
-    case = [os.path.expanduser('~/.grok')] + sorted((os.path.join(base, n) for n in (os.listdir(base) if os.path.isdir(base) else []) if n not in ('versions', 'persona')))
-    for casa in case:
+    for casa in [os.path.expanduser('~/.grok'), *_case_grok()]:
         acceso = _accesi_grok(casa)
         for repo in (_leggi(os.path.join(casa, 'installed-plugins', 'registry.json')).get('repos') or {}).values():
             tipo = repo.get('kind') or {}
@@ -4937,7 +5159,7 @@ def main():
         modello = next((m for m in (dati.get('modelli') or {}).get(r.get('cli') or 'claude', []) if m['id'] == r.get('modello')), {})
         promemoria = ((dati.get('promemoria') or {}).get('ambiente') or {}).get(r.get('cli') or 'claude') or {}
         promemoria = {k: v for k, v in promemoria.items() if k in PROMEMORIA_AMMESSI}
-        da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': dati.get({'opencode': 'fornitori_opencode', 'grok': 'fornitori_grok'}.get(r.get('cli'), 'fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_browser': browser, '_base': dati.get('parametri_base') or {}}
+        da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': dati.get({'opencode': 'fornitori_opencode', 'grok': 'fornitori_grok'}.get(r.get('cli'), 'fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_chiavi_opencode': sp.get('opencode_chiavi') or {}, '_browser': browser, '_base': dati.get('parametri_base') or {}}
         try:
             com_e = scrivi_il_comando(p, r['nome'], da_lanciare, cli, voluta, a, url, sp, padroni, impronte, registro)
         except Exception as e:

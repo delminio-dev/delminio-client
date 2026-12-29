@@ -7,6 +7,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.38.5 — 29 December 2026
+
+- **Improved**: the [Skills](https://delminio.com/en/guide/skills) view also shows what Grok Build reads: skills, commands, agents and MCP servers, the project's, yours and the ones Grok brings with it. A skill can also be switched on and off for Delminio's Grok Build agents; your own `grok` stays as it is.
+- **Improved**: the [Skills](https://delminio.com/en/guide/skills) view also shows what OpenCode reads, from its folders and its `opencode.json`, and a skill can be switched on and off for Delminio's OpenCode agents. Your own `opencode` stays as it is.
+
 ### 2.38.4 — 29 December 2026
 
 - **Fixed**: an agent on Grok Build gets the team's [skills, commands and servers](https://delminio.com/en/guide/skills) even when the computer also has Claude Code with the same team. Before, it started without them, and nothing said so.
