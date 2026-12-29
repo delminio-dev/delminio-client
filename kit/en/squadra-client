@@ -637,7 +637,41 @@ def _squadra_grok(ruolo: str, casa: str) -> dict:
     del_ruolo = os.path.join(sq['cartella'], 'ruoli', ruolo, sq['plugin'])
     base = del_ruolo if ruolo and os.path.isdir(del_ruolo) else os.path.join(sq['cartella'], sq['plugin'])
     accesi = _squadra_plugin_grok(chiave, ruolo, casa)
-    return {**({'paths': [base]} if os.path.isdir(base) else {}), **({'enabled': accesi} if accesi else {})}
+    mia = _squadra_per_grok(base, casa, sq['plugin'])
+    return {**({'paths': [mia]} if mia else {}), **({'enabled': accesi} if accesi else {})}
+
+def _squadra_per_grok(base: str, casa: str, plugin: str) -> str:
+    mia = os.path.join(casa, 'delminio', 'squadra')
+    voluti = {}
+    for radice, _, nomi in os.walk(base):
+        for n in nomi:
+            p = os.path.join(radice, n)
+            with open(p, 'rb') as h:
+                voluti[os.path.relpath(p, base)] = h.read()
+    manifesto = os.path.join('.claude-plugin', 'plugin.json')
+    if manifesto not in voluti:
+        shutil.rmtree(mia, ignore_errors=True)
+        return ''
+    voluti[manifesto] = json.dumps({**json.loads(voluti[manifesto]), 'name': plugin + '-delminio'}, ensure_ascii=False).encode()
+    for rel, dati in voluti.items():
+        p = os.path.join(mia, rel)
+        try:
+            with open(p, 'rb') as h:
+                if h.read() == dati:
+                    continue
+        except OSError:
+            pass
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + '.nuovo', 'wb') as h:
+            h.write(dati)
+        os.replace(p + '.nuovo', p)
+    for radice, _, nomi in os.walk(mia, topdown=False):
+        for n in nomi:
+            if os.path.relpath(os.path.join(radice, n), mia) not in voluti:
+                os.remove(os.path.join(radice, n))
+        if not os.listdir(radice):
+            os.rmdir(radice)
+    return mia
 
 def _squadra_plugin_grok(chiave: str, ruolo: str, casa: str) -> list[str]:
     voluti = {x['nome']: x for x in plugin_squadra(chiave, 'grok') if not x['ruoli'] or ruolo in x['ruoli']}

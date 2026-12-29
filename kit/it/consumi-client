@@ -4,12 +4,43 @@
 import glob, json, os, re, sys
 POSTA = re.compile('^  \\S+ → \\S+  \\d\\d:\\d\\d UTC$', re.M)
 stato_f = sys.argv[1]
+
+def numero_grok(b, i):
+    n = salto = 0
+    while True:
+        n |= (b[i] & 127) << salto
+        salto += 7
+        i += 1
+        if b[i - 1] < 128:
+            return (n, i)
+
+def campi_grok(b):
+    i, fuori = (0, {})
+    while i < len(b):
+        chiave, i = numero_grok(b, i)
+        if chiave & 7 == 0:
+            fuori[chiave >> 3], i = numero_grok(b, i)
+        else:
+            quanti, i = numero_grok(b, i) if chiave & 7 == 2 else ({1: 8, 5: 4}[chiave & 7], i)
+            fuori[chiave >> 3], i = (b[i:i + quanti], i + quanti)
+    return fuori
+
+def contesto_grok(cartella):
+    try:
+        import sqlite3
+        from contextlib import closing
+        radice = json.load(open(os.path.join(cartella, 'meta.json'), encoding='utf-8'))['latestRootBlobIdHex']
+        with closing(sqlite3.connect('file:' + os.path.join(cartella, 'session.sqlite') + '?mode=ro', uri=True, timeout=1)) as c:
+            blocco = c.execute('SELECT value FROM cursorDiskKV WHERE key = ?', ('agentKv:blob:' + radice,)).fetchone()[0]
+        return int(campi_grok(campi_grok(bytes(blocco))[5]).get(1) or 0)
+    except Exception:
+        return 0
 try:
     e = json.load(sys.stdin)
     if e.get('cli') == 'grok':
         s = json.load(open(e['conto'], encoding='utf-8'))['session']
         letta, scritta = (int(s.get('cachedReadTokens') or 0), int(s.get('cacheCreationTokens') or 0))
-        print(json.dumps({'conversazione': str(e.get('session_id') or '')[:80], 'cli': 'grok', 'modello': str(e.get('modello') or s.get('primaryModelId') or '')[:80], 'risposte': int(s.get('modelCalls') or 0), 'cache_letta': letta, 'cache_scritta': scritta, 'input': max(0, int(s.get('inputTokens') or 0) - letta - scritta), 'output': int(s.get('outputTokens') or 0)}))
+        print(json.dumps({'conversazione': str(e.get('session_id') or '')[:80], 'cli': 'grok', 'modello': str(e.get('modello') or s.get('primaryModelId') or '')[:80], 'risposte': int(s.get('modelCalls') or 0), 'cache_letta': letta, 'cache_scritta': scritta, 'input': max(0, int(s.get('inputTokens') or 0) - letta - scritta), 'output': int(s.get('outputTokens') or 0), 'contesto': contesto_grok(os.path.dirname(e['conto']))}))
         sys.exit(0)
     p = e.get('transcript_path') or ''
     dim = os.path.getsize(p)

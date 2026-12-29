@@ -7,6 +7,13 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.38.4 — 29 December 2026
+
+- **Fixed**: an agent on Grok Build gets the team's [skills, commands and servers](https://delminio.com/en/guide/skills) even when the computer also has Claude Code with the same team. Before, it started without them, and nothing said so.
+- **Improved**: for Grok Build, the Dashboard shows how much context a session uses, and the [Plugins](https://delminio.com/en/guide/plugins) view lists the installed plugins.
+- **Fixed**: an agent that can't be prepared on a computer, for example because its provider comes from a newer version of Delminio, no longer stops the others. Before, the commands already written in that round stopped updating.
+- **Fixed**: a [protected decision](https://delminio.com/en/guide/protected-decisions) on a command no longer stops someone who only mentions it in a question to `grok`, as with the other CLIs.
+
 ### 2.38.3 — 28 December 2026
 
 - **Improved**: the live demo of Delminio Cloud shows a sample [vault](https://delminio.com/en/guide/vault), with a request waiting and the log, and two agents at work. The dates stay current. Before, the vault was empty and the data stopped at the day the demo was prepared.

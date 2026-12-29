@@ -630,16 +630,25 @@ def assicura_grok(versione, cartella, prova, su=None):
 
 def _q(s):
     return shlex.quote(str(s))
+CLI_SUL_DISCO = {'claude': ('DELMINIO_VERSIONI', '~/.local/share/claude/versions', assicura_cli), 'codex': ('DELMINIO_VERSIONI_CODEX', '~/.local/share/codex/versions', assicura_codex), 'qwen': ('DELMINIO_VERSIONI_QWEN', '~/.local/share/qwen-code/versions', assicura_qwen), 'opencode': ('DELMINIO_VERSIONI_OPENCODE', '~/.local/share/delminio/opencode/versions', assicura_opencode), 'grok': ('DELMINIO_VERSIONI_GROK', '~/.local/share/delminio/grok/versions', assicura_grok)}
 
-def cli_qui(cli, versioni, versioni_codex, prova, versioni_qwen='', volute=(), versioni_opencode='', versioni_grok=''):
+def cartella_di_serie(cli):
+    variabile, cartella, _ = CLI_SUL_DISCO[cli]
+    return os.environ.get(variabile) or cartella
+
+def binario_di(cli, versione, cartelle):
+    if cli == 'claude' or cli not in cartelle:
+        return os.path.join(cartelle['claude'], versione)
+    return os.path.join(cartelle[cli], versione, 'bin', cli)
+
+def cli_qui(cli, cartelle, prova, volute=()):
     if prova:
         return True
     nome = cli if cli in CLI_NOMI else 'claude'
     if shutil.which(nome) or cli in volute:
         return True
-    cartella = {'codex': versioni_codex, 'qwen': versioni_qwen, 'opencode': versioni_opencode, 'grok': versioni_grok}.get(cli) or versioni
     try:
-        return any((_VERSIONE.match(f) for f in os.listdir(cartella)))
+        return any((_VERSIONE.match(f) for f in os.listdir(cartelle[nome])))
     except OSError:
         return False
 
@@ -654,19 +663,10 @@ def installa_agente(argv):
         v = versione if cli not in ('claude', 'codex') else versione_voluta({'versione': versione, 'cli': cli}, {})
         if not _VERSIONE.match(v):
             raise RuntimeError(F('non_versione', versione=v))
-        if cli == 'claude':
-            binario = assicura_cli(v, os.path.expanduser(os.environ.get('DELMINIO_VERSIONI') or '~/.local/share/claude/versions'), prova)
-        elif cli == 'codex':
-            binario = assicura_codex(v, os.path.expanduser(os.environ.get('DELMINIO_VERSIONI_CODEX') or '~/.local/share/codex/versions'), prova)
-        elif cli == 'qwen':
-            versioni_qwen = os.path.expanduser(os.environ.get('DELMINIO_VERSIONI_QWEN') or '~/.local/share/qwen-code/versions')
-            binario = assicura_qwen(v, versioni_qwen, prova)
-            if not prova:
-                print('DELMINIO_NODE=' + os.path.join(node_di(versioni_qwen), 'bin'), flush=True)
-        elif cli == 'grok':
-            binario = assicura_grok(v, os.path.expanduser(os.environ.get('DELMINIO_VERSIONI_GROK') or '~/.local/share/delminio/grok/versions'), prova)
-        else:
-            binario = assicura_opencode(v, os.path.expanduser(os.environ.get('DELMINIO_VERSIONI_OPENCODE') or '~/.local/share/delminio/opencode/versions'), prova)
+        cartella = os.path.expanduser(cartella_di_serie(cli))
+        binario = CLI_SUL_DISCO[cli][2](v, cartella, prova)
+        if cli == 'qwen' and (not prova):
+            print('DELMINIO_NODE=' + os.path.join(node_di(cartella), 'bin'), flush=True)
     except (RuntimeError, OSError, ValueError, urllib.error.URLError) as e:
         print(F('installa_agente_no', cli=CLI_NOMI[cli], errore=e), file=sys.stderr)
         return 1
@@ -4190,9 +4190,43 @@ def _plugin_opencode(radice, progetto, carte):
                 if m:
                     carte.append(_carta_plugin('opencode', m.group(1), '', versione=m.group(2) or '', acceso=True, livello=livello, dove=dove, origine='npm:' + m.group(1)))
 
+def _accesi_grok(*case):
+    try:
+        import tomllib
+    except ImportError:
+        return lambda nome: None
+    liste = {'enabled': set(), 'disabled': set()}
+    for casa in case:
+        try:
+            with open(os.path.join(casa, 'config.toml'), 'rb') as f:
+                p = tomllib.load(f).get('plugins') or {}
+            for k in liste:
+                liste[k] |= {str(x).rpartition('/')[2] for x in p.get(k) or []}
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return lambda nome: nome in liste['enabled'] and nome not in liste['disabled']
+
+def _plugin_grok(radice, progetto, carte):
+    base = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'delminio', 'grok')
+    case = [os.path.expanduser('~/.grok')] + sorted((os.path.join(base, n) for n in (os.listdir(base) if os.path.isdir(base) else []) if n not in ('versions', 'persona')))
+    for casa in case:
+        acceso = _accesi_grok(casa)
+        for repo in (_leggi(os.path.join(casa, 'installed-plugins', 'registry.json')).get('repos') or {}).values():
+            tipo = repo.get('kind') or {}
+            fonte = {'path': tipo['source_path']} if tipo.get('source_path') else {'url': tipo.get('url')}
+            for nome, voce in sorted((repo.get('plugins') or {}).items()):
+                carte.append(_carta_plugin('grok', nome, str(tipo.get('marketplace') or ''), versione=(voce or {}).get('version'), acceso=acceso(nome), origine=_origine_plugin(fonte), cartella=_cartella_da_leggere(casa, '')))
+    sotto = os.path.join(radice, '.grok', 'plugins') if radice else ''
+    if os.path.isdir(sotto):
+        acceso = _accesi_grok(os.path.join(radice, '.grok'), os.path.expanduser('~/.grok'))
+        for nome in sorted(os.listdir(sotto)):
+            m = _leggi(os.path.join(sotto, nome, '.claude-plugin', 'plugin.json')) or _leggi(os.path.join(sotto, nome, 'plugin.json'))
+            if m:
+                carte.append(_carta_plugin('grok', str(m.get('name') or nome), '', versione=m.get('version'), acceso=acceso(nome), livello='progetto', dove=progetto, origine='file', cartella=_cartella_da_leggere(sotto, radice)))
+
 def raccogli_plugin(radice, progetto):
     carte = []
-    for leggi in (lambda: _plugin_claude(radice, progetto, carte), lambda: _plugin_codex(carte), lambda: _plugin_qwen(radice, carte), lambda: _plugin_opencode(radice, progetto, carte)):
+    for leggi in (lambda: _plugin_claude(radice, progetto, carte), lambda: _plugin_codex(carte), lambda: _plugin_qwen(radice, carte), lambda: _plugin_opencode(radice, progetto, carte), lambda: _plugin_grok(radice, progetto, carte)):
         try:
             leggi()
         except (OSError, ValueError, TypeError, AttributeError):
@@ -4509,6 +4543,127 @@ def aspetta_il_lucchetto(lucchetto, registro):
             time.sleep(0.5)
     barra_via()
 
+def uno_per_volta(registro, letto, al_lancio):
+    if fcntl is not None:
+        try:
+            os.makedirs(os.path.dirname(registro) or '.', exist_ok=True)
+            lucchetto = open(registro + '.lock', 'w')
+            fcntl.flock(lucchetto, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            if not al_lancio or os.environ.get('DELMINIO_AL_LANCIO_ATTESO') or 'lucchetto' not in locals():
+                print(F('allinea_in_corso'))
+                return False
+            print(F('al_lancio_attesa'), file=sys.stderr)
+            aspetta_il_lucchetto(lucchetto, registro)
+            lucchetto.close()
+            os.environ['DELMINIO_AL_LANCIO_ATTESO'] = '1'
+            sys.stderr.flush()
+            os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
+        else:
+            lavoro_via(registro)
+            if _del_file(registro) != letto and (not os.environ.get('DELMINIO_RILETTO')):
+                lucchetto.close()
+                os.environ['DELMINIO_RILETTO'] = '1'
+                sys.stdout.flush()
+                sys.stderr.flush()
+                os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
+        return lucchetto
+    return None
+
+def browser_del_consulente(r, versioni_qwen, prova, al_lancio, dillo):
+    if (r.get('scelte') or {}).get('browser') != 'acceso' or r.get('cli') != 'claude' or prova:
+        return ({}, '')
+    try:
+        if al_lancio:
+            browser = assicura_browser(versioni_qwen, solo_se_pronto=True) or {}
+            if not browser:
+                print(F('browser_dopo', nome=r['nome']))
+        else:
+            dillo()
+            browser = assicura_browser(versioni_qwen)
+        return (browser, 'pronto' if browser else '')
+    except Exception as e:
+        print(F('browser_non_installato', nome=r['nome'], perche=e))
+        return ({}, str(e))
+
+def scrivi_il_comando(p, nome, da_lanciare, cli, voluta, a, url, sp, padroni, impronte, registro):
+    testo = wrapper(da_lanciare, cli, a.modo, a.url, os.path.expanduser(a.token_file))
+    ora = _del_file(p)
+    if ora is not None and p not in impronte:
+        print(F('non_di_delminio', percorso=p))
+        return 'non_nostro'
+    if ora is not None and impronte.get(p) != ora:
+        print(F('toccato_resta', percorso=p))
+        return ''
+    if a.modo == 'kit' and (not a.converti) and (ora != _impronta(testo)) and _di_casa(p):
+        testo = wrapper(da_lanciare, cli, 'casa', a.url, os.path.expanduser(a.token_file))
+    chi = padroni.get(p) or []
+    altri = [u for u in chi if u != url]
+    if ora is not None and altri and (not e_smistatore(p)) and (ora == _impronta(testo)):
+        if url not in chi:
+            chi.append(url)
+        sp.setdefault('cli', {})[p] = voluta
+        return ''
+    if ora is not None and (altri or e_smistatore(p)):
+        q = comando_dello_spazio(url, nome)
+        gia = _del_file(q)
+        if gia is not None and impronte.get(q) not in (None, gia):
+            print(F('toccato_resta', percorso=q))
+            return ''
+        vecchio = None
+        if gia is not None:
+            with open(q, encoding='utf-8') as f:
+                vecchio = f.read()
+        prima = (sp.get('cli') or {}).get(p)
+        sp.setdefault('cli', {})[p] = voluta
+        if url in chi and gia == _impronta(testo) and e_smistatore(p):
+            return ''
+        if dividi(p, url, testo, padroni, impronte):
+            print(F('smistato', nome=nome, spazi=', '.join((come_si_chiama(u) for u in padroni[p]))))
+        cambiate = _nel_diario(registro, q, prima, voluta, vecchio, testo)
+        if gia is None:
+            print(F('scritto', percorso=q, versione=voluta))
+        elif gia != _impronta(testo):
+            print(F('rinfrescato', percorso=q, versione=voluta, righe=cambiate) if prima == voluta else F('aggiornato', percorso=q, prima=prima or '?', versione=voluta))
+        return ''
+    padroni[p] = [url] + altri
+    prima = (sp.get('cli') or {}).get(p)
+    sp.setdefault('cli', {})[p] = voluta
+    if ora == _impronta(testo):
+        return ''
+    vecchio = None
+    if ora is not None:
+        try:
+            with open(p, encoding='utf-8') as f:
+                vecchio = f.read()
+        except (OSError, UnicodeDecodeError):
+            pass
+    with open(p + '.nuovo', 'w', encoding='utf-8') as f:
+        f.write(testo)
+    os.chmod(p + '.nuovo', 493)
+    os.replace(p + '.nuovo', p)
+    impronte[p] = _impronta(testo)
+    cambiate = _nel_diario(registro, p, prima, voluta, vecchio, testo)
+    if ora is None:
+        print(F('scritto', percorso=p, versione=voluta))
+    elif prima == voluta:
+        print(F('rinfrescato', percorso=p, versione=voluta, righe=cambiate))
+    else:
+        print(F('aggiornato', percorso=p, prima=prima or '?', versione=voluta))
+    return 'scritto'
+
+def lascia_le_tolte(nomi, bin_dir, url, sp, padroni, impronte):
+    for p in [x for x in impronte if x not in nomi and os.path.dirname(x) == bin_dir]:
+        chi = padroni.get(p) or []
+        if url not in chi:
+            continue
+        sp.get('cli', {}).pop(p, None)
+        com_e = lascia_il_nome(p, url, padroni, impronte)
+        if com_e == 'tolto':
+            print(F('tolto', percorso=p))
+        elif com_e in ('altri', 'tornato'):
+            print(F('lasciato_ad_altri', percorso=p, spazi=', '.join(padroni.get(p) or [])))
+
 def comando_prova(a, righe, dati, base, token):
     riga = next((r for r in righe if a.nomi and r.get('nome') == a.nomi[0]), None)
     if riga is None or riga.get('cli') != 'qwen':
@@ -4561,7 +4716,7 @@ def comando_rinomina(a, righe, base, token):
     print(F('rinominato', vecchio=vecchio, nuovo=nuovo))
     return 0
 
-def comando_stato(a, righe, canali, base, token, bin_dir, versioni, impronte, padroni, url, sp, prova, mio, registro):
+def comando_stato(a, righe, canali, base, token, bin_dir, cartelle, impronte, padroni, url, sp, prova, mio, registro):
     for r in righe:
         p = os.path.join(bin_dir, r['nome'])
         try:
@@ -4570,15 +4725,15 @@ def comando_stato(a, righe, canali, base, token, bin_dir, versioni, impronte, pa
             voluta = f'? ({e})'
         ora = _del_file(p)
         stato = F('stato_assente') if ora is None else F('stato_cambiato') if impronte.get(p) not in (None, ora) else F('stato_non_suo') if impronte.get(p) is None else F('stato_intatto') if url in padroni.get(p, [url]) else F('stato_altro_spazio', spazi=', '.join(padroni[p]))
-        cli = os.path.join(os.path.expanduser(a.versioni_codex), voluta, 'bin', 'codex') if r.get('cli') == 'codex' else os.path.join(os.path.expanduser(a.versioni_qwen), voluta, 'bin', 'qwen') if r.get('cli') == 'qwen' else os.path.join(os.path.expanduser(a.versioni_opencode), voluta, 'bin', 'opencode') if r.get('cli') == 'opencode' else os.path.join(os.path.expanduser(a.versioni_grok), voluta, 'bin', 'grok') if r.get('cli') == 'grok' else os.path.join(versioni, voluta)
+        cli = binario_di(r.get('cli') or 'claude', voluta, cartelle)
         print(F('stato_riga', nome=r['nome'], versione=voluta, da_scaricare='' if os.path.isfile(cli) or prova else F('da_scaricare'), modello=r.get('modello') or F('modello_di_serie'), porta=r.get('porta') or '—', stato=stato))
     if sp.get('rifiutato'):
         print(F('stato_rifiutato'))
     if not righe:
         print(F('registro_vuoto'))
     ferme = {x.get('nome') for x in sp.get('fermi') or []}
-    r = riferisci(base, token, righe, impronte, bin_dir, versioni, sp.get('registro', ''), sp.get('cli'), da_accettare=ferme)
-    richiesta(base, token, r, righe, impronte, bin_dir, versioni, sp.get('registro', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme)
+    r = riferisci(base, token, righe, impronte, bin_dir, cartelle['claude'], sp.get('registro', ''), sp.get('cli'), da_accettare=ferme)
+    richiesta(base, token, r, righe, impronte, bin_dir, cartelle['claude'], sp.get('registro', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme)
     return 0
 
 def comando_lascia(a, url, padroni, impronte, mio, registro):
@@ -4607,43 +4762,9 @@ def scrivi_il_primo(a, dati, righe, bin_dir, impronte):
         print(F('nessun_agente_di', cli=CLI_NOMI.get(cli_voluta, cli_voluta)))
     with open(a.primo, 'w', encoding='utf-8') as f:
         f.write(primo)
+GESTI = {'posta-ruolo': posta_ruolo, 'casa': casa, 'invia-casa': invia_casa, 'memorie-casa': memorie_casa, 'giudica-casa': giudica_casa, 'mie-qwen': unisci_mie_qwen, 'mie-codex': unisci_mie_codex, 'pulizia': pulizia, 'errori-registra': errori_registra, 'errori': errori, 'pulizia-codex': pulizia_codex, 'pulizia-opencode': pulizia_opencode, 'pulizia-grok': pulizia_grok, 'installa-agente': installa_agente, 'modello-gratuito': modello_gratuito}
 
-def main():
-    if sys.argv[1:2] == ['posta-ruolo']:
-        return posta_ruolo(sys.argv[2:])
-    if sys.argv[1:2] == ['casa']:
-        return casa(sys.argv[2:])
-    if sys.argv[1:2] == ['invia-casa']:
-        return invia_casa(sys.argv[2:])
-    if sys.argv[1:2] == ['memorie-casa']:
-        return memorie_casa(sys.argv[2:])
-    if sys.argv[1:2] == ['giudica-casa']:
-        return giudica_casa(sys.argv[2:])
-    if sys.argv[1:2] == ['mie-qwen']:
-        return unisci_mie_qwen(sys.argv[2:])
-    if sys.argv[1:2] == ['mie-codex']:
-        return unisci_mie_codex(sys.argv[2:])
-    if sys.argv[1:2] == ['pulizia']:
-        return pulizia(sys.argv[2:])
-    if sys.argv[1:2] == ['errori-registra']:
-        return errori_registra(sys.argv[2:])
-    if sys.argv[1:2] == ['errori']:
-        return errori(sys.argv[2:])
-    if sys.argv[1:2] == ['pulizia-codex']:
-        return pulizia_codex(sys.argv[2:])
-    if sys.argv[1:2] == ['pulizia-opencode']:
-        return pulizia_opencode(sys.argv[2:])
-    if sys.argv[1:2] == ['pulizia-grok']:
-        return pulizia_grok(sys.argv[2:])
-    if sys.argv[1:2] == ['installa-agente']:
-        return installa_agente(sys.argv[2:])
-    if sys.argv[1:2] == ['modello-gratuito']:
-        return modello_gratuito(sys.argv[2:])
-    if sys.argv[1:2] == ['accetta']:
-        return accetta(os.path.expanduser(os.environ.get('DELMINIO_ESEGUIBILI') or '~/.config/delminio/eseguibili.json'))
-    if {'help', 'aiuto', '-h', '--help'} & set(sys.argv[1:]):
-        print(F('aiuto_persona'))
-        return 0
+def argomenti():
     ap = argparse.ArgumentParser(description=F('aiuto_descrizione'))
     errore = ap.error
 
@@ -4664,11 +4785,8 @@ def main():
     ap.add_argument('--vuoi', '--install', dest='vuoi', choices=list(CLI_NOMI), help=F('aiuto_vuoi'))
     ap.add_argument('--primo', help=F('aiuto_primo'))
     ap.add_argument('--bin', default=os.environ.get('DELMINIO_BIN') or '~/.local/bin')
-    ap.add_argument('--versioni', default=os.environ.get('DELMINIO_VERSIONI') or '~/.local/share/claude/versions')
-    ap.add_argument('--versioni-codex', default=os.environ.get('DELMINIO_VERSIONI_CODEX') or '~/.local/share/codex/versions')
-    ap.add_argument('--versioni-qwen', default=os.environ.get('DELMINIO_VERSIONI_QWEN') or '~/.local/share/qwen-code/versions')
-    ap.add_argument('--versioni-opencode', default=os.environ.get('DELMINIO_VERSIONI_OPENCODE') or '~/.local/share/delminio/opencode/versions')
-    ap.add_argument('--versioni-grok', default=os.environ.get('DELMINIO_VERSIONI_GROK') or '~/.local/share/delminio/grok/versions')
+    for cli in CLI_SUL_DISCO:
+        ap.add_argument('--versioni' + ('' if cli == 'claude' else '-' + cli), default=cartella_di_serie(cli))
     ap.add_argument('--registro', default=os.environ.get('DELMINIO_ESEGUIBILI') or '~/.config/delminio/eseguibili.json')
     a = ap.parse_args()
     if a.da:
@@ -4678,7 +4796,19 @@ def main():
                 setattr(a, 'url' if k == 'URL' else 'token_file', (shlex.split(v) or [''])[0])
     if not a.url or not a.token_file:
         ap.error(F('servono_url_token'))
-    bin_dir, versioni, registro = (os.path.expanduser(x) for x in (a.bin, a.versioni, a.registro))
+    return a
+
+def main():
+    if (gesto := GESTI.get((sys.argv[1:2] or [''])[0])):
+        return gesto(sys.argv[2:])
+    if sys.argv[1:2] == ['accetta']:
+        return accetta(os.path.expanduser(os.environ.get('DELMINIO_ESEGUIBILI') or '~/.config/delminio/eseguibili.json'))
+    if {'help', 'aiuto', '-h', '--help'} & set(sys.argv[1:]):
+        print(F('aiuto_persona'))
+        return 0
+    a = argomenti()
+    bin_dir, registro = (os.path.expanduser(x) for x in (a.bin, a.registro))
+    cartelle = {c: os.path.expanduser(getattr(a, 'versioni' if c == 'claude' else 'versioni_' + c)) for c in CLI_SUL_DISCO}
     _DIR_COMANDI[0] = cartella_dei_comandi(registro)
     prova = os.environ.get('DELMINIO_CLI_PROVA', '')
     mio = _leggi(registro)
@@ -4743,30 +4873,10 @@ def main():
         return comando_rinomina(a, righe, base, token)
     canali, esito = ({}, 0)
     if a.comando == 'stato':
-        return comando_stato(a, righe, canali, base, token, bin_dir, versioni, impronte, padroni, url, sp, prova, mio, registro)
-    if fcntl is not None:
-        try:
-            os.makedirs(os.path.dirname(registro) or '.', exist_ok=True)
-            lucchetto = open(registro + '.lock', 'w')
-            fcntl.flock(lucchetto, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            if not al_lancio or os.environ.get('DELMINIO_AL_LANCIO_ATTESO') or 'lucchetto' not in locals():
-                print(F('allinea_in_corso'))
-                return 0
-            print(F('al_lancio_attesa'), file=sys.stderr)
-            aspetta_il_lucchetto(lucchetto, registro)
-            lucchetto.close()
-            os.environ['DELMINIO_AL_LANCIO_ATTESO'] = '1'
-            sys.stderr.flush()
-            os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
-        else:
-            lavoro_via(registro)
-            if _del_file(registro) != letto and (not os.environ.get('DELMINIO_RILETTO')):
-                lucchetto.close()
-                os.environ['DELMINIO_RILETTO'] = '1'
-                sys.stdout.flush()
-                sys.stderr.flush()
-                os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
+        return comando_stato(a, righe, canali, base, token, bin_dir, cartelle, impronte, padroni, url, sp, prova, mio, registro)
+    lucchetto = uno_per_volta(registro, letto, al_lancio)
+    if lucchetto is False:
+        return 0
     if not righe and (not al_lancio):
         print(F('registro_vuoto_scegli'))
     os.makedirs(bin_dir, exist_ok=True)
@@ -4795,7 +4905,7 @@ def main():
         p = os.path.join(bin_dir, r['nome'])
         nomi.add(p)
         quota, nome_cli = (100.0 * i / quante, nomi_cli.get(r.get('cli') or 'claude', r.get('cli') or 'claude'))
-        if not cli_qui(r.get('cli') or 'claude', versioni, os.path.expanduser(a.versioni_codex), prova, os.path.expanduser(a.versioni_qwen), mio.get('cli_volute') or (), os.path.expanduser(a.versioni_opencode), os.path.expanduser(a.versioni_grok)):
+        if not cli_qui(r.get('cli') or 'claude', cartelle, prova, mio.get('cli_volute') or ()):
             senza_cli.add(r['nome'])
             print(F('senza_cli_qui', nome=r['nome'], cli=r.get('cli') or 'claude'))
             continue
@@ -4810,7 +4920,8 @@ def main():
             voluta = versione_voluta(r, canali)
             avanza(quota, F('passo_controllo', nome=r['nome'], cli=nome_cli, versione=voluta), subito=True)
             su = lambda f, t, q=quota, n=nome_cli, vv=voluta, nn=r['nome']: avanza(q + 90.0 / quante * (f / t if t else 0), F('passo_scarico', nome=nn, cli=n, versione=vv, mb=f // 1000000) + (F('passo_di', mb=t // 1000000) if t else ''), parte=f / t if t else None)
-            cli = assicura_codex(voluta, os.path.expanduser(a.versioni_codex), prova, su=su) if r.get('cli') == 'codex' else assicura_qwen(voluta, os.path.expanduser(a.versioni_qwen), prova, su=su) if r.get('cli') == 'qwen' else assicura_opencode(voluta, os.path.expanduser(a.versioni_opencode), prova, su=su) if r.get('cli') == 'opencode' else assicura_grok(voluta, os.path.expanduser(a.versioni_grok), prova, su=su) if r.get('cli') == 'grok' else assicura_cli(voluta, versioni, prova, su=su)
+            di_chi = r.get('cli') if r.get('cli') in CLI_SUL_DISCO else 'claude'
+            cli = CLI_SUL_DISCO[di_chi][2](voluta, cartelle[di_chi], prova, su=su)
             if personaggio(r) and r.get('cli') in ('claude', 'qwen'):
                 assicura_canale(a.url, token, r['porta'])
                 if r.get('cli') == 'claude':
@@ -4820,100 +4931,25 @@ def main():
             esito = 1
             continue
         binari.setdefault(r.get('cli') or 'claude', set()).add(cli)
-        browser = {}
-        if (r.get('scelte') or {}).get('browser') == 'acceso' and r.get('cli') == 'claude' and (not prova):
-            try:
-                if al_lancio:
-                    browser = assicura_browser(os.path.expanduser(a.versioni_qwen), solo_se_pronto=True) or {}
-                    if not browser:
-                        print(F('browser_dopo', nome=r['nome']))
-                else:
-                    avanza(quota, F('passo_browser', nome=r['nome']), subito=True)
-                    browser = assicura_browser(os.path.expanduser(a.versioni_qwen))
-                if browser:
-                    browser_stato[r['nome']] = 'pronto'
-            except Exception as e:
-                browser_stato[r['nome']] = str(e)
-                print(F('browser_non_installato', nome=r['nome'], perche=e))
+        browser, esito_browser = browser_del_consulente(r, cartelle['qwen'], prova, al_lancio, lambda q=quota, n=r['nome']: avanza(q, F('passo_browser', nome=n), subito=True))
+        if esito_browser:
+            browser_stato[r['nome']] = esito_browser
         modello = next((m for m in (dati.get('modelli') or {}).get(r.get('cli') or 'claude', []) if m['id'] == r.get('modello')), {})
         promemoria = ((dati.get('promemoria') or {}).get('ambiente') or {}).get(r.get('cli') or 'claude') or {}
         promemoria = {k: v for k, v in promemoria.items() if k in PROMEMORIA_AMMESSI}
         da_lanciare = {**r, '_contesto': modello.get('contesto') or {}, '_promemoria': promemoria, '_fornitori': dati.get({'opencode': 'fornitori_opencode', 'grok': 'fornitori_grok'}.get(r.get('cli'), 'fornitori_qwen')) or {}, '_skill': dati.get('skill_scelte') or [], '_browser': browser, '_base': dati.get('parametri_base') or {}}
-        testo = wrapper(da_lanciare, cli, a.modo, a.url, os.path.expanduser(a.token_file))
-        ora = _del_file(p)
-        if ora is not None and p not in impronte:
-            print(F('non_di_delminio', percorso=p))
+        try:
+            com_e = scrivi_il_comando(p, r['nome'], da_lanciare, cli, voluta, a, url, sp, padroni, impronte, registro)
+        except Exception as e:
+            print(f"❌ {r['nome']}: {e}")
             esito = 1
             continue
-        if ora is not None and impronte.get(p) != ora:
-            print(F('toccato_resta', percorso=p))
+        if com_e == 'non_nostro':
+            esito = 1
+        if com_e != 'scritto':
             continue
-        if a.modo == 'kit' and (not a.converti) and (ora != _impronta(testo)) and _di_casa(p):
-            testo = wrapper(da_lanciare, cli, 'casa', a.url, os.path.expanduser(a.token_file))
-        chi = padroni.get(p) or []
-        altri = [u for u in chi if u != url]
-        if ora is not None and altri and (not e_smistatore(p)) and (ora == _impronta(testo)):
-            if url not in chi:
-                chi.append(url)
-            sp.setdefault('cli', {})[p] = voluta
-            continue
-        if ora is not None and (altri or e_smistatore(p)):
-            q = comando_dello_spazio(url, r['nome'])
-            gia = _del_file(q)
-            if gia is not None and impronte.get(q) not in (None, gia):
-                print(F('toccato_resta', percorso=q))
-                continue
-            vecchio = None
-            if gia is not None:
-                with open(q, encoding='utf-8') as f:
-                    vecchio = f.read()
-            prima = (sp.get('cli') or {}).get(p)
-            sp.setdefault('cli', {})[p] = voluta
-            if url in chi and gia == _impronta(testo) and e_smistatore(p):
-                continue
-            if dividi(p, url, testo, padroni, impronte):
-                print(F('smistato', nome=r['nome'], spazi=', '.join((come_si_chiama(u) for u in padroni[p]))))
-            cambiate = _nel_diario(registro, q, prima, voluta, vecchio, testo)
-            if gia is None:
-                print(F('scritto', percorso=q, versione=voluta))
-            elif gia != _impronta(testo):
-                print(F('rinfrescato', percorso=q, versione=voluta, righe=cambiate) if prima == voluta else F('aggiornato', percorso=q, prima=prima or '?', versione=voluta))
-            continue
-        padroni[p] = [url] + altri
-        prima = (sp.get('cli') or {}).get(p)
-        sp.setdefault('cli', {})[p] = voluta
-        if ora == _impronta(testo):
-            continue
-        vecchio = None
-        if ora is not None:
-            try:
-                with open(p, encoding='utf-8') as f:
-                    vecchio = f.read()
-            except (OSError, UnicodeDecodeError):
-                pass
-        with open(p + '.nuovo', 'w', encoding='utf-8') as f:
-            f.write(testo)
-        os.chmod(p + '.nuovo', 493)
-        os.replace(p + '.nuovo', p)
-        impronte[p] = _impronta(testo)
-        cambiate = _nel_diario(registro, p, prima, voluta, vecchio, testo)
-        if ora is None:
-            print(F('scritto', percorso=p, versione=voluta))
-        elif prima == voluta:
-            print(F('rinfrescato', percorso=p, versione=voluta, righe=cambiate))
-        else:
-            print(F('aggiornato', percorso=p, prima=prima or '?', versione=voluta))
         avanza(100.0 * (i + 1) / quante, F('passo_scritto', nome=r['nome'], cli=nome_cli, versione=voluta), subito=True)
-    for p in [x for x in impronte if x not in nomi and os.path.dirname(x) == bin_dir]:
-        chi = padroni.get(p) or []
-        if url not in chi:
-            continue
-        sp.get('cli', {}).pop(p, None)
-        com_e = lascia_il_nome(p, url, padroni, impronte)
-        if com_e == 'tolto':
-            print(F('tolto', percorso=p))
-        elif com_e in ('altri', 'tornato'):
-            print(F('lasciato_ad_altri', percorso=p, spazi=', '.join(padroni.get(p) or [])))
+    lascia_le_tolte(nomi, bin_dir, url, sp, padroni, impronte)
     if righe:
         sp['rifiutato'] = False
     mio['accettati'], sp['fermi'] = (sorted(accettati), fermi)
@@ -4923,20 +4959,20 @@ def main():
     lavoro_via(registro)
     barra_via()
     if esito == 0 and righe and (not prova):
-        pota(bin_dir, [versioni] + [os.path.expanduser(c) for c in (a.versioni_codex, a.versioni_qwen, a.versioni_opencode, a.versioni_grok)], nudo(bin_dir, versioni))
+        pota(bin_dir, list(cartelle.values()), nudo(bin_dir, cartelle['claude']))
     ferme = {x['nome'] for x in fermi}
-    r = riferisci(base, token, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme, browser=browser_stato)
+    r = riferisci(base, token, righe, impronte, bin_dir, cartelle['claude'], dati.get('impronta', ''), sp.get('cli'), senza_cli=senza_cli, da_accettare=ferme, browser=browser_stato)
     installate = {c for c, percorsi in binari.items() if not prova and any((os.path.isfile(p) and os.access(p, os.X_OK) for p in percorsi))}
     if a.modo == 'kit' and (not al_lancio) and ('codex' in installate):
         presenti = (p for p in binari['codex'] if os.path.isfile(p) and os.access(p, os.X_OK))
         cli = max(presenti, key=lambda p: _v(os.path.basename(os.path.dirname(os.path.dirname(p)))))
         aggiorna_plugin_codex(url, cli)
-    if richiesta(base, token, r, righe, impronte, bin_dir, versioni, dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme, browser=browser_stato, senza_cli=senza_cli, installate=installate) and (not os.environ.get('DELMINIO_RIALLINEATO')):
+    if richiesta(base, token, r, righe, impronte, bin_dir, cartelle['claude'], dati.get('impronta', ''), sp.get('cli'), mio=mio, file_mio=registro, da_accettare=ferme, browser=browser_stato, senza_cli=senza_cli, installate=installate) and (not os.environ.get('DELMINIO_RIALLINEATO')):
         os.environ['DELMINIO_RIALLINEATO'] = '1'
         sys.stdout.flush()
         os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:])
-    cartelle = [os.path.realpath(os.path.expanduser(c)) for c in os.environ.get('PATH', '').split(os.pathsep) if c]
-    if righe and os.path.realpath(bin_dir) not in cartelle:
+    nel_path = [os.path.realpath(os.path.expanduser(c)) for c in os.environ.get('PATH', '').split(os.pathsep) if c]
+    if righe and os.path.realpath(bin_dir) not in nel_path:
         print(F('fuori_dal_path', cartella=bin_dir))
     if a.primo:
         scrivi_il_primo(a, dati, righe, bin_dir, impronte)
