@@ -7,6 +7,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.40.0 — 30 December 2026
+
+- **New**: what you delete from the [Vault](https://delminio.com/en/guide/vault#the-trash), a secret or the whole vault, stays in a trash for 30 days, encrypted. A device that held the key, or the recovery code, brings it back.
+- **Improved**: deleting the vault is at the bottom of “Who holds the key”, away from anyone who is just entering. The button lights up after you type “DELETE EVERYTHING”, and if another admin can open the vault they must approve, even after you removed their devices.
+- **Improved**: deleting a secret and removing a device ask for the passkey, and anyone whose device is removed gets a notification.
+- **Improved**: before you take the role, or the account, away from the only person who can open the vault, Delminio says so and asks you to confirm.
+- **Fixed**: in Delminio Enterprise, a second admin entering a vault that was still empty made its key again: the first one was locked out, and the recovery code they had just saved stopped working. Now they receive the key like everyone else.
+
 ### 2.39.0 — 29 December 2026
 
 - **New**: in Delminio Enterprise, anyone you make an admin or a delegate gets into the [Vault](https://delminio.com/en/guide/vault#another-admin) with no further approval. You confirm once with your passkey, when you give them the role or invite them: the key reaches them by itself, even if your phone is off.
