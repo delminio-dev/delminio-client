@@ -28,6 +28,12 @@ fatti = []
 GUARDIA_SECONDI = 120
 
 
+def file_del_commit():
+    ""
+    r = subprocess.run(["git", "diff", "--cached", "--name-only", "--no-renames", "-z"], capture_output=True)
+    return [x for x in r.stdout.decode("utf-8", "replace").split("\0") if x]
+
+
 def manda(percorso, dati):
     req = urllib.request.Request(os.environ["DELMINIO_U"] + percorso, data=json.dumps(dati).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + os.environ["DELMINIO_T"],
@@ -60,13 +66,19 @@ for lk in duri:
         rc, uscita = 127, ""
     fatti.append({"codice": lk["codice"], "comando": lk["comando"], "uscita": rc})
     if rc == 0:
+        if lk.get("eccezione_aperta"):
+            try:
+                manda("/api/lock/rispettata", {"codice": lk["codice"], "file": file_del_commit()})
+            except Exception:
+                pass
         continue
     if rc in (126, 127) and not fermo_cieco:
         uscita = F("controllo_non_parte_breve", comando=lk["comando"])
         fermo_cieco = F("guardia_non_parte_fermo", codice=lk["codice"], comando=lk["comando"])
         cieco(lk, "non_parte")
     try:
-        r = manda("/api/lock/violazione", {"codice": lk["codice"], "uscita": uscita[-4000:], "sessione": sys.argv[1]})
+        r = manda("/api/lock/violazione", {"codice": lk["codice"], "uscita": uscita[-4000:], "sessione": sys.argv[1],
+                                           "file": file_del_commit()})
     except urllib.error.HTTPError as e:
         print(F("lock_grida_errore", codice=lk["codice"], codice_http=e.code), file=sys.stderr)
         r = {"esito": "avviso"}

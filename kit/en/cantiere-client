@@ -322,6 +322,8 @@ COMANDI = {
         "open": "apri",
         "proponi": "proponi",
         "propose": "proponi",
+        "remade": "rifatta",
+        "rifatta": "rifatta",
         "windows": "finestre"
     },
     "client": {

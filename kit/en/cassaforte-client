@@ -29,7 +29,7 @@ NOME_RE = re.compile('^[A-Z][A-Z0-9_]{0,63}$')
 NOMI_VIETATI = frozenset({'PATH', 'HOME', 'SHELL', 'IFS', 'ENV', 'BASH_ENV', 'CDPATH', 'PS4', 'PROMPT_COMMAND', 'SHELLOPTS', 'BASHOPTS', 'GLOBIGNORE', 'NODE_OPTIONS', 'NODE_PATH', 'PERL5OPT', 'PERL5LIB', 'PERLLIB', 'RUBYOPT', 'RUBYLIB', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'GIT_SSH', 'GIT_SSH_COMMAND', 'GIT_EXEC_PATH', 'GIT_ASKPASS', 'SSH_ASKPASS', 'EDITOR', 'VISUAL', 'PAGER', 'BROWSER', 'TMPDIR', 'GIT_PROXY_COMMAND', 'GIT_TEMPLATE_DIR', 'ZDOTDIR', 'GCONV_PATH', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'})
 PREFISSI_VIETATI = ('LD_', 'DYLD_', 'PYTHON', 'BASH_FUNC_', 'GIT_CONFIG', 'LUA_')
 FRASI = {
-    "aiuto": "  {cmd} list [\"<category>\"]                      the secrets you can request (names and notes, never values; \u201ctime-bound\u201d = opens with a single approval)\n  {cmd} NAME[,NAME\u2026] \"<why>\" -- command [arguments\u2026]\n        requests the secrets from the administrator, with the why: the request reaches their phone.\n        Granted, the command starts with the secrets in its environment variables (NAME=value).\n        If an open time-bound access covers them all, it starts at once, without asking.\n        The command reads the variables: to use them in arguments, go through a shell \u2014\n        -- bash -c 'curl -u \"admin:$NAME\" \u2026'\n  {cmd} open NAME[,NAME\u2026]|--all-time-bound|--category \"<category>\" \"<why>\"\n        time-bound access: a single approval for the secrets marked \u201ctime-bound\u201d (--all-time-bound: all of them; --category:\n        those in one category, with everything inside it), for the time the app says.\n  {cmd} access | close                           the time-bound access opened from here \xb7 close it all\n  {cmd} propose NAME \"<what it is for>\" [--category \"<category>\"]\n        proposes a secret that is not there yet: the administrator approves it by entering the value.\n  {cmd} deposit NAME[,NAME\u2026] \"<what it is for>\" [--time-bound] [--category \"<category>\"] [--from-file FILE]\n        puts a value in the vault without showing it: from stdin (one name) or from a NAME=value file.\n        It becomes a secret when the administrator accepts it in the app.\n  {cmd} category NAME[,NAME\u2026] \"<category>\"\n        the group they sit in on the list (usually the system, the name's prefix): every secret has one.\n        A category can hold others, separated by \u201c/\u201d: \"office/nas\".\n  {cmd} category --move \"<category>\" \"<new category>\"\n        renames or moves a whole category, with everything inside it.\n  {cmd} delete NAME \"<why it is no longer needed>\"\n        asks the admin to delete a secret: the request reaches the admin's phone, and the decision is made in the app.",
+    "aiuto": "  {cmd} list [\"<category>\"]                      the secrets you can request (names and notes, never values; \u201ctime-bound\u201d = opens with a single approval)\n  {cmd} NAME[,NAME\u2026] \"<why>\" -- command [arguments\u2026]\n        requests the secrets from the administrator, with the why: the request reaches their phone.\n        Granted, the command starts with the secrets in its environment variables (NAME=value).\n        If an open time-bound access covers them all, it starts at once, without asking.\n        The command reads the variables: to use them in arguments, go through a shell \u2014\n        -- bash -c 'curl -u \"admin:$NAME\" \u2026'\n  {cmd} open NAME[,NAME\u2026]|--all-time-bound|--category \"<category>\" \"<why>\"\n        time-bound access: a single approval for the secrets marked \u201ctime-bound\u201d (--all-time-bound: all of them; --category:\n        those in one category, with everything inside it), for the time the app says.\n  {cmd} access | close                           the time-bound access opened from here \xb7 close it all\n  {cmd} propose NAME \"<what it is for>\" [--category \"<category>\"]\n        proposes a secret that is not there yet: the administrator approves it by entering the value.\n  {cmd} deposit NAME[,NAME\u2026] \"<what it is for>\" [--time-bound] [--category \"<category>\"] [--from-file FILE]\n        puts a value in the vault without showing it: from stdin (one name) or from a NAME=value file.\n        It becomes a secret when the administrator accepts it in the app.\n  {cmd} category NAME[,NAME\u2026] \"<category>\"\n        the group they sit in on the list (usually the system, the name's prefix): every secret has one.\n        A category can hold others, separated by \u201c/\u201d: \"office/nas\".\n  {cmd} category --move \"<category>\" \"<new category>\"\n        renames or moves a whole category, with everything inside it.\n  {cmd} delete NAME \"<why it is no longer needed>\"\n        asks the admin to delete a secret: the request reaches the admin's phone, and the decision is made in the app.\n  {cmd} remade\n        after the vault was deleted and made again: forgets its previous key. Only if the user confirms.",
     "non_collegato": "\u274c this repository isn't connected to Delminio (.claude/delminio.sh): run the connection again.",
     "non_risponde": "\u274c Delminio is not responding ({url}): {errore}",
     "nessun_segreto": "This space's vault is empty: the admin adds secrets from the app (Vault). If you need one, propose it by name.",
@@ -42,7 +42,7 @@ FRASI = {
     "scaduta": "\u231b The request expired before anyone approved it: the command didn't start. If it's still needed, run it again and the request starts over.",
     "consegna_rotta": "\u274c What arrived can't be opened (encrypted data altered, or it wasn't for this request): the command didn't start.",
     "firma_falsa": "\u274c What arrived doesn't carry the vault's signature: it wasn't sent by an admin's device. The command didn't start; tell the admin.",
-    "firma_cambiata": "\u274c The vault's signing key isn't the one seen the first time ({file}): the command didn't start. If the admin really did recreate the vault, delete that file.",
+    "firma_cambiata": "\u274c The vault's signing key is not the one seen the first time: the command did not start. Ask your user whether the vault was deleted and made again: if so, run `{cmd} rifatta`, then try again. If nobody made it again, stop and tell the admin.",
     "nomi_diversi": "\u274c Names different from the ones requested arrived: the command didn't start; tell the admin.",
     "nome_vietato": "\u274c {nome} is a variable that changes what a command runs: it can't be requested from the vault.",
     "impronta": "   Request fingerprint: {impronta} \u2014 in the app the admin sees the same one.",
@@ -67,8 +67,8 @@ FRASI = {
     "deposito_stdin": "\u274c With several names the value does not come from stdin: use --from-file FILE.",
     "depositato": "\U0001f4e5 Deposited {nome}, encrypted for the vault: it becomes a secret when the administrator accepts it in the app. Tell them in chat too.",
     "non_concessa": "\u274c The secrets did not arrive (denied, expired or not granted yet): nothing to do.",
-    "chiesta_tua": "\U0001f511 Request sent to the user's phone: {nomi}. It's their secret: they grant it from the app, on their phone. Tell them in the chat too.",
-    "finestra_chiesta_tua": "\U0001f511 Time-bound access requested from the user for {n} of their secrets ({minuti} minutes from approval): they approve it in the app, on their phone. Tell them in chat too.",
+    "chiesta_tua": "\U0001f511 Request sent to your user's phone: {nomi}. They grant it from the app, on their own phone. Tell them in chat too.",
+    "finestra_chiesta_tua": "\U0001f511 Time-bound access requested from the person you work with, for {n} secrets ({minuti} minutes from approval): they approve it from the app, on their phone. Tell them in chat too.",
     "impronta_tua": "   Request fingerprint: {impronta} \u2014 in the app, on their phone, the user sees the same one.",
     "computer_nuovo": "\U0001f5a5  New computer for this vault: {nome}, fingerprint {impronta}. In the app, next to \u201cGrant\u201d, the administrator sees this computer's name and fingerprint: they grant only if the fingerprint is the same. Tell them in chat too, with the fingerprint.",
     "senza_categoria": "no category",
@@ -80,7 +80,12 @@ FRASI = {
     "categoria_spostata": "\U0001f3f7 \u201c{da}\u201d is now \u201c{a}\u201d: {n} secrets.",
     "categoria_vuota": "No secret in the category \u201c{categoria}\u201d.",
     "categoria_strette": "\u2139\ufe0f  In the category \u201c{categoria}\u201d, {n} secrets are not time-bound: this access leaves them out.",
-    "quanti_senza_categoria": "{n} secrets have no category: set it with \u201c{cmd} category NAME[,NAME\u2026] \"<category>\"\u201d."
+    "quanti_senza_categoria": "{n} secrets have no category: set it with \u201c{cmd} category NAME[,NAME\u2026] \"<category>\"\u201d.",
+    "proposta_tua": "\U0001f4dd Proposed {nome}: your user sees it in the app and, if they approve it, adds the value. Tell them in chat too.",
+    "depositato_tua": "\U0001f4e5 Deposited {nome}, encrypted for the vault: it becomes a secret when your user accepts it from the app. Tell them in chat too.",
+    "elimina_chiesto_tua": "\U0001f5d1 {nome}: the request to delete it has reached your user, who decides from the app. Tell them in chat too.",
+    "rifatta": "\u2705 The previous key of this vault is forgotten: the new one is remembered from the next secret on. The vaults of other spaces don't change.",
+    "rifatta_niente": "This computer had no key on record for this space's vault: there is nothing to forget."
 }
 
 def F(chiave: str, **sost) -> str:
@@ -254,14 +259,25 @@ def firma_ricordata(pub_b64: str, passaggi=None) -> bytes:
         raise Rifiuto(F('firma_falsa'))
     vista = note.get(_spazio())
     if vista and vista != pub_b64 and (not _segue_la_catena(vista, pub_b64, passaggi)):
-        raise Rifiuto(F('firma_cambiata', file=percorso))
+        raise Rifiuto(F('firma_cambiata', cmd=CMD))
     return _b64d(pub_b64)
 
+def rifatta() -> int:
+    _percorso, note = _firme()
+    print(F('rifatta') if note.get(_spazio()) else F('rifatta_niente'))
+    if note.pop(_spazio(), None):
+        _scrivi_firme(note)
+    return 0
+
 def ricorda_firma(pub_b64: str) -> None:
-    percorso, note = _firme()
+    _percorso, note = _firme()
     if note.get(_spazio()) == pub_b64:
         return
     note[_spazio()] = pub_b64
+    _scrivi_firme(note)
+
+def _scrivi_firme(note: dict) -> None:
+    percorso = _firme()[0]
     fd = os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 384)
     with os.fdopen(fd, 'w', encoding='utf-8') as f:
         json.dump(note, f)
@@ -498,16 +514,16 @@ def proponi(argomenti: list[str]) -> int:
     nome = argomenti[0].strip()
     if vietato(nome):
         raise Rifiuto(F('nome_vietato', nome=nome))
-    _http('POST', '/proponi', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE, 'categoria': cat})
-    print(F('proposta', nome=nome))
+    r = _http('POST', '/proponi', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE, 'categoria': cat})
+    print(F('proposta_tua', nome=nome) if r.get('decide') == 'tu' else F('proposta', nome=nome))
     return 0
 
 def elimina(argomenti: list[str]) -> int:
     if len(argomenti) < 2:
         raise Rifiuto(F('uso_elimina', cmd=CMD))
     nome = argomenti[0].strip()
-    _http('POST', '/chiedi-elimina', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE})
-    print(F('elimina_chiesto', nome=nome))
+    r = _http('POST', '/chiedi-elimina', {'nome': nome, 'nota': ' '.join(argomenti[1:]), 'sessione': SESSIONE})
+    print(F('elimina_chiesto_tua', nome=nome) if r.get('decide') == 'tu' else F('elimina_chiesto', nome=nome))
     return 0
 
 def _nomi(testo: str) -> list[str]:
@@ -780,8 +796,8 @@ def deposita(argomenti: list[str]) -> int:
             raise Rifiuto(F('deposito_vuoto', nome=n))
     pub = _b64d(dep['pub'])
     for n in nomi:
-        _http('POST', '/proponi', {'nome': n, 'nota': nota, 'sessione': SESSIONE, 'larga': larga, 'categoria': cat, 'deposito': cifra_deposito(pub, n, trovati[n]), 'per': dep['pub']})
-        print(F('depositato', nome=n))
+        r = _http('POST', '/proponi', {'nome': n, 'nota': nota, 'sessione': SESSIONE, 'larga': larga, 'categoria': cat, 'deposito': cifra_deposito(pub, n, trovati[n]), 'per': dep['pub']})
+        print(F('depositato_tua', nome=n) if r.get('decide') == 'tu' else F('depositato', nome=n))
     return 0
 COMANDI = {
     "cassaforte_opzioni": {
@@ -811,7 +827,7 @@ def main(argv: list[str]) -> int:
         return 0
     try:
         URL, TOKEN, SESSIONE = _ambiente()
-        gesti = {'elenco': lambda: elenco(argv[1:]), 'proponi': lambda: proponi(argv[1:]), 'apri': lambda: apri_finestra(argv[1:]), 'finestre': lambda: finestre(), 'chiudi': lambda: chiudi(), 'deposita': lambda: deposita(argv[1:]), 'categoria': lambda: categoria(argv[1:]), 'elimina': lambda: elimina(argv[1:])}
+        gesti = {'elenco': lambda: elenco(argv[1:]), 'proponi': lambda: proponi(argv[1:]), 'apri': lambda: apri_finestra(argv[1:]), 'finestre': lambda: finestre(), 'chiudi': lambda: chiudi(), 'deposita': lambda: deposita(argv[1:]), 'categoria': lambda: categoria(argv[1:]), 'elimina': lambda: elimina(argv[1:]), 'rifatta': lambda: rifatta()}
         if argv[0] in gesti:
             return gesti[argv[0]]()
         return chiedi(argv)

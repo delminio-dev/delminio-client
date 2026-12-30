@@ -7,6 +7,18 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.41.0 — 30 December 2026
+
+- **New**: a request for a secret reaches the person who started the agent, if they can grant it: their phone rings, and the other [admins](https://delminio.com/en/guide/vault#when-an-agent-asks) aren't disturbed. If they open the Vault they find it folded, with the name of who decides it.
+- **New**: a [delegate](https://delminio.com/en/guide/vault#what-changes-for-the-delegate) works on their own. They add their own secrets, accept the ones their agent deposits, delete and recover them; their second phone receives the key from the first.
+- **New**: in Delminio Enterprise you can invite a person as a delegate from the start: the link carries the Vault's key too.
+- **Improved**: anyone who has entered the Vault sees it straight away, with the requests at the top. Before, the notifications screen covered everything until they completed or skipped it.
+- **Improved**: if your devices don't receive notifications, the Vault tells you, even when another admin receives them.
+- **Improved**: when a vault has been deleted and made again, the agent asks you and carries on with a single command. Before, it told you to delete a file, which also held the vaults of other spaces.
+- **Improved**: when a [protected decision](https://delminio.com/en/guide/protected-decisions#exceptions) blocks a commit or a command, you no longer get a notification for every stop. The agent fixes it and carries on; if the work has to go through as it is, it asks for the exception and writes you the reason. Anyone who commits by hand asks for it in the app.
+- **Improved**: an exception request closes by itself when the same files pass the check, or when the decision no longer blocks. Before, it stayed open, and approving it later let the next mistake through.
+- **Fixed**: when a decision blocks a commit or a command, the agent also receives the alternative written in the decision. Before, it only received it for third-party data.
+
 ### 2.40.0 — 30 December 2026
 
 - **New**: what you delete from the [Vault](https://delminio.com/en/guide/vault#the-trash), a secret or the whole vault, stays in a trash for 30 days, encrypted. A device that held the key, or the recovery code, brings it back.
