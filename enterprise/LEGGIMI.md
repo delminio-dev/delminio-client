@@ -87,8 +87,8 @@ spazio ne tiene già altri, chiede se è lo stesso progetto.
 ## Le funzioni, e cosa è vostro
 
 Delminio parte con una base di funzioni. In Impostazioni → Il progetto → **Funzioni** l'amministratore spegne ciò che al
-progetto non serve — la consegna verificata, più agenti insieme, la revisione
-della memoria, le decisioni protette, il Backlog: spenta, una funzione tace, e la sua regola non arriva più
+progetto non serve — la consegna verificata, più agenti insieme, le revisioni,
+le decisioni protette, il Backlog: spenta, una funzione tace, e la sua regola non arriva più
 agli agenti.
 
 Le memorie che Delminio porta sono di due specie. Le **regole di Delminio**

@@ -7,6 +7,11 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.41.1 — 30 December 2026
+
+- **Improved**: the two default [reviews](https://delminio.com/en/guide/memory-review) have names that don't get mixed up: the “codebase review” and the one of the “memories”. The first was called “memory review”, and they looked like the same one. If you had given it a name of your own, it stays.
+- **Fixed**: when it suggests a review, the agent calls it by its name. Before, from the second time on, the name didn't reach it, and two different reviews looked the same to you.
+
 ### 2.41.0 — 30 December 2026
 
 - **New**: a request for a secret reaches the person who started the agent, if they can grant it: their phone rings, and the other [admins](https://delminio.com/en/guide/vault#when-an-agent-asks) aren't disturbed. If they open the Vault they find it folded, with the name of who decides it.

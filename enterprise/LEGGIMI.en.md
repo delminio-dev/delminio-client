@@ -30,7 +30,7 @@ An installation holds one or more spaces, as many as the licence allows. Each sp
 
 ## Features, and what's yours
 
-Delminio starts with a set of features. In Settings → **Features**, the admin switches off what the project doesn't need — the verified handoff, multiple agents, the memory review, protected decisions, the Backlog. Switched off, a feature goes quiet, and its rule no longer reaches the agents.
+Delminio starts with a set of features. In Settings → **Features**, the admin switches off what the project doesn't need — the verified handoff, multiple agents, the reviews, protected decisions, the Backlog. Switched off, a feature goes quiet, and its rule no longer reaches the agents.
 
 The memories Delminio brings come in two kinds. **Delminio's rules** describe a feature: they aren't edited, and every new version updates them. Whatever applies only to you goes in their **project addendum** (“<title> — project addendum”), which the agents receive right after the rule. The **default** memories — the map, why the project exists, when to split code, the model's traps — are yours from the first day: you change them and delete them, and Delminio doesn't touch them again.
 
