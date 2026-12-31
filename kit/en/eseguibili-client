@@ -4512,7 +4512,8 @@ def _plugin_opencode(radice, progetto, carte):
                 carte.append(carta)
         for nome_conf in ('opencode.json', 'opencode.jsonc'):
             conf = _jsonc(os.path.join(cartella, nome_conf))
-            for pacchetto in conf.get('plugin') if isinstance(conf.get('plugin'), list) else []:
+            voci = conf.get('plugin') or conf.get('plugins')
+            for pacchetto in voci if isinstance(voci, list) else []:
                 m = re.fullmatch('(@?[\\w.-]+(?:/[\\w.-]+)?)(?:@([\\w.^~<>=-]+))?', str(pacchetto))
                 if m:
                     carte.append(_carta_plugin('opencode', m.group(1), '', versione=m.group(2) or '', acceso=True, livello=livello, dove=dove, origine='npm:' + m.group(1)))

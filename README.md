@@ -9,7 +9,7 @@
 <p align="center">Persistent memory and rules for Claude Code, Codex, Grok Build, Qwen Code and OpenCode.<br>Every session picks up where the last one stopped, and stops where you tell it to.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.41.1-1f2937" alt="version 2.41.1">
+  <img src="https://img.shields.io/badge/version-2.41.2-1f2937" alt="version 2.41.2">
   <img src="https://img.shields.io/badge/releases-signed-15803d" alt="signed releases">
   <img src="https://img.shields.io/badge/licence-source--available-6b7280" alt="source-available licence">
   <img src="https://img.shields.io/badge/cloud-hosted%20in%20the%20EU-1d4ed8" alt="cloud hosted in the EU">
@@ -33,7 +33,7 @@ Delminio is in open beta, free for the whole beta. [Create your space](https://d
 
 ## Latest
 
-**226 versions since 11 October 2026.** Among the big ones:
+**227 versions since 11 October 2026.** Among the big ones:
 
 - **24 December 2026 · Grok Build** joins Claude Code, Codex, Qwen Code and OpenCode, on the same memory.
 - **24 December 2026 · A plugin for Claude Code** connects a project: one command, then one sentence to your agent.

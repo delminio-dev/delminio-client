@@ -7,6 +7,14 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.41.2 — 31 December 2026
+
+- **Fixed**: a secret deleted on its own can be recovered from the [trash](https://delminio.com/en/guide/vault#the-trash) even if the vault is deleted or made again afterwards. Before, it stayed in the list, but nothing could open it any more.
+- **Fixed**: in Delminio Enterprise, an admin who doesn't have access to the [Vault](https://delminio.com/en/guide/vault#another-admin) yet can no longer add a delegate, who received the key in their place.
+- **Improved**: in Delminio Enterprise, when you change the [password](https://delminio.com/en/guide/access#the-teams-accounts) of someone who opens the Vault, Delminio asks for your passkey. Without that confirmation, their new devices don't receive the key; the ones already in keep working.
+- **Fixed**: in Delminio Enterprise, the number on the Vault in the menu counts only what is waiting for you. Before, it also counted devices that were already in.
+- **Fixed**: a very long command, checked by the [protected decisions](https://delminio.com/en/guide/protected-decisions), no longer slows Delminio down for everyone.
+
 ### 2.41.1 — 30 December 2026
 
 - **Improved**: the two default [reviews](https://delminio.com/en/guide/memory-review) have names that don't get mixed up: the “codebase review” and the one of the “memories”. The first was called “memory review”, and they looked like the same one. If you had given it a name of your own, it stays.

@@ -29,7 +29,7 @@ const comeClaude = (strumento, a) =>
   /^automation_(create|update)$/.test(strumento) && a?.action?.type === "shell"
     ? ["Bash", (x) => ({ command: String(x.action.command || "") })]
     : COME_CLAUDE[strumento] || [strumento, (x) => x]
-const ROTTE_CHE_SCRIVONO = /^(?:(?:POST|DELETE) \/api\/worktree|(?:POST|PATCH) \/api\/experimental\/automation(?:\/[^/]+)?|PATCH \/api\/project\/[^/]+)$/
+const ROTTE_CHE_SCRIVONO = /^(?:(?:POST|DELETE) \/api\/worktree|(?:POST|PATCH) \/api\/experimental\/automation(?:\/[^/?#]+)?|PATCH \/api\/project\/[^/?#]+)\/?(?:[?#].*)?$/
 const conMotivo = (errore) => {
   const b = errore?.error
   if (b?._tag !== "Permission.BlockedError" || !Array.isArray(b.rules)) return null
