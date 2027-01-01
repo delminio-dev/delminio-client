@@ -173,6 +173,37 @@ def _fonti_lungo(x):
     if isinstance(x, dict) and x.get('type') == 'text':
         return len(x.get('text') or '')
     return len(json.dumps(x, ensure_ascii=False))
+_TIPI_COMANDO = {'leggi': 'cat sed head tail less more awk nl jq wc cut sort uniq diff strings xxd', 'cerca': 'grep egrep fgrep rg ag ack find fd ls tree locate which', 'git': 'git gh glab', 'prove': 'pytest tox npm npx pnpm yarn bun deno cargo go make mvn gradle dotnet jest vitest ruff mypy eslint tsc', 'macchine': 'docker podman kubectl helm ssh scp rsync curl wget systemctl journalctl ps df du free ansible tofu terraform psql sqlite3', 'script': 'python python3 node ruby perl php bash sh zsh source uv poetry'}
+_TIPO_DI = {n: t for t, nomi in _TIPI_COMANDO.items() for n in nomi.split()}
+_COMANDO_MUTO = frozenset('cd echo printf export set unset true false : test [ [[ mkdir touch rm cp mv chmod chown sleep wait exit read local pwd fi done esac }'.split())
+_COMANDO_PRIMA = frozenset('sudo env time nohup exec command then do else if while until ! { ('.split())
+
+def _fonti_comando(argomenti):
+    riga = argomenti if isinstance(argomenti, str) else ''
+    if isinstance(argomenti, dict):
+        riga = argomenti.get('command') or argomenti.get('cmd') or ''
+    if isinstance(riga, list):
+        riga = str(riga[-1]) if len(riga) > 2 and str(riga[1]).startswith('-') else ' '.join(map(str, riga))
+    riga = str(riga)[:20000]
+    riga = re.sub('<<-?\\s*[\\x22\\x27]?(\\w+)[\\x22\\x27]?([^\\n]*)\\n.*?(?:\\n\\s*\\1(?=\\s|$)|$)', '\\2\\n', riga, flags=re.S)
+    riga = re.sub('\\\\\\n', ' ', riga)
+    riga = re.sub('\\x27[^\\x27]*\\x27|\\x22(?:\\\\.|[^\\x22\\\\])*\\x22', 'Q', riga)
+    tipi = []
+    for pezzo in re.split('&&|\\|\\||[;\\n]', riga):
+        if re.search('(?:^|[^0-9&>])>>?\\s*(?!/dev/null|&)\\S', pezzo):
+            continue
+        parole = pezzo.split('|')[0].split()
+        while parole and (parole[0] in _COMANDO_PRIMA or re.match('\\w+=', parole[0])):
+            parole.pop(0)
+        if parole and parole[0] == 'timeout':
+            parole = [x for x in parole[1:] if not re.match('-|\\d', x)]
+        if not parole or parole[0] in _COMANDO_MUTO or parole[0].startswith('#') or (parole[0] in ('for', 'case')):
+            continue
+        nome = parole[0].rsplit('/', 1)[-1]
+        tipo = _TIPO_DI.get(nome) or ('script' if re.search('\\.(?:sh|py|js|mjs|ts|rb)$', nome) or '/' in parole[0] else 'altro')
+        if tipo not in tipi:
+            tipi.append(tipo)
+    return 'comando:' + '+'.join(tipi or ['altro'])
 
 def _fonti_tool(nome, argomenti):
     nome = str(nome or '?')
@@ -181,7 +212,7 @@ def _fonti_tool(nome, argomenti):
         return 'delminio:' + str(op or nome.rsplit('__', 1)[-1])[:30]
     testo = argomenti if isinstance(argomenti, str) else json.dumps(argomenti, ensure_ascii=False)
     if nome in ('Bash', 'bash', 'exec_command', 'shell', 'exec', 'run_shell_command') or 'shell' in nome.lower():
-        return 'delminio:comando' if _COMANDO_DELMINIO.search(testo or '') else 'comando'
+        return 'delminio:comando' if _COMANDO_DELMINIO.search(testo or '') else _fonti_comando(argomenti)
     if nome.startswith('mcp__'):
         return 'mcp:' + nome.split('__')[1][:30]
     return 'tool:' + nome[:30]
@@ -191,7 +222,10 @@ def fonti_nuovo():
 
 def _fonti_pezzo(a, fonte, car):
     if car > 0:
-        a['pend'].append([fonte, int(car)])
+        testa, _, tipi = fonte.partition(':')
+        parti = [testa + ':' + x for x in tipi.split('+')] if testa == 'comando' and '+' in tipi else [fonte]
+        for f in parti:
+            a['pend'].append([f, car / len(parti)])
 
 def _fonti_risposta(a, ctx, pezzi):
     E = a['E']
