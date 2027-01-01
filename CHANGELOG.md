@@ -7,6 +7,10 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.41.4 — 1 January 2027
+
+- **Fixed**: when you change where a [team plugin](https://delminio.com/en/guide/plugins) comes from, computers move to the new one once the person has accepted it. Before, people who already had it stayed on the previous one, and on Grok Build the agent could start without it.
+
 ### 2.41.3 — 31 December 2026
 
 - **Improved**: the [Sign-offs](https://delminio.com/en/guide/change-sign-off) view says at once what it is, a check in your CI that stops the merge, and each card takes one or two lines. The rest opens in the guide, at the right paragraph, from the book symbol.

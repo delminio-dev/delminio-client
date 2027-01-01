@@ -486,6 +486,11 @@ def _sorgente(origine: str, cli: str) -> str:
         return origine[7:] if cli != 'qwen' else 'https://github.com/' + origine[7:]
     return origine
 
+def _altra_sorgente(miei: dict, chi: str, origine: str) -> bool:
+    if miei.get(chi) is True:
+        miei[chi] = origine
+    return chi in miei and miei[chi] != origine
+
 def _claude_installati(radice: str) -> dict:
     cfg = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
     try:
@@ -508,11 +513,16 @@ def squadra_plugin_claude(radice: str, chiave: str) -> int:
     except (OSError, ValueError, AttributeError):
         accesi = {}
     for pid, x in voluti.items():
+        origine = x['spec']['origine']
+        if _altra_sorgente(miei, pid, origine):
+            _claude('uninstall', pid, '--scope', 'local', cwd=radice)
+            miei.pop(pid)
+            c_e.pop(pid, None)
         if pid not in c_e:
-            _claude('marketplace', 'add', _sorgente(x['spec']['origine'], 'claude'), '--scope', 'local', cwd=radice)
+            _claude('marketplace', 'add', _sorgente(origine, 'claude'), '--scope', 'local', cwd=radice)
             if _claude('install', pid, '--scope', 'local', cwd=radice).returncode != 0:
                 continue
-            miei[pid] = True
+            miei[pid] = origine
         elif pid not in miei:
             continue
         per_tutti = not x['ruoli']
@@ -534,22 +544,32 @@ def _squadra_plugin_codex(casa: str) -> None:
     voluti = {f"{x['nome']}@{x['spec']['mercato']}": x for x in plugin_squadra(chiave, 'codex') if not x['ruoli']}
     stato = _installati(chiave)
     miei = stato.get('codex:' + casa) or {}
+    mercati = stato.get('codex-mercati:' + casa) or {}
     try:
         with open(os.path.join(casa, 'config.toml'), encoding='utf-8') as h:
             conf = h.read()
     except OSError:
         conf = ''
     for pid, x in voluti.items():
-        if f'[plugins."{pid}"]' in conf:
+        mercato, origine = (x['spec']['mercato'], x['spec']['origine'])
+        if _altra_sorgente(miei, pid, origine):
+            _codex(casa, 'remove', pid)
+            miei.pop(pid)
+        elif f'[plugins."{pid}"]' in conf:
+            if pid in miei:
+                mercati.setdefault(mercato, origine)
             continue
-        if f"[marketplaces.{x['spec']['mercato']}]" not in conf:
-            _codex(casa, 'marketplace', 'add', _sorgente(x['spec']['origine'], 'codex'))
+        if f'[marketplaces.{mercato}]' in conf and mercati.get(mercato) != origine:
+            _codex(casa, 'marketplace', 'remove', mercato)
+        if f'[marketplaces.{mercato}]' not in conf or mercati.get(mercato) != origine:
+            if _codex(casa, 'marketplace', 'add', _sorgente(origine, 'codex')).returncode == 0:
+                mercati[mercato] = origine
         if _codex(casa, 'add', pid).returncode == 0:
-            miei[pid] = True
+            miei[pid] = origine
     for pid in [k for k in miei if k not in voluti]:
         _codex(casa, 'remove', pid)
         miei.pop(pid)
-    stato['codex:' + casa] = miei
+    stato['codex:' + casa], stato['codex-mercati:' + casa] = (miei, mercati)
     _installati_scrivi(chiave, stato)
 
 def _squadra_plugin_qwen(casa: str) -> None:
@@ -562,15 +582,20 @@ def _squadra_plugin_qwen(casa: str) -> None:
     miei = stato.get('qwen:' + casa) or {}
     q = os.environ.get('DELMINIO_QWEN') or 'qwen'
     ambiente = {**os.environ, 'QWEN_HOME': casa}
+
+    def via(nome: str) -> None:
+        subprocess.run([q, 'extensions', 'uninstall', nome], env=ambiente, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+        miei.pop(nome)
     for nome, x in voluti.items():
+        if _altra_sorgente(miei, nome, x['spec']['origine']):
+            via(nome)
         if os.path.isdir(os.path.join(casa, 'extensions', nome)):
             continue
         r = subprocess.run([q, 'extensions', 'install', f"{_sorgente(x['spec']['origine'], 'qwen')}:{nome}", '--consent'], env=ambiente, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
         if r.returncode == 0:
-            miei[nome] = True
+            miei[nome] = x['spec']['origine']
     for nome in [k for k in miei if k not in voluti]:
-        subprocess.run([q, 'extensions', 'uninstall', nome], env=ambiente, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-        miei.pop(nome)
+        via(nome)
     stato['qwen:' + casa] = miei
     _installati_scrivi(chiave, stato)
 
@@ -682,15 +707,20 @@ def _squadra_plugin_grok(chiave: str, ruolo: str, casa: str) -> list[str]:
 
     def grok(*argomenti: str) -> bool:
         return subprocess.run([os.environ.get('DELMINIO_CLI') or 'grok', 'plugin', *argomenti], env={**os.environ, 'GROK_HOME': casa}, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL).returncode == 0
+    lasciate = set()
+    for nome in [n for n in miei if n not in voluti or _altra_sorgente(miei, n, voluti[n]['spec']['origine'])]:
+        grok('uninstall', nome, '--confirm')
+        lasciate.add(miei.pop(nome))
+    usate = set(miei.values()) | {x['spec']['origine'] for x in voluti.values()}
+    for origine in lasciate - usate - {True}:
+        grok('marketplace', 'remove', _sorgente(origine, 'grok'))
     for nome, x in voluti.items():
         if nome in miei:
             continue
-        grok('marketplace', 'add', _sorgente(x['spec']['origine'], 'grok'))
+        origine = x['spec']['origine']
+        grok('marketplace', 'add', _sorgente(origine, 'grok'))
         if grok('install', nome, '--trust'):
-            miei[nome] = True
-    for nome in [k for k in miei if k not in voluti]:
-        grok('uninstall', nome, '--confirm')
-        miei.pop(nome)
+            miei[nome] = origine
     stato['grok:' + casa] = miei
     _installati_scrivi(chiave, stato)
     return sorted(miei)
