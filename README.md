@@ -51,7 +51,7 @@ On Delminio Cloud you need the Android app. On Enterprise any phone's browser wi
 - **Work that comes back by itself.** A task waiting on another reopens when that one closes. A follow-up returns on the day you chose.
 - **One space per client.** Memories, tasks and decisions stay separate, and the folder decides which space you're in.
 - **Your memories in your git.** Connect a repository, and the shared ones are also text files you can read without Delminio.
-- **A check in your CI**, on request. On the files you choose, the merge waits for two people to sign, each with their own passkey. [`SIGNOFF.md`](SIGNOFF.md)
+- **A check in your CI.** On the files you choose, the merge waits for your signature, with a passkey. On a team, for two or more people's. [`SIGNOFF.md`](SIGNOFF.md)
 
 [Everything it does, by area](#everything-it-does)
 
@@ -77,7 +77,7 @@ Connecting doesn't touch your project's code and needs no admin rights. `delmini
 
 ## Everything it does
 
-The whole list, by area. Open the ones you care about. All of it is included during the beta, with change sign-off on request. Items marked Enterprise need your own server. What each plan will include is in [Pricing](https://delminio.com/en/pricing).
+The whole list, by area. Open the ones you care about. All of it is included during the beta. Items marked Enterprise need your own server. What each plan will include is in [Pricing](https://delminio.com/en/pricing).
 
 <details>
 <summary><b>Starting a session that already knows</b></summary>
@@ -313,9 +313,9 @@ It stops honest mistakes, not someone determined to get around it. Keep branch p
 </details>
 
 <details>
-<summary><b>Change sign-off</b> (on request)</summary>
+<summary><b>CI sign-off</b></summary>
 
-- **On the files you choose**: two people's sign-off, each with a passkey. The test results and the review are recorded.
+- **On the files you choose**: the merge waits for your signature, with a passkey, or for two or more people's on a team. The test results and the review are recorded.
 - **An agent can't sign.**
 - **The words the person used to ask for the change** stay tied to the commit.
 - **An unsigned change doesn't get merged**, once you make it a required check. Delminio writes the CI file for GitHub and Forgejo, and gives you the lines for GitLab.

@@ -7,6 +7,15 @@ What's new in Delminio, week by week: the main changes first, then every version
 
 Delminio also works with **Grok Build**, which brings together Grok's CLI and Cursor's: with your own `grok` as it is, or with a Delminio agent. **Change sign-offs** can be checked with the tools companies already use: an in-toto attestation for every commit and the report in .json too, and Delminio Enterprise is also signed with cosign, with SBOM and provenance. The **first start** begins with a single question, and the rest arrives when the project gives a reason for it. The Dashboard shows the tasks assigned to you, and anyone who loses their phone and recovery code can start the vault over. In Delminio Cloud you can also sign in with Google and with GitHub.
 
+### 2.45.0 — 2 January 2027
+
+- **New**: [change sign-offs](https://delminio.com/en/guide/change-sign-off) are in every space and on every plan, included, and off until the admin turns them on. Before, you asked for them with the licence.
+- **New**: a zone can ask for a single sign-off, from the person who guided the agent. On your own, on the files you choose, the merge waits for you; the report says that one person answers for it.
+- **Improved**: there are now three plans, **Free**, **Pro** and **Enterprise**. Pro is for one person or for a team, and the Team plan is gone. During the beta everything stays on and free.
+- **Improved**: the sign-off terms say what is written to GitHub and who runs the tests. If you had already turned sign-offs on, you accept the terms again.
+- **Fixed**: the result of a sign-off check is deleted after 90 days, even in spaces that no longer use the check.
+- **Fixed**: two openings at the same moment, in a space just created, no longer give an error.
+
 ### 2.44.0 — 2 January 2027
 
 - **Improved**: a new version of Claude Code, Codex, Qwen Code, OpenCode or Grok Build is suggested only if it works with Delminio, and [once a week at most](https://delminio.com/en/guide/agents#updating-the-cli) for each CLI. Every night we try the newly released ones: the agent starts with its role, the memory answers, the checks stop a forbidden command. Before, the notice could come back every day.

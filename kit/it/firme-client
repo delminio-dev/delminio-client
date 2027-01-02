@@ -106,6 +106,7 @@ FRASI = {
     "descr_commit": "Commit: {n} \xb7 file: {file}",
     "cita": "\xab{x}\xbb",
     "descr_assistito": "Con l'agente: {con}",
+    "zona_una": "Zona a firma {codice} \xab{cosa}\xbb: una persona, l'autore",
     "descr_zona": "Zona a firma {codice} \xab{cosa}\xbb: {servono} firme, rivede {chi}",
     "descr_chiunque": "chiunque nello spazio",
     "esito_pulita": "pulita",
@@ -164,6 +165,7 @@ FRASI = {
     "gov_zona_nata": "{quando} \u2014 {chi} crea la zona {codice}: {zona}",
     "gov_zona_ritirata": "{quando} \u2014 {chi} ritira la zona {codice}",
     "gov_zona_cambiata": "{quando} \u2014 {chi} cambia la zona {codice}: da {prima} a {dopo}",
+    "gov_zona_una": "{dove}, una firma, quella dell'autore, prove `{comando}`",
     "gov_zona_detta": "{dove}, {servono} firme, rivede {chi}, prove `{comando}`",
     "res_governo": "## Chi ha governato le firme",
     "res_unito_da": "Nel ramo principale da {chi}, il {quando} (lo dice git: chi unisce non passa da Delminio)",
@@ -661,7 +663,7 @@ def descrizione(a: list) -> int:
             zone[z['codice']] = z
         for x in k.get('controlli') or []:
             controlli[x['codice'], x['comando']] = x['uscita']
-        revisioni += k.get('revisioni') or []
+        revisioni += [(r, k.get('autore') or '') for r in k.get('revisioni') or []]
     stati = {}
     for c in commit:
         st, _ = esito(c)
@@ -671,11 +673,11 @@ def descrizione(a: list) -> int:
         out.append('- ' + F('descr_assistito', con=', '.join(sorted(assistiti))))
     for z in zone.values():
         chi = ', '.join(map(nome, z['firme'].get('persone') or [])) or F('descr_chiunque')
-        out.append('- ' + F('descr_zona', codice=z['codice'], cosa=z['cosa'], servono=z['firme']['servono'], chi=chi))
+        out.append('- ' + (F('zona_una', codice=z['codice'], cosa=z['cosa']) if z['firme']['servono'] == 1 else F('descr_zona', codice=z['codice'], cosa=z['cosa'], servono=z['firme']['servono'], chi=chi)))
     for (codice, comando), uscita in controlli.items():
         out.append('- ' + F('descr_controllo', codice=codice, comando=comando, uscita=uscita))
-    for r in revisioni:
-        out.append('- ' + F('descr_revisione', chi=nome(r['persona']) if r.get('persona') else F('chi_non_detto'), revisore=r['revisore'], esito=_esito_revisione(r), rilievi=r['rilievi'], indipendente=_indipendente(r)))
+    for r, autore in revisioni:
+        out.append('- ' + F('descr_revisione', chi=nome(r['persona']) if r.get('persona') else F('chi_non_detto'), revisore=r['revisore'], esito=_esito_revisione(r), rilievi=r['rilievi'], indipendente=_indipendente(r, autore)))
     out.append('- ' + F('descr_stati', stati=', '.join((f'{_nome_stato(k)} {v}' for k, v in sorted(stati.items())))))
     print('\n'.join(out))
     return 0
@@ -756,7 +758,7 @@ def _stato_in_catena(cid, fatti: dict) -> str:
     altri = {f.get('persona') for f in firme if f.get('significato') == 'revisione' and f.get('persona') != autore and any((r.get('persona') == f.get('persona') or ('persona' not in r and r.get('indipendente')) for r in revisioni))}
     for z in zone:
         possono = set((z.get('firme') or {}).get('persone') or ())
-        if len({p for p in altri if not possono or p in possono}) < max(int((z.get('firme') or {}).get('servono') or 0), 2) - 1:
+        if len({p for p in altri if not possono or p in possono}) < int((z.get('firme') or {}).get('servono') or 2) - 1:
             return 'da_firmare'
     return 'firmata'
 
@@ -927,6 +929,8 @@ def _governo(g: dict) -> str:
 
     def detta(z):
         f = z['firme']
+        if f.get('servono') == 1:
+            return F('gov_zona_una', dove=', '.join(z.get('dove') or []), comando=z.get('comando') or '-')
         return F('gov_zona_detta', dove=', '.join(z.get('dove') or []), servono=f.get('servono'), chi=', '.join(map(detto, f.get('persone') or [])) or F('descr_chiunque'), comando=z.get('comando') or '-')
     if not prima:
         return F('gov_zona_nata', quando=quando, chi=chi, codice=g.get('codice') or '?', zona=detta(dopo))
@@ -990,7 +994,8 @@ def resoconto(a: list) -> int:
                 ok = False
             out.append(dentro + '- ' + F('res_autore', autore=detto((dalla or k)['autore']), con=(dalla or k).get('assistito') or F('res_a_mano'), quando=_quando((dalla or k).get('quando'))))
             for z in (dalla or k).get('zone') or []:
-                out.append(dentro + '- ' + F('res_zona', codice=z['codice'], cosa=z['cosa'], servono=max(int(z['firme'].get('servono') or 0), 2)))
+                n = int(z['firme'].get('servono') or 2)
+                out.append(dentro + '- ' + (F('zona_una', codice=z['codice'], cosa=z['cosa']) if n == 1 else F('res_zona', codice=z['codice'], cosa=z['cosa'], servono=n)))
             for zd in fatti['zone_dopo'].get(k['id']) or []:
                 out.append(dentro + '- ' + F('res_zona_dopo', quando=_quando(zd.get('quando')), zone=', '.join((z['codice'] for z in zd.get('zone') or []))))
             dopo = fatti['prove'].get(k['id']) or {}

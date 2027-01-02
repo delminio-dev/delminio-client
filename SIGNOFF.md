@@ -139,3 +139,18 @@ platform gave you:
 ```
 jq '{resourceId:"<resource id>", resources:[.data[] | {displayName:.subject, uniqueId:.id, externalUrl:.url, customProperties:(del(.id,.url))}]}' changes.json
 ```
+
+## What the rules ask about changes, and where the report answers
+
+The trail documents who asked for a change, who approved it and which checks were run. It doesn't make anyone compliant: that depends on your procedures, and your auditor decides. It covers only changes that go through git, in the repositories where sign-off is on.
+
+| The rule asks for | Where | In the report |
+|---|---|---|
+| Approval independent of whoever requests and makes the change | DORA, Delegated Regulation (EU) 2024/1774, art. 17(1)(b) | the author's and the reviewer's sign-offs, from two different accounts, and who invited each person |
+| Details of the change, documented | DORA, art. 17(1)(d) · NIS2, Implementing Regulation (EU) 2024/2690, Annex, 6.4.2 | the request in the person's words, the files, the commit, the date |
+| Changes tested before they go in | NIS2, Annex, 6.4.2 · SOC 2, CC8.1 | the checks, with the exit code reported by the computer that ran them |
+| Emergency changes documented and approved afterwards | DORA, art. 17(1)(f) and (g) · NIS2, Annex, 6.4.3 | the urgent change: who let it in, when, why, and the sign-offs given later |
+| Changes authorised, documented, tested and approved | SOC 2, Trust Services Criteria, CC8.1 | the request, the checks, the sign-offs |
+| Reason for the change, and approval by authorised parties | PCI DSS 4.0.1, 6.5.1 | the request, and the sign-offs of the people the zone names |
+
+**What the report doesn't cover**: the security impact of a change, how to roll it back, and changes made outside git. With a single sign-off nobody else has reviewed the change, so the first row doesn't apply.
