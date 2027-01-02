@@ -79,6 +79,10 @@ services:
       JWT_SECRET: ${DELMINIO_JWT_SECRET:?manca DELMINIO_JWT_SECRET nel .env}
       DELMINIO_PROXY_FIDATI: ${DELMINIO_PROXY_FIDATI:-}
       DELMINIO_ORIGINI: ${DELMINIO_ORIGINI:-}
+      # La vostra app di GitHub, che scrive il controllo delle firme sulle pull request
+      # (guida, «Le firme delle modifiche» § In una CI). Vuote: niente controllo su GitHub.
+      DELMINIO_GITHUB_APP_ID: ${DELMINIO_GITHUB_APP_ID:-}
+      DELMINIO_GITHUB_APP_CHIAVE: ${DELMINIO_GITHUB_APP_CHIAVE:-}
       # Solo il primo valore: dopo vince ciò che scrivi nel pannello Impostazioni.
       EMBEDDER_URL: ${DELMINIO_EMBEDDER_URL:-}
       EMBEDDER_MODELLO: ${DELMINIO_EMBEDDER_MODELLO:-}

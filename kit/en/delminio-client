@@ -2489,6 +2489,25 @@ def alias_di_git(dove):
         return {}
     return {k[6:]: v for k, _, v in (r.partition(" ") for r in out.splitlines()) if k.startswith("alias.")}
 
+GIT_PAROLA = re.compile(r"\bgit((?:\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?|-p))*)\s+([A-Za-z][\w-]*)")
+
+INIZIO = re.compile(r"(?:^|[;&|(`{\n]|-[A-Za-z]*c\s*[\x27\x22])\s*(?:(?:[A-Za-z_]\w*=\S*|(?:then|do|else|if|while|until|!|sudo|doas|env|"
+                    r"nohup|exec|command|builtin|setsid|time|timeout|nice|xargs|rtk)(?:\s+-\S+(?:\s+[\w./-]+)?)*(?:\s+[\d.]+[smhd]?)?)\s+)*$")
+
+def alias_sul_posto(c, git):
+    ""
+    def scrivi(m):
+        v = git.get(m.group(2)) if m.group(2) not in GIT and INIZIO.search(c[max(0, m.start() - 300):m.start()]) else None
+        if not v:
+            return m.group(0)
+        return v[1:] if v.startswith("!") else "git" + m.group(1) + " " + v
+    for _ in range(3):
+        nuova = GIT_PAROLA.sub(scrivi, c)
+        if nuova == c:
+            break
+        c = nuova
+    return c
+
 def espansioni(c, dove):
     alias, funz = fotografia() if sys.argv[1] else ({}, {})
     git = None
@@ -2517,13 +2536,17 @@ def espansioni(c, dove):
                         git = alias_di_git(dove)
                     v = git.get(parole[i])
                     if v:
-                        resto = " ".join(parole[i + 1:])
-                        nuovi.append((v[1:] if v.startswith("!") else "git " + v) + (" " + resto if resto else ""))
+                        nuovi.append(" ".join([v[1:]] if v.startswith("!") else ["git", *parole[1:i], v])
+                                     + (" " + " ".join(parole[i + 1:]) if parole[i + 1:] else ""))
         pezzi = [n for n in nuovi if n not in viste]
         fuori += pezzi
         viste.update(pezzi)
         if not pezzi:
             break
+    if any(m.group(2) not in GIT for m in GIT_PAROLA.finditer(c)):
+        git = alias_di_git(dove) if git is None else git
+        if (intera := alias_sul_posto(c, git).strip()) not in viste:
+            fuori.insert(0, intera)
     return fuori[:20]
 
 if c:
@@ -2545,7 +2568,7 @@ CORPO
       risolvi_cartella || exit 2
     fi
     read -r -d '' _gesto_py <<'GESTO' || true
-import hashlib, json, os, subprocess, sys, time
+import hashlib, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 exec(__import__("os").environ["DELMINIO_F_PY"])
 detti_f = sys.argv[1]
@@ -2594,6 +2617,9 @@ def accettato(l):
     return impronta in accettate
 
 
+CD = re.compile(r"""^\s*cd\s+(['"]?)([^'"$`;&|]+?)\1\s*(?:&&|;)""")
+
+
 def gira(l):
     ""
     cmd = l["comando_gesto"]
@@ -2605,19 +2631,29 @@ def gira(l):
     radice = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                             cwd=dove if os.path.isdir(dove) else None).stdout.strip() or "."
     comando = str((e.get("tool_input") or {}).get("command") or "")
-    amb = {**os.environ, "DELMINIO_CWD": str(e.get("cwd") or os.getcwd())}
-    if len(comando) < 100000:
-        amb["DELMINIO_COMANDO"] = comando
     secondi = max(1, min(int(l.get("attesa") or 0) or ATTESA_DI_SERIE, round(FINE - time.monotonic())))
-    try:
-        p = subprocess.run(cmd, shell=True, cwd=radice, input=evento, capture_output=True, text=True,
-                           timeout=secondi, env=amb)
-    except subprocess.TimeoutExpired:
-        return "lento", secondi
-    except OSError:
-        p = None
-    if p is None or p.returncode in (126, 127):
-        return "non_parte", secondi
+    entro = time.monotonic() + secondi
+    for riga in (None, *(l.get("letture") or [])):
+        da_dare, testo, qui = evento, comando, dove or os.getcwd()
+        if riga is not None:
+            if (m := CD.match(riga)) and os.path.isdir(la := os.path.join(qui, os.path.expanduser(m.group(2).strip()))):
+                qui = os.path.normpath(la)
+            testo = riga
+            da_dare = json.dumps({**e, "cwd": qui, "tool_input": {**(e.get("tool_input") or {}), "command": riga}})
+        amb = {**os.environ, "DELMINIO_CWD": qui}
+        if len(testo) < 100000:
+            amb["DELMINIO_COMANDO"] = testo
+        try:
+            p = subprocess.run(cmd, shell=True, cwd=radice, input=da_dare, capture_output=True, text=True,
+                               timeout=max(0.1, entro - time.monotonic()), env=amb)
+        except subprocess.TimeoutExpired:
+            return "lento", secondi
+        except OSError:
+            p = None
+        if p is None or p.returncode in (126, 127):
+            return "non_parte", secondi
+        if p.returncode != 0:
+            break
     return "esito", p.returncode != 0, (p.stdout + p.stderr).strip()
 
 

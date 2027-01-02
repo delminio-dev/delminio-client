@@ -755,6 +755,7 @@ fi
 scarica_client() {
   local nuovo indirizzo="$URL/static/kit/$1"
   case $1 in *.*) ;; *) indirizzo+=-client ;; esac
+  find "$(dirname "$2")" -maxdepth 1 -name "$(basename "$2").??????" -mmin +60 -delete 2>/dev/null || true
   nuovo=$(mktemp "$2.XXXXXX") || muori "$3"
   if ! curl -fsS -K <(_chiave "$token") "$indirizzo" -o "$nuovo"; then
     rm -f "$nuovo"

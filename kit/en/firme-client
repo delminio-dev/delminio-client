@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -47,33 +48,27 @@ COMANDI = {
 }
 FRASI = {
     "cmd": "delminio signoffs",
-    "ci_gitlab_passi": "Then, once: Settings \u2192 CI/CD \u2192 Variables, a DELMINIO_FIRME variable (masked) with the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key; and Settings \u2192 Merge requests \u2192 \u201cPipelines must succeed\u201d, or merging stays possible even with the check red.",
+    "ci_gitlab_passi": "Then, once: Settings \u2192 CI/CD \u2192 Variables, a DELMINIO_FIRME variable (masked) with the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key; and Settings \u2192 Merge requests \u2192 \u201cPipelines must succeed\u201d, or merging stays possible even with the check red.\n\u26a0\ufe0f On GitLab, anyone who can write to the repository can rewrite this job in their own merge request and turn it green: it stops slips, not someone who wants to get around it. And we haven't tried it on a real GitLab yet.",
     "ci_gitlab": "With GitLab there is a single file for the whole repo ({file}), and I won't touch it: add this job.",
-    "ci_passi_forgejo": "On Forgejo (or Gitea), three steps to do by hand, once:\n  1. A runner: Actions only run if the service has one (in the repo, Settings \u2192 Actions \u2192 Runners). The file asks for a runner labelled docker: if yours has another label, change \u201cruns-on\u201d in the file.\n  2. The secret: Settings \u2192 Actions \u2192 Secrets, name DELMINIO_FIRME, value the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key.\n  3. The gate: Settings \u2192 Branches \u2192 a protection rule on branch {ramo}, with three things: the required status check \u201cdelminio-firme / controlla (pull_request)\u201d (on Forgejo the name carries the file and the event: \u201ccontrolla\u201d alone matches nothing, and merging stays blocked even with the sign-offs); direct push turned off, so the branch is entered only through a pull request; the rule applied to administrators too. Without this rule the CI goes red, but merging stays possible.\nOn pull requests from a fork there are no secrets: there the check can't run.",
-    "ci_gh_manca": "The GitHub CLI (gh) is not on this computer: the secret and the branch rule are still to be done by hand.",
-    "ci_gh_non_collegato": "The GitHub CLI is here, but not signed in to an account (gh auth login): the secret and the branch rule are still to be done by hand.",
-    "ci_gh_quale_repo": "The GitHub CLI does not recognise the repository in this folder ({errore}): the secret and the branch rule are still to be done by hand.",
-    "ci_gh_permessi": "On {repo} your GitHub account is not an admin: the secret and the branch rule are set by someone who is, by hand or by running this command again.",
+    "ci_passi_forgejo": "On Forgejo (from version 15) the merge is opened by the approval of a \u201cdelminio\u201d user, which only the main branch's file can give. Four steps, once, from the browser:\n  1. The user. An administrator creates the user delminio and adds it to the repository's collaborators with read permission only.\n  2. Its permission. Signed in as delminio: Settings \u2192 Authorized integrations \u2192 Forgejo Actions (Local). The repository is this one, the workflow file is delminio-signoff.yml, the Git ref is refs/heads/{ramo}, the event is pull_request_target, and the permission is write on the repository. Leave none of these fields empty: to Forgejo empty means any, and the gate would open again. Once saved, open it again: \u201cAudience\u201d starts with u:, and is to be copied.\n  3. The secret. In the repository: Settings \u2192 Actions \u2192 Secrets, name DELMINIO_FIRME, value the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key.\n  4. The file. Run here again: {cmd} ci forgejo u:\u2026\nThen I'll tell you the rule to set on the branch. If your Forgejo is older than 15: {cmd} ci gitea.",
+    "ci_gh_manca": "The GitHub CLI (gh) is not on this computer: the branch rule is still to be set.",
+    "ci_gh_non_collegato": "The GitHub CLI is here, but not signed in to an account (gh auth login): the branch rule is still to be set.",
+    "ci_gh_quale_repo": "The GitHub CLI can't read this repository ({errore}): the branch rule is still to be set.",
+    "ci_gh_permessi": "On {repo} your GitHub account is not an admin: the branch rule is set by someone who is, by running this command again or by hand.",
     "ci_gh_privato": "\u274c GitHub does not enforce branch rules on private repositories of a free account: on {repo} the check will be red, but merging will still be possible. You need a GitHub plan that enforces them (Team, or Pro for a personal account), or a git service of your own.",
-    "ci_gh_regola_no": "\u274c The rule on the {ramo} branch was not set ({errore}). By hand: Settings \u2192 Branches \u2192 a rule on the {ramo} branch with the \u201ccontrolla\u201d check required and \u201cDo not allow bypassing the above settings\u201d.",
-    "ci_gh_regole_altre": "The {ramo} branch already has its own rules: I leave them as they are and only add what is missing.",
-    "ci_gh_regola_ok": "\u2705 On {repo}, the {ramo} branch requires the \u201ccontrolla\u201d check before every merge, and the rule applies to admins too.",
-    "ci_gh_segreto_c_e": "\u2705 The DELMINIO_FIRME secret is already on {repo}. GitHub shows its value to no one: if the CI says the key is not valid, set it again.",
-    "ci_gh_segreto_tu": "The DELMINIO_FIRME secret is missing, and a person sets it, not an agent: in their own terminal, in this repository, they type {cmd} and paste the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key.",
-    "ci_gh_segreto_incolla": "Now the DELMINIO_FIRME secret: paste the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key. It is not shown while you paste it, and it goes only to GitHub.",
-    "ci_gh_segreto_fatto": "\u2705 The DELMINIO_FIRME secret is on {repo}.",
-    "ci_gh_segreto_no": "\u274c The secret was not set ({errore}): in the repository, Settings \u2192 Secrets and variables \u2192 Actions, name DELMINIO_FIRME.",
-    "ci_passi_github": "On GitHub, two steps to do by hand, once:\n  1. The secret: in the repo, Settings \u2192 Secrets and variables \u2192 Actions \u2192 New repository secret. Name DELMINIO_FIRME, value the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key.\n  2. The gate: Settings \u2192 Branches (or Rules) \u2192 a rule on branch {ramo} that requires the \u201ccontrolla\u201d check before merging, for admins too (\u201cDo not allow bypassing the above settings\u201d). The check shows up in the list after the first pull request. Without this rule the CI goes red, but merging stays possible.\nOn pull requests from a fork GitHub doesn't hand out secrets: there the check can't run.",
+    "ci_gh_regola_no": "\u274c The rule on the {ramo} branch was not set ({errore}).",
+    "ci_gh_regole_altre": "The {ramo} branch already has its own rules: they stay. I add Delminio's check, and remove only the one this command used to set.",
+    "ci_gh_regola_ok": "\u2705 On {repo}, the {ramo} branch requires the \u201c{controllo}\u201d check written by Delminio's app before every merge, and the rule applies to admins too.",
     "ci_esiste_diverso": "\u26a0\ufe0f  {file} is already there and differs from what I'd write: I'm leaving it alone. If you changed it yourselves, that's fine; if not, remove it and run me again.",
     "ci_gia_pronto": "\u2705 {file} is already there, and it's the right one.",
     "ci_scritto": "\u2705 Wrote {file}: commit it and push it like any other file.",
-    "ci_commento": "Delminio change sign-off: each pull request checks the sign-offs of its branch, each push to the main branch that nothing got in without them. Written by \u201cdelminio signoffs ci\u201d; the key lives in the service's secrets, named DELMINIO_FIRME.",
+    "ci_commento": "Delminio change sign-off. Written by \u201cdelminio signoffs ci\u201d: it only counts from the main branch, and from there it checks every pull request.",
     "ci_dentro_casa": "\u26a0\ufe0f  This Delminio lives at {url}, an address on your network: the machines of a CI on the internet (GitHub, GitLab.com) can't reach it. The check only works with a CI running inside your network (a runner of your own), or with a Delminio reachable from outside.",
-    "ci_quale": "I can't tell this repo's git service. Tell me which: delminio signoffs ci github, forgejo (Gitea too) or gitlab.",
+    "ci_quale": "I can't tell this repo's git service. Tell me which: delminio signoffs ci github, forgejo, gitea or gitlab.",
     "dell_autore": "by the author: it does not count",
     "chi_non_detto": "another session",
     "revisione_dell_autore": "The review of {commit} is recorded, but you are the author: what counts is the reviewer's, with their agent.",
-    "uso": "usage: {cmd} check [<range>] \xb7 {cmd} description [<range>] \xb7 {cmd} report [<range>] [<file>] \xb7 {cmd} export [<file>] \xb7 {cmd} attest [<range>] [<folder>] \xb7 {cmd} chain <file> [<earlier copy>] \xb7 {cmd} review <commit|range> clean|findings [N] \xb7 {cmd} checks \xb7 {cmd} ci [github|forgejo|gitlab]",
+    "uso": "usage: {cmd} check [<range>] \xb7 {cmd} description [<range>] \xb7 {cmd} report [<range>] [<file>] \xb7 {cmd} export [<file>] \xb7 {cmd} attest [<range>] [<folder>] \xb7 {cmd} chain <file> [<earlier copy>] \xb7 {cmd} review <commit|range> clean|findings [N] \xb7 {cmd} checks \xb7 {cmd} ci [github|forgejo|gitea|gitlab]",
     "senza_motore": "\u274c Delminio's address or the key is missing: in a CI you need DELMINIO_URL and DELMINIO_TOKEN (the read key the administrator creates in Sign-offs).",
     "non_risponde": "\u274c Delminio does not answer ({url}): {errore}",
     "assenti": "Change sign-off is not available in this space: the licence does not include it.",
@@ -230,7 +225,26 @@ FRASI = {
     "att_fatte": "{n} attestations in {cartella}, with the workspace's public key in {pubblica} (fingerprint {impronta}). With cosign, for each one:",
     "att_cosign": "  cosign verify-blob-attestation --key {pubblica} --bundle {file} --type {tipo} --check-claims=false --insecure-ignore-tlog",
     "att_soggetto": "cosign checks the signature and the type; the commit is in the subject (gitCommit), which cosign does not compare: the guide explains it, under Sign-off.",
-    "gov_attestazioni": "{quando} \u2014 the key that signs the commit attestations is created (fingerprint {impronta})"
+    "gov_attestazioni": "{quando} \u2014 the key that signs the commit attestations is created (fingerprint {impronta})",
+    "ci_via_vecchio": "\U0001f9f9 Removed {file}, the previous check: a pull request could rewrite it. Commit this too.",
+    "ci_app_manca": "\u274c This Delminio has no GitHub app, and without it the merge isn't stopped: the app writes the check on the pull request, because a CI alone can be rewritten. In Delminio Enterprise the administrator creates it, once: the steps are in the guide, \u201cChange sign-off\u201d \xa7 In a CI.",
+    "ci_gh_indirizzo": "\u274c In Delminio this repository isn't connected with a github.com address ({remoto}): a GitHub run wouldn't be recognised. Connect it again from a copy whose remote is the GitHub address.",
+    "ci_app_installa": "\U0001f449 Delminio's app isn't on {repo} yet. The person who administers the repository installs it, from the browser: {link} \u2014 choosing only this repository is enough. The app can do one thing, write the outcome of the check: it doesn't read the code. Then run \u201c{cmd} ci\u201d again.",
+    "ci_app_ok": "\u2705 Delminio's app is on {repo}.",
+    "ci_poi_la_regola": "\U0001f449 Now bring the two files to the {ramo} branch and run \u201c{cmd} ci\u201d again: I'll set the rule that stops the merge. Not before: it would also stop the pull request that brings them.",
+    "ci_regola_a_mano": "   By hand: Settings \u2192 Branches \u2192 a rule on the {ramo} branch, \u201cRequire status checks to pass\u201d, the \u201c{controllo}\u201d check chosen from the \u201c{app}\u201d app (not \u201cany source\u201d: anyone could write it), and \u201cDo not allow bypassing the above settings\u201d. The check shows up in the list after the first pull request.",
+    "ci_passi_forgejo_dopo": "Bring the file to the {ramo} branch, then set the rule: in the repository, Settings \u2192 Branches \u2192 a protection rule on {ramo}, with\n  - direct push off;\n  - one required approval, and only delminio in the list of who can give it;\n  - stale approvals dismissed and ignored;\n  - the rule applied to administrators too.\nThe file asks for a runner labelled docker: if yours has another label, change \u201cruns-on\u201d. After the last signature, run the check again from the run's page, and the approval arrives.",
+    "ci_passi_gitea": "\u26a0\ufe0f Here the check is a status on the commit, and anyone who can write to the repository can rewrite the file in their own pull request and turn it green: it stops slips, not someone who wants to get around it. On GitHub, and on Forgejo from version 15, that can't be done.\nThree steps, once:\n  1. A runner labelled docker (or change \u201cruns-on\u201d in the file).\n  2. The secret: Settings \u2192 Actions \u2192 Secrets, name DELMINIO_FIRME, value the key the administrator creates in Delminio, under Sign-offs \u2192 The CI key.\n  3. The rule: Settings \u2192 Branches \u2192 a protection on {ramo} with the required status check \u201cdelminio-signoff / check (pull_request)\u201d, direct push off, and applied to administrators too.",
+    "controllo_catena": "\u274c Delminio's chain doesn't match: {perche}",
+    "gate_ambiente": "\u274c The commit to check or the main branch is missing (TESTA and RAMO): \u201cgate\u201d is run by the file that \u201cdelminio signoffs ci\u201d writes.",
+    "gate_senza_gettone": "\u274c The git service gives this run no token: the file needs the id-token: write permission (on Forgejo, enable-openid-connect: true).",
+    "gate_gettone_no": "\u274c The run's token didn't arrive: {errore}",
+    "gate_passa": "all sign-offs are in",
+    "gate_aspetta": "waiting for sign-off, and it turns green on its own when they arrive",
+    "gate_no": "it can't get in as it is",
+    "gate_scritto": "\u270d\ufe0f The \u201c{controllo}\u201d check is on commit {commit}: {stato}.",
+    "gate_approvata": "\u2705 The delminio user approved commit {commit}.",
+    "gate_approva_no": "\u274c Forgejo didn't take the approval: {errore}"
 }
 
 def F(chiave: str, **sost) -> str:
@@ -266,9 +280,11 @@ def git(*a: str) -> str:
     return r.stdout.strip() if r.returncode == 0 else ''
 
 def chiedi(metodo: str, percorso: str, corpo=None, attesa: int=30) -> dict:
-    if not URL or not TOKEN:
+    per = os.environ.get('DELMINIO_FIRME_PER', '')
+    token = TOKEN or (_gettone_oidc(per + ':' + os.environ.get('TESTA', '').strip().lower()) if per else '')
+    if not URL or not token:
         raise Rifiuto(F('senza_motore'))
-    req = urllib.request.Request(URL + percorso, method=metodo, data=json.dumps(corpo).encode() if corpo is not None else None, headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json'})
+    req = urllib.request.Request(URL + percorso, method=metodo, data=json.dumps(corpo).encode() if corpo is not None else None, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
     try:
         return json.loads(urllib.request.urlopen(req, timeout=attesa).read())
     except urllib.error.HTTPError as e:
@@ -529,11 +545,13 @@ def _dice_rotta(h: str, rid: str, perche: str) -> str:
     return {'non_tornano': F('parole_non_tornano', commit=h[:10], id=rid), 'tolte': F('parole_tolte', commit=h[:10], id=rid)}.get(perche) or F('parole_ignote', commit=h[:10], id=rid)
 
 def controlla(a: list) -> int:
-    intervallo = intervallo_di(a)
+    return _giudica(intervallo_di(a))[0]
+
+def _giudica(intervallo: str) -> tuple:
     commit = leggi(intervallo, promuovi=True)
     if not commit:
         print(F('nessun_commit', intervallo=intervallo))
-        return 0
+        return (0, [], False)
     conti = {'firmate': 0, 'da_firmare': 0, 'libere': 0, 'senza': 0, 'rotte': 0, 'urgenti': 0}
     fermi = 0
     for c in commit:
@@ -553,8 +571,38 @@ def controlla(a: list) -> int:
             conti['senza'] += 1
         else:
             conti['da_firmare'] += 1
+    false = _non_tornano(commit, intervallo)
+    for riga in false:
+        print('  ' + riga)
     print(F('esito', **conti))
-    return 1 if fermi or conti['rotte'] else 0
+    rotto = bool(conti['rotte'] or false)
+    return (1 if fermi or rotto else 0, commit, rotto)
+
+def _non_tornano(commit: list, intervallo: str) -> list:
+    if not any((_carte_di(c) or c.get('urgenza') for c in commit)):
+        return []
+    anelli = chiedi('GET', '/api/carta/catena').get('anelli') or []
+    verdetto, intera = _verifica(anelli, intervallo)
+    if not intera:
+        return [F('controllo_catena', perche=verdetto)]
+    fatti, viste, out = (_dalla_catena(anelli), set(), [])
+    for c in commit:
+        carte = _carte_di(c)
+        out += _fuori_dalla_catena(c, carte, fatti)
+        for k in carte:
+            if k['id'] in viste:
+                continue
+            viste.add(k['id'])
+            firme = fatti['firme'].get(k['id']) or []
+            if k['id'] not in fatti['carte']:
+                out.append(f"{k['hash'][:10]}: " + F('res_non_in_catena'))
+            if {(f['persona'], f['significato']) for f in firme} != {(f['persona'], f['significato']) for f in k.get('firme') or []}:
+                out.append(f"{k['hash'][:10]}: " + F('res_firme_diverse', motore=len(k.get('firme') or [])))
+            for f in firme:
+                riga, buona = _dispositivo(f, k, fatti)
+                if not buona:
+                    out.append(f"{k['hash'][:10]}: " + riga)
+    return out
 
 def _remoto() -> str:
     remoto = os.environ.get('DELMINIO_FIRME_REPO', '').strip() or os.environ.get('DELMINIO_REMOTO', '').strip() or _indirizzo_del_remoto()
@@ -632,9 +680,9 @@ def descrizione(a: list) -> int:
     print('\n'.join(out))
     return 0
 
-def _ancore() -> list:
+def _ancore(dove: str='--all') -> list:
     out = []
-    for riga in git('log', '--all', '-n', '20000', '--format=%H%x09%(trailers:key=Delminio-Chain,valueonly,separator=%x2C)%x2C%(trailers:key=Delminio-Catena,valueonly,separator=%x2C)').splitlines():
+    for riga in git('log', dove, '-n', '20000', '--format=%H%x09%(trailers:key=Delminio-Chain,valueonly,separator=%x2C)%x2C%(trailers:key=Delminio-Catena,valueonly,separator=%x2C)').splitlines():
         h, _, valori = riga.partition('\t')
         for v in valori.split(','):
             m = re.fullmatch('\\s*(\\d+) ([0-9a-f]{64})\\s*', v)
@@ -642,9 +690,9 @@ def _ancore() -> list:
                 out.append((h, int(m.group(1)), m.group(2)))
     return out
 
-def _ancore_rotte(anelli: list) -> tuple:
+def _ancore_rotte(anelli: list, dove: str='--all') -> tuple:
     per_seq = {a.get('seq'): a.get('impronta') for a in anelli}
-    ancore = _ancore()
+    ancore = _ancore(dove)
     return (len(ancore), [(h, seq) for h, seq, imp in ancore if per_seq.get(seq) != imp])
 
 def _dalla_catena(anelli: list) -> dict:
@@ -832,11 +880,11 @@ def _chi_e_entrato(persona: str, fatti: dict) -> str:
         return ''
     return F('res_persona', persona=nome(persona), quando=_quando(quando), da=F('res_persona_invitata', chi=detto(da)) if da else F('res_persona_da_sempre'))
 
-def _verifica(anelli: list) -> tuple:
+def _verifica(anelli: list, dove: str='--all') -> tuple:
     rotto = verifica_catena(anelli)
     if rotto is not None:
         return (F('catena_rotta', anello=rotto), False)
-    n, rotte = _ancore_rotte(anelli)
+    n, rotte = _ancore_rotte(anelli, dove)
     if rotte:
         h, seq = rotte[0]
         return (F('ancora_rotta', commit=h[:10], anello=seq, n=len(rotte)), False)
@@ -1497,20 +1545,98 @@ def _prove_rifatte(a: list) -> int:
     h = git('rev-parse', 'HEAD')
     print(json.dumps({'hash': h, 'controlli': _gira_prove(h, _file(h)) or []}))
     return 0
-_CI_GITHUB = '# {commento}\nname: delminio-firme\non:\n  pull_request:\n  push:\n    branches: [{ramo}]\njobs:\n  controlla:\n    runs-on: {macchina}\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n      - name: delminio-firme\n        env:\n          DELMINIO_URL: {url}\n          DELMINIO_FIRME_REPO: {repo}\n          DELMINIO_TOKEN: ${{{{ secrets.DELMINIO_FIRME }}}}\n          BASE: ${{{{ github.base_ref }}}}\n          PRIMA: ${{{{ github.event.before }}}}\n        run: |\n          curl -fsS -H "Authorization: Bearer $DELMINIO_TOKEN" "$DELMINIO_URL/static/kit/signoff-client" -o "$RUNNER_TEMP/signoff.py"\n          if [ -n "$BASE" ]; then\n            python3 "$RUNNER_TEMP/signoff.py" controlla "origin/$BASE..HEAD"\n          else\n            case "$PRIMA" in ""|0000000000000000000000000000000000000000) PRIMA=HEAD~1 ;; esac\n            python3 "$RUNNER_TEMP/signoff.py" controlla "$PRIMA..HEAD"\n          fi\n'
-_CI_GITLAB = 'delminio-firme:\n  image: python:3\n  variables:\n    GIT_DEPTH: "0"\n    DELMINIO_URL: {url}\n    DELMINIO_FIRME_REPO: {repo}\n  rules:\n    - if: $CI_PIPELINE_SOURCE == "merge_request_event"\n    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n  script:\n    - curl -fsS -H "Authorization: Bearer $DELMINIO_FIRME" "$DELMINIO_URL/static/kit/signoff-client" -o /tmp/signoff.py\n    - |\n      if [ -n "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" ]; then\n        git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"\n        DA=FETCH_HEAD\n      else\n        DA=$CI_COMMIT_BEFORE_SHA\n        case "$DA" in ""|0000000000000000000000000000000000000000) DA=HEAD~1 ;; esac\n      fi\n      DELMINIO_TOKEN="$DELMINIO_FIRME" python3 /tmp/signoff.py controlla "$DA..HEAD"\n'
+KIT_FIRMA = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpJpAP6o9ATpruI8Stf85bQMwgmrVlsmY3JSvkDDwl0'
+_CONTROLLO = 'delminio-signoff'
+_SCARICA = '          set -eu\n          K="$DELMINIO_URL/static/kit"; D=$(mktemp -d)\n          curl -fsS "$K/signoff-client?lang={lingua}" -o "$D/signoff.py"\n          curl -fsS "$K/FIRMA" -o "$D/kit"\n          curl -fsS "$K/FIRMA.sig" -o "$D/kit.sig"\n          echo "rilasci@delminio.com {firma}" > "$D/keys"\n          ssh-keygen -Y verify -f "$D/keys" -I rilasci@delminio.com -n delminio-kit -s "$D/kit.sig" < "$D/kit"\n          grep -qx "$(sha256sum "$D/signoff.py" | cut -d\' \' -f1) firme-client" "$D/kit" || {{ echo "signoff.py does not match Delminio\'s release signature"; exit 1; }}\n'
+_CI_GITHUB_AVVIO = '# {commento}\nname: delminio-signoff-start\non: pull_request\npermissions: {{}}\njobs:\n  start:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo "delminio-signoff runs next, from the main branch"\n'
+_CI_GITHUB = '# {commento}\nname: delminio-signoff\non:\n  workflow_run:\n    workflows: [delminio-signoff-start]\n    types: [requested]\n  push:\n    branches: [{ramo}]\npermissions:\n  contents: read\n  id-token: write\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          ref: {ramo}\n          fetch-depth: 0\n      - name: delminio-signoff\n        env:\n          DELMINIO_URL: {url}\n          DELMINIO_FIRME_PER: "{destinatario}"\n          DELMINIO_FIRME_REPO: {repo}\n          RAMO: {ramo}\n          TESTA: ${{{{ github.event.workflow_run.head_sha || github.sha }}}}\n          PRIMA: ${{{{ github.event_name == \'push\' && github.event.before || \'\' }}}}\n        run: |\n{scarica}          python3 "$D/signoff.py" gate\n'
+_CI_FORGEJO = '# {commento}\nname: delminio-signoff\non:\n  pull_request_target:\n  push:\n    branches: [{ramo}]\nenable-openid-connect: true\njobs:\n  check:\n    runs-on: docker\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          ref: {ramo}\n          fetch-depth: 0\n      - name: delminio-signoff\n        env:\n          DELMINIO_URL: {url}\n          DELMINIO_FIRME_REPO: {repo}\n          DELMINIO_TOKEN: ${{{{ secrets.DELMINIO_FIRME }}}}\n          DELMINIO_APPROVA: "{destinatario}"\n          RAMO: {ramo}\n          PR: ${{{{ github.event.pull_request.number }}}}\n          TESTA: ${{{{ github.event.pull_request.head.sha || github.sha }}}}\n          PRIMA: ${{{{ github.event_name == \'push\' && github.event.before || \'\' }}}}\n        run: |\n{scarica}          python3 "$D/signoff.py" gate\n'
+_CI_STATO = '# {commento}\nname: delminio-signoff\non:\n  pull_request:\n  push:\n    branches: [{ramo}]\njobs:\n  check:\n    runs-on: docker\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n      - name: delminio-signoff\n        env:\n          DELMINIO_URL: {url}\n          DELMINIO_FIRME_REPO: {repo}\n          DELMINIO_TOKEN: ${{{{ secrets.DELMINIO_FIRME }}}}\n          RAMO: {ramo}\n          TESTA: ${{{{ github.event.pull_request.head.sha || github.sha }}}}\n          PRIMA: ${{{{ github.event_name == \'push\' && github.event.before || \'\' }}}}\n        run: |\n{scarica}          python3 "$D/signoff.py" gate\n'
+_CI_GITLAB = 'delminio-signoff:\n  image: python:3\n  variables:\n    GIT_DEPTH: "0"\n    DELMINIO_URL: {url}\n    DELMINIO_FIRME_REPO: {repo}\n    RAMO: {ramo}\n  rules:\n    - if: $CI_PIPELINE_SOURCE == "merge_request_event"\n    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n  script:\n    - |\n{scarica}          git fetch -q origin "+refs/heads/$RAMO:refs/remotes/origin/$RAMO"\n          [ "$CI_PIPELINE_SOURCE" = push ] && PRIMA=$CI_COMMIT_BEFORE_SHA || PRIMA=\n          TESTA=$(git rev-parse HEAD) PRIMA="$PRIMA" DELMINIO_TOKEN="$DELMINIO_FIRME" python3 "$D/signoff.py" gate\n'
+_GETTONI: dict = {}
+
+def _gettone_oidc(destinatario: str) -> str:
+    quando, g = _GETTONI.get(destinatario, (0, ''))
+    if time.time() - quando < 120:
+        return g
+    url, chiave = (os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL', ''), os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN', ''))
+    if not url or not chiave:
+        raise Rifiuto(F('gate_senza_gettone'))
+    r = urllib.request.Request(url + ('&' if '?' in url else '?') + 'audience=' + urllib.parse.quote(destinatario, safe=''), headers={'Authorization': 'bearer ' + chiave})
+    try:
+        g = json.loads(urllib.request.urlopen(r, timeout=30).read())['value']
+    except Exception as e:
+        raise Rifiuto(F('gate_gettone_no', errore=e)) from None
+    _GETTONI[destinatario] = (time.time(), g)
+    return g
+
+def _voci_del_verdetto(commit: list) -> list:
+    out = []
+    for c in commit:
+        if c['pulito']:
+            continue
+        lg = c['fuori'].get('legame') or {}
+        carte = [] if lg.get('mancano') or lg.get('scoperte') else [k['hash'] for k in _carte_di(c)]
+        out.append({'commit': c['hash'], 'carte': carte, 'ferma': esito(c)[0] not in PASSANO})
+    return out
+
+def gate(a: list) -> int:
+    testa, ramo = (os.environ.get('TESTA', '').strip().lower(), os.environ.get('RAMO', '').strip())
+    prima, pr = (os.environ.get('PRIMA', '').strip(), os.environ.get('PR', '').strip())
+    if not re.fullmatch('[0-9a-f]{40}|[0-9a-f]{64}', testa) or not ramo:
+        raise Rifiuto(F('gate_ambiente'))
+    c_e = lambda: subprocess.run(['git', 'cat-file', '-e', testa + '^{commit}'], capture_output=True).returncode == 0
+    if not c_e():
+        git('fetch', '-q', 'origin', testa)
+        if not c_e() and pr.isdigit():
+            git('fetch', '-q', 'origin', f'refs/pull/{pr}/head')
+    if prima:
+        intervallo = f'{testa}~1..{testa}' if not prima.strip('0') else f'{prima}..{testa}'
+    else:
+        intervallo = f'refs/remotes/origin/{ramo}..{testa}'
+    try:
+        rc, commit, rotto = _giudica(intervallo)
+        voci = _voci_del_verdetto(commit)
+    except SenzaFirme as e:
+        if e.sconosciuto:
+            raise
+        print(F('repo_senza_firme'))
+        rc, voci, rotto = (0, [], False)
+    if prima:
+        return rc
+    if os.environ.get('DELMINIO_FIRME_PER'):
+        d = chiedi('POST', '/api/carta/verdetto', {'voci': voci, 'rotto': rotto}, attesa=60)
+        detto_ = {'passa': F('gate_passa'), 'aspetta': F('gate_aspetta')}.get(d.get('stato'), F('gate_no'))
+        print(F('gate_scritto', controllo=d.get('controllo') or _CONTROLLO, commit=testa[:10], stato=detto_))
+        return 0
+    if rc == 0 and os.environ.get('DELMINIO_APPROVA'):
+        _approva(testa, pr)
+    return rc
+
+def _approva(testa: str, pr: str) -> None:
+    api = (os.environ.get('GITHUB_API_URL') or os.environ.get('GITHUB_SERVER_URL', '') + '/api/v1').rstrip('/')
+    gettone = _gettone_oidc(os.environ['DELMINIO_APPROVA'])
+    r = urllib.request.Request(f"{api}/repos/{os.environ.get('GITHUB_REPOSITORY', '')}/pulls/{int(pr or 0)}/reviews", method='POST', data=json.dumps({'event': 'APPROVED', 'commit_id': testa, 'body': F('gate_passa')}).encode(), headers={'Authorization': 'Bearer ' + gettone, 'Content-Type': 'application/json'})
+    try:
+        urllib.request.urlopen(r, timeout=30).read()
+    except urllib.error.HTTPError as e:
+        perche = e.read().decode(errors='replace').replace(gettone, '***')
+        raise Rifiuto(F('gate_approva_no', errore=f'{e.code} {perche[:300]}')) from None
+    except Exception as e:
+        raise Rifiuto(F('gate_approva_no', errore=e)) from None
+    print(F('gate_approvata', commit=testa[:10]))
 
 def _servizio(a: list) -> str:
     if a and a[0] in ('github', 'forgejo', 'gitea', 'gitlab'):
-        return 'forgejo' if a[0] == 'gitea' else a[0]
+        return a[0]
     host = re.sub('^[a-z][a-z0-9+.-]*://', '', _remoto().lower()).split('@')[-1].split('/')[0].split(':')[0]
     if host == 'github.com' or host.endswith('.github.com'):
         return 'github'
     if 'gitlab' in host:
         return 'gitlab'
-    if os.path.isdir('.forgejo') or os.path.isdir('.gitea'):
+    if host == 'codeberg.org' or os.path.isdir('.forgejo'):
         return 'forgejo'
-    return ''
+    return 'gitea' if os.path.isdir('.gitea') else ''
 
 def _da_fuori(url: str) -> bool:
     import ipaddress
@@ -1524,6 +1650,30 @@ def _da_fuori(url: str) -> bool:
     except ValueError:
         return True
 
+def _scrivi_file(radice: str, file: str, testo: str) -> bool:
+    dove = os.path.join(radice, file)
+    if os.path.exists(dove):
+        with open(dove, encoding='utf-8') as f:
+            uguale = f.read() == testo
+        print(F('ci_gia_pronto', file=file) if uguale else F('ci_esiste_diverso', file=file))
+        return uguale
+    os.makedirs(os.path.dirname(dove), exist_ok=True)
+    with open(dove, 'w', encoding='utf-8') as f:
+        f.write(testo)
+    print(F('ci_scritto', file=file))
+    return True
+
+def _via_quello_di_prima(radice: str, cartella: str) -> None:
+    file = os.path.join(cartella, 'workflows', 'delminio-firme.yml')
+    dove = os.path.join(radice, file)
+    if not os.path.exists(dove):
+        return
+    with open(dove, encoding='utf-8') as f:
+        suo = any((r.split() == ['name:', 'delminio-firme'] for r in f))
+    if suo:
+        os.remove(dove)
+        print(F('ci_via_vecchio', file=file))
+
 def ci(a: list) -> int:
     servizio = _servizio(a)
     if not servizio:
@@ -1531,34 +1681,73 @@ def ci(a: list) -> int:
         return 2
     url = os.environ.get('DELMINIO_URL', '').rstrip('/')
     radice = git('rev-parse', '--show-toplevel') or '.'
-    repo = json.dumps(_remoto())
     ramo = (git('symbolic-ref', '--short', 'refs/remotes/origin/HEAD') or 'origin/main').split('/', 1)[-1]
+    d = chiedi('GET', '/api/carta/ci?remoto=' + urllib.parse.quote(_remoto(), safe=''))
+    campi = {'commento': F('ci_commento'), 'ramo': ramo, 'url': url, 'repo': json.dumps(_remoto()), 'scarica': _SCARICA.format(lingua=d.get('lingua') or 'en', firma=KIT_FIRMA)}
     if not _da_fuori(url):
         print(F('ci_dentro_casa', url=url))
     if servizio == 'gitlab':
         print(F('ci_gitlab', file='.gitlab-ci.yml'))
-        print(_CI_GITLAB.format(url=url, repo=repo))
+        print(_CI_GITLAB.format(**campi))
         print(F('ci_gitlab_passi'))
         return 0
-    cartella = '.github' if servizio == 'github' else '.forgejo'
-    file = os.path.join(cartella, 'workflows', 'delminio-firme.yml')
-    testo = _CI_GITHUB.format(commento=F('ci_commento'), ramo=ramo, url=url, repo=repo, macchina='ubuntu-latest' if servizio == 'github' else 'docker')
-    dove = os.path.join(radice, file)
-    if os.path.exists(dove):
-        if open(dove, encoding='utf-8').read() == testo:
-            print(F('ci_gia_pronto', file=file))
-        else:
-            print(F('ci_esiste_diverso', file=file))
-    else:
-        os.makedirs(os.path.dirname(dove), exist_ok=True)
-        with open(dove, 'w', encoding='utf-8') as f:
-            f.write(testo)
-        print(F('ci_scritto', file=file))
     if servizio == 'github':
-        return _github(ramo)
-    print(F('ci_passi_forgejo', ramo=ramo))
+        _via_quello_di_prima(radice, '.github')
+        return _ci_github(radice, ramo, campi, d)
+    cartella = '.forgejo' if servizio == 'forgejo' else '.gitea'
+    _via_quello_di_prima(radice, cartella)
+    file = os.path.join(cartella, 'workflows', 'delminio-signoff.yml')
+    if servizio == 'gitea':
+        _scrivi_file(radice, file, _CI_STATO.format(**campi))
+        print(F('ci_passi_gitea', ramo=ramo))
+        return 0
+    destinatario = next((x for x in a if re.fullmatch('u:\\d+:[0-9a-fA-F-]{36}', x)), '')
+    if not destinatario:
+        print(F('ci_passi_forgejo', ramo=ramo, cmd=CMD))
+        return 0
+    _scrivi_file(radice, file, _CI_FORGEJO.format(destinatario=destinatario, **campi))
+    print(F('ci_passi_forgejo_dopo', ramo=ramo))
     return 0
-_CONTROLLO = 'controlla'
+
+def _ci_github(radice: str, ramo: str, campi: dict, d: dict) -> int:
+    file = {os.path.join('.github', 'workflows', 'delminio-signoff-start.yml'): _CI_GITHUB_AVVIO.format(**campi), os.path.join('.github', 'workflows', 'delminio-signoff.yml'): _CI_GITHUB.format(destinatario=d.get('destinatario') or '', **campi)}
+    giusti = [_scrivi_file(radice, f, t) for f, t in file.items()]
+    app = d.get('app')
+    if not app:
+        print(F('ci_app_manca'))
+        return 1
+    if not d.get('github'):
+        print(F('ci_gh_indirizzo', remoto=_remoto()))
+        return 1
+    if not app.get('installata'):
+        print(F('ci_app_installa', repo=d['github'], link=f"https://github.com/apps/{app.get('slug')}/installations/new", cmd=CMD))
+        return 1
+    print(F('ci_app_ok', repo=d['github']))
+    if not all(giusti):
+        return 1
+    git('fetch', '-q', 'origin', ramo)
+    if any((git('show', f"refs/remotes/origin/{ramo}:{f.replace(os.sep, '/')}") != t.strip() for f, t in file.items())):
+        print(F('ci_poi_la_regola', ramo=ramo, cmd=CMD))
+        return 0
+    a_mano = F('ci_regola_a_mano', ramo=ramo, controllo=_CONTROLLO, app=app.get('slug') or app['id'])
+    if not shutil.which('gh'):
+        print(F('ci_gh_manca') + '\n' + a_mano)
+        return 1
+    if _gh('auth', 'status')[0] != 0:
+        print(F('ci_gh_non_collegato') + '\n' + a_mano)
+        return 1
+    rc, out = _gh('repo', 'view', d['github'], '--json', 'nameWithOwner,viewerPermission')
+    try:
+        r = json.loads(out) if rc == 0 else {}
+    except ValueError:
+        r = {}
+    if not r.get('nameWithOwner'):
+        print(F('ci_gh_quale_repo', errore=_gh_errore(out)) + '\n' + a_mano)
+        return 1
+    if r.get('viewerPermission') != 'ADMIN':
+        print(F('ci_gh_permessi', repo=r['nameWithOwner']) + '\n' + a_mano)
+        return 1
+    return 0 if _gh_regola(r['nameWithOwner'], ramo, int(app['id']), a_mano) else 1
 
 def _gh(*a: str, entrata: str | None=None) -> tuple[int, str]:
     try:
@@ -1571,95 +1760,45 @@ def _gh_errore(out: str) -> str:
     righe = [r for r in out.splitlines() if r.strip()]
     return righe[-1][:300] if righe else '?'
 
-def _github(ramo: str) -> int:
-    if not shutil.which('gh'):
-        print(F('ci_gh_manca'))
-        print(F('ci_passi_github', ramo=ramo))
-        return 0
-    if _gh('auth', 'status')[0] != 0:
-        print(F('ci_gh_non_collegato'))
-        print(F('ci_passi_github', ramo=ramo))
-        return 0
-    rc, out = _gh('repo', 'view', '--json', 'nameWithOwner,viewerPermission')
-    try:
-        r = json.loads(out) if rc == 0 else {}
-    except ValueError:
-        r = {}
-    nwo = r.get('nameWithOwner') or ''
-    if not nwo:
-        print(F('ci_gh_quale_repo', errore=_gh_errore(out)))
-        print(F('ci_passi_github', ramo=ramo))
-        return 0
-    if r.get('viewerPermission') != 'ADMIN':
-        print(F('ci_gh_permessi', repo=nwo))
-        print(F('ci_passi_github', ramo=ramo))
-        return 0
-    regola = _gh_regola(nwo, ramo)
-    segreto = _gh_segreto(nwo)
-    return 0 if regola and segreto else 1
+def _gh_regola(nwo: str, ramo: str, app: int, a_mano: str) -> bool:
+    base = f"repos/{nwo}/branches/{urllib.parse.quote(ramo, safe='')}/protection"
+    nostro = {'context': _CONTROLLO, 'app_id': app}
 
-def _gh_regola(nwo: str, ramo: str) -> bool:
-    base = f'repos/{nwo}/branches/{ramo}/protection'
+    def no(out: str) -> bool:
+        print(F('ci_gh_privato', repo=nwo) if 'Upgrade to GitHub Pro' in out else F('ci_gh_regola_no', ramo=ramo, errore=_gh_errore(out)) + '\n' + a_mano)
+        return False
     rc, out = _gh('api', base)
     if rc != 0 and 'HTTP 404' not in out:
-        print(F('ci_gh_privato', repo=nwo) if 'Upgrade to GitHub Pro' in out else F('ci_gh_regola_no', ramo=ramo, errore=_gh_errore(out)))
-        return False
+        return no(out)
     if rc != 0:
-        corpo = {'required_status_checks': {'strict': False, 'contexts': [_CONTROLLO]}, 'enforce_admins': True, 'required_pull_request_reviews': None, 'restrictions': None}
+        corpo = {'required_status_checks': {'strict': False, 'checks': [nostro]}, 'enforce_admins': True, 'required_pull_request_reviews': None, 'restrictions': None}
         rc, out = _gh('api', '-X', 'PUT', base, '--input', '-', entrata=json.dumps(corpo))
         if rc != 0:
-            print(F('ci_gh_privato', repo=nwo) if 'Upgrade to GitHub Pro' in out else F('ci_gh_regola_no', ramo=ramo, errore=_gh_errore(out)))
-            return False
+            return no(out)
     else:
         d = json.loads(out)
         rsc = d.get('required_status_checks') or {}
-        if _CONTROLLO not in _gh_controlli(rsc):
+        prima = _gh_controlli(rsc)
+        dopo = [c for c in prima if c['context'] not in ('controlla', _CONTROLLO)] + [nostro]
+        if nostro not in prima or len(prima) != len(dopo):
             print(F('ci_gh_regole_altre', ramo=ramo))
-            rc, out = _gh('api', '-X', 'POST', base + '/required_status_checks/contexts', '--input', '-', entrata=json.dumps([_CONTROLLO])) if rsc else _gh('api', '-X', 'PATCH', base + '/required_status_checks', '--input', '-', entrata=json.dumps({'strict': False, 'contexts': [_CONTROLLO]}))
+            rc, out = _gh('api', '-X', 'PATCH', base + '/required_status_checks', '--input', '-', entrata=json.dumps({'strict': bool(rsc.get('strict')), 'checks': dopo}))
             if rc != 0:
-                print(F('ci_gh_regola_no', ramo=ramo, errore=_gh_errore(out)))
-                return False
+                return no(out)
         if not (d.get('enforce_admins') or {}).get('enabled'):
             rc, out = _gh('api', '-X', 'POST', base + '/enforce_admins')
             if rc != 0:
-                print(F('ci_gh_regola_no', ramo=ramo, errore=_gh_errore(out)))
-                return False
+                return no(out)
     rc, out = _gh('api', base)
     d = json.loads(out) if rc == 0 else {}
-    if _CONTROLLO in _gh_controlli(d.get('required_status_checks') or {}) and (d.get('enforce_admins') or {}).get('enabled'):
-        print(F('ci_gh_regola_ok', ramo=ramo, repo=nwo))
+    if nostro in _gh_controlli(d.get('required_status_checks') or {}) and (d.get('enforce_admins') or {}).get('enabled'):
+        print(F('ci_gh_regola_ok', ramo=ramo, repo=nwo, controllo=_CONTROLLO))
         return True
-    print(F('ci_gh_regola_no', ramo=ramo, errore=_gh_errore(out) if rc else '?'))
-    return False
+    return no(out if rc else '')
 
-def _gh_controlli(rsc: dict) -> set:
-    return set(rsc.get('contexts') or []) | {c.get('context') for c in rsc.get('checks') or [] if isinstance(c, dict)}
-
-def _gh_segreto(nwo: str) -> bool:
-    rc, out = _gh('secret', 'list', '--repo', nwo, '--json', 'name')
-    try:
-        nomi = {x.get('name') for x in json.loads(out)} if rc == 0 else set()
-    except ValueError:
-        nomi = set()
-    if rc != 0:
-        print(F('ci_gh_segreto_no', errore=_gh_errore(out)))
-        return False
-    if 'DELMINIO_FIRME' in nomi:
-        print(F('ci_gh_segreto_c_e', repo=nwo))
-        return True
-    imposta = ['gh', 'secret', 'set', 'DELMINIO_FIRME', '--repo', nwo]
-    cmd = ' '.join(imposta)
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print(F('ci_gh_segreto_tu', cmd=cmd))
-        return False
-    print(F('ci_gh_segreto_incolla'))
-    esito = subprocess.run(imposta).returncode
-    if esito != 0:
-        print(F('ci_gh_segreto_no', errore=esito))
-        return False
-    print(F('ci_gh_segreto_fatto', repo=nwo))
-    return True
-VERBI = {'controlla': controlla, 'descrizione': descrizione, 'resoconto': resoconto, 'esporta': esporta, 'attesta': attesta, 'catena': catena, 'revisione': revisione, 'prove': prove, 'ci': ci, '_richiesta': _richiesta, '_messaggio': _messaggio, '_commit': _commit, '_segni': _segni, '_riscritti': _riscritti, '_prove_rifatte': _prove_rifatte}
+def _gh_controlli(rsc: dict) -> list:
+    return [{'context': c.get('context'), 'app_id': c.get('app_id') or -1} for c in rsc.get('checks') or [] if isinstance(c, dict)]
+VERBI = {'controlla': controlla, 'descrizione': descrizione, 'resoconto': resoconto, 'esporta': esporta, 'attesta': attesta, 'catena': catena, 'revisione': revisione, 'prove': prove, 'ci': ci, 'gate': gate, '_richiesta': _richiesta, '_messaggio': _messaggio, '_commit': _commit, '_segni': _segni, '_riscritti': _riscritti, '_prove_rifatte': _prove_rifatte}
 
 def main(argv: list) -> int:
     verbo = argv[0] if argv else 'controlla'
